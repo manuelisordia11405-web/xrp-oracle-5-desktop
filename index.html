@@ -321,4 +321,49 @@ for(const id of ['voiceBtn','speakNow','radarVoice']){const e=$(id);if(e){e.disa
 state.voice=false;
 setInterval(v15Update,1000);v15Update()})();
 
+
+// V16 independent rollover research; V15.2 logic preserved.
+function composite16(c,k,t){if(![c?.p,c?.t,k?.p,k?.t,t].every(Number.isFinite)||c.p<=0||k.p<=0||t-c.t<0||t-k.t<0||t-c.t>5000||t-k.t>8000)return null;let p=(c.p+k.p)/2;if(Math.abs(c.p-k.p)/p>.0015)return null;return p;}
+function close16(samples,close){if(!Number.isSafeInteger(close)||close%900000!==0)return null;let a=[];for(let s=close-60000;s<close;s+=1000){let p=samples.get(s);if(!Number.isFinite(p)||p<=0)return null;a.push(p);}return a.reduce((x,y)=>x+y,0)/60;}
+function anchor16(target,close,t){return Number.isFinite(target)&&target>0&&Number.isSafeInteger(close)&&close%900000===0&&close>t&&close-t<=900000?{target,close,source:"Manual screenshot (unverified)"}:null;}
+function advance16(a,samples,t){if(!a||t<a.close)return null;let p=close16(samples,a.close);if(p===null||t>=a.close+900000)return {next:null,settlement:p};return {next:{target:p,close:a.close+900000,source:"Estimated exchange average"},settlement:p};}
+function v16Mount(){
+ const panel=document.createElement("div");panel.className="card full";panel.id="v16Panel";panel.innerHTML='<b>16.0 · INDEPENDENT ROLLOVER LAB</b><p class="sub">Paper research only. Coinbase last trade and Kraken depth midpoint are proxies, never official index values.</p><div class="settingsgrid"><label>Actual target (USD)<input id="v16Target" type="number" min="0" step="any" inputmode="decimal"></label><label>Actual expiry (local time)<input id="v16Close" type="datetime-local"></label></div><div class="controls"><button id="v16Next">Next quarter-hour</button><button id="v16Start">Start / resync</button><button id="v16Stop">Stop</button></div><div id="v16Status" class="big warn">OFFLINE / NO SIGNAL</div><div id="v16Feed" class="sub"></div><div id="v16Current" class="sub"></div><div id="v16Last" class="sub"></div><div id="v16Scores" class="sub"></div><div id="v16Memory" class="sub"></div><button id="v16Export">Export paper research</button><p class="sub">Keep page visible. All 60 one-second paired samples must be present in the final minute; no interpolation or backfill. Estimated targets and scores are not official results or verified win probabilities.</p>';
+ document.querySelector("aside").prepend(panel);
+ let active=null,samples=new Map(),rows=[],storage=true,gen=state.generation,lastSlot=-1;
+ const key="xrp16-independent-paper-v1";
+ try{const saved=JSON.parse(localStorage.getItem(key)||"[]");if(Array.isArray(saved))rows=saved.slice(-1000);}catch{storage=false;}
+ const save=()=>{rows=rows.slice(-1000);try{localStorage.setItem(key,JSON.stringify(rows));}catch{storage=false;}};
+ const fmt=p=>Number.isFinite(p)?"$"+p.toFixed(6):"—";
+ const stop=reason=>{active=null;samples.clear();lastSlot=-1;put("v16Status","OFFLINE / NO SIGNAL — "+reason,"big warn");put("v16Current","No active research target");put("v16Scores","UP — · DOWN —");};
+ function tick16(){
+  let t=Date.now();if(state.mode!=="live"||state.generation!==gen||document.hidden){gen=state.generation;if(active)stop("Session changed or page hidden; resync required");return;}
+  let p=composite16({p:state.spot,t:state.spotTime},{p:radarK?.mid,t:radarK?.t},t);
+  put("v16Feed","Coinbase trade "+fmt(state.spot)+" · Kraken midpoint "+fmt(radarK?.mid)+" · paired proxy "+fmt(p));
+  if(!active)return;
+  if(t>=active.close){
+   const a=active,r=advance16(a,samples,t);
+   rows.push({kind:"proxy-close",closedAt:a.close,target:a.target,targetSource:a.source,proxySettlement:r.settlement,proxyDirection:r.settlement===null?null:r.settlement>=a.target?"UP":"DOWN",officialOutcome:null});save();samples.clear();lastSlot=-1;
+   put("v16Last","Last proxy close: "+fmt(r.settlement)+" · official outcome unknown");
+   if(!r.next){stop("Final minute incomplete or round missed; resync required");return;}active=r.next;
+  }
+  let slot=Math.floor(t/1000)*1000;
+  if(slot>=active.close-60000&&slot<active.close&&slot!==lastSlot){lastSlot=slot;if(p!==null)samples.set(slot,p);}
+  let left=(active.close-t)/1000;
+  put("v16Current","Target "+fmt(active.target)+" · "+active.source+" · "+Math.ceil(left)+"s left · final minute "+samples.size+"/60");
+  put("v16Status",p===null?"OFFLINE / NO SIGNAL — stale or divergent feeds":"NO SIGNAL — exchange proxy research only","big warn");
+  let o=state.model,x=null,score=null;
+  if(p!==null&&o?.m&&o?.f&&o.fresh&&o.historyFresh&&left>=60){x=v15Input({...o,cont:{target:active.target,close:active.close}},t);if(x){x.price=p;x.index=false;score=v15Engine(x);}}
+  let prob=score?.p;
+  put("v16Scores",Number.isFinite(prob)?"Uncalibrated paper model: UP "+Math.round(prob*100)+"% · DOWN "+Math.round((1-prob)*100)+"%":"UP — · DOWN —");
+  if(Number.isFinite(prob)){let h=[840,600,300,120].find(v=>left<=v&&left>v-8);if(h&&!rows.some(r=>r.kind==="paper"&&r.close===active.close&&r.h===h)){rows.push({kind:"paper",close:active.close,h,t,target:active.target,targetSource:active.source,proxy:p,p:prob,officialOutcome:null});save();}}
+  put("v16Memory",rows.length+" research records · "+(storage?"browser storage":"storage unavailable; export"));
+ }
+ $("v16Next").onclick=()=>{let d=new Date(Math.floor(Date.now()/900000)*900000+900000);let z=n=>String(n).padStart(2,"0");$("v16Close").value=d.getFullYear()+"-"+z(d.getMonth()+1)+"-"+z(d.getDate())+"T"+z(d.getHours())+":"+z(d.getMinutes());};
+ $("v16Start").onclick=()=>{let a=anchor16(Number($("v16Target").value),Date.parse($("v16Close").value),Date.now());if(!a||state.mode!=="live"||document.hidden){stop("Enter actual future target and quarter-hour close in live mode");return;}gen=state.generation;samples.clear();lastSlot=-1;active=a;rows.push({kind:"anchor",...a,t:Date.now()});save();tick16();};
+ $("v16Stop").onclick=()=>stop("Stopped by user");
+ $("v16Export").onclick=()=>{let u=URL.createObjectURL(new Blob([JSON.stringify({version:"16.0-research",rows},null,2)],{type:"application/json"}));let a=document.createElement("a");a.href=u;a.download="xrp16-paper-research.json";a.click();setTimeout(()=>URL.revokeObjectURL(u),1000);};
+ document.addEventListener("visibilitychange",()=>{if(document.hidden&&active)stop("Page hidden; resync required");});setInterval(tick16,250);tick16();
+}
+v16Mount();
 </script></body></html>
