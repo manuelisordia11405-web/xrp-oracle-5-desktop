@@ -328,4 +328,102 @@ for(const id of ['voiceBtn','speakNow','radarVoice']){const e=$(id);if(e){e.disa
 state.voice=false;
 setInterval(v15Update,1000);v15Update()})();
 
+
+/* 15.4 - isolated paper-only order flow and reversal diagnostics. No execution or model overrides. */
+(function(){
+"use strict";
+function reversalDiagnostic(x) {
+  if(!x || !x.ready || ![x.trend,x.recent,x.oldFlow,x.newFlow,x.flow,x.volume,x.count,x.depth].slice(0,7).every(Number.isFinite) || x.count<20 || !(x.volume>0)) return {kind:"WAIT",dir:0,trend:0,reasons:[]};
+  const trend=Math.abs(x.trend)>=5?Math.sign(x.trend):0;
+  if(!trend)return {kind:"NO CLEAR TREND",dir:0,trend:0,reasons:[]};
+  const opposing=trend*x.flow<=-0.20, acceleration=trend*(x.newFlow-x.oldFlow)<=-0.20;
+  const absorption=trend*x.newFlow>=0.35 && trend*x.recent<=0;
+  const depthConflict=Number.isFinite(x.depth)&&trend*x.depth<-.20;
+  const reasons=[];
+  if(opposing)reasons.push("Opposing aggressive volume");
+  if(acceleration)reasons.push("Order flow shifting against trend");
+  if(absorption)reasons.push("Aggressive volume without price follow-through");
+  if(depthConflict)reasons.push("Displayed depth conflicts with trend");
+  const candidate=(opposing&&acceleration)||absorption;
+  return {kind:candidate?(trend>0?"POTENTIAL BULL TRAP":"POTENTIAL BEAR TRAP"):"NO TRAP WARNING",dir:candidate?-trend:0,trend,reasons};
+}
+function reversalResult(r,p) {
+  if(!Number.isFinite(p)||!(p>0)||!r.trend||!(r.price>0))return null;
+  const move=10000*Math.log(p/r.price);
+  const reversed=r.trend*move<=-5;
+  return {move,reversed,warning:r.dir===-r.trend,hit:reversed&&r.dir===-r.trend};
+}
+const KEY="xrp-reversal-lab-v1",H=[60,180,300],CP=[600,300,180,120,60,30];
+let rows=[],checks=[],stages=[],storage=true,connectedSince=0,lastPoll=0,lastSocket=null,lastGen=-1,lastBucket=-1,stageBucket=-1;
+try{const v=JSON.parse(localStorage.getItem(KEY)||"{}");rows=Array.isArray(v.rows)?v.rows:[];checks=Array.isArray(v.checks)?v.checks:[];stages=Array.isArray(v.stages)?v.stages:[]}catch(e){storage=false}
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify({rows:rows.slice(-1500),checks:checks.slice(-500),stages:stages.slice(-100)}))}catch(e){storage=false}};
+const panel=document.createElement("div");panel.id="rev154Panel";panel.className="card full";
+panel.innerHTML='<b>15.4 · EARLY REVERSAL &amp; TRAP LAB</b><div class="sub">PAPER RESEARCH ONLY · Coinbase XRP/USD, not Kalshi settlement or proof of manipulation. Thresholds are experimental, not probabilities.</div><div id="rev154State" class="big">WAIT</div><div id="rev154Detail" class="sub">Waiting for live data</div><div id="rev154Reason" class="sub"></div><div id="rev154Stage" class="sub"></div><table><thead><tr><th>Next</th><th>Eligible</th><th>Warnings</th><th>Hits</th><th>False alarms</th><th>Missed</th><th>Precision</th></tr></thead><tbody id="rev154Stats"></tbody></table><div class="sub" id="rev154StatsNote">Frozen 30-second samples; horizons overlap, not independent. Reversal = at least 5 bps against prior 60-second trend at horizon end. No alert is a continuation baseline, not a settlement forecast.</div><details><summary>Five-minute stages and settlement checkpoints</summary><div class="sub">Stage summaries average observed rolling 60s volume shares, not cumulative trade volume. Checkpoints freeze the 60s reading at 10, 5, 3, 2, 1 and 0.5 minutes left. Enter the actual target and close in the independent settlement lab. Official results are not fetched here.</div><table><thead><tr><th>Stage</th><th>Samples</th><th>Mean buy</th><th>Warnings</th></tr></thead><tbody id="rev154Stages"></tbody></table><table><thead><tr><th>Left</th><th>Buy share</th><th>Trades</th><th>Diagnostic</th><th>Target side</th><th>Spot close</th><th>Manual result</th></tr></thead><tbody id="rev154Checks"></tbody></table></details><div id="rev154Storage" class="sub"></div><button id="rev154Export">Export reversal research JSON</button>';
+const anchor=document.querySelector("aside");if(anchor)anchor.prepend(panel);else document.body.append(panel);
+const el=id=>document.getElementById(id);
+const fmt=x=>Number.isFinite(x)?(100*x).toFixed(1)+"%":"—";
+const bp=x=>Number.isFinite(x)?x.toFixed(1)+" bps":"—";
+const side=(p,k)=>p>k?"UP":p<k?"DOWN":"TIE";
+const set=(id,v)=>{el(id).textContent=v};
+const table=(id,data)=>{el(id).replaceChildren(...data.map(a=>{const tr=document.createElement("tr");for(const v of a){const td=document.createElement("td");td.textContent=String(v);tr.append(td)}return tr}))};
+const priceAt=(t,tol=6000)=>{const s=state.samples;for(let i=s.length-1;i>=0;i--){const q=s[i];if(q.t<=t)return t-q.t<=tol?q.p:NaN}return NaN};
+function sumFlow(a){let b=0,s=0;for(const q of a){if(q.side==="buy")b+=q.v;else if(q.side==="sell")s+=q.v}return {n:a.length,v:b+s,d:b+s?(b-s)/(b+s):NaN}}
+function capture(t){
+  const a=state.trades.filter(q=>q.t>t-60000&&q.t<=t),f=sumFlow(a),old=sumFlow(a.filter(q=>q.t<=t-30000)),recent=sumFlow(a.filter(q=>q.t>t-30000));
+  const p=state.spot,p60=priceAt(t-60000),p15=priceAt(t-15000);
+  const d=flow(),depth=d.book&&state.bookReady&&t-state.bookTime<=10000?2*d.depth-1:NaN;
+  const ready=state.mode==="live"&&state.wsOpen&&connectedSince>0&&t-connectedSince>=65000&&t-state.spotTime>=0&&t-state.spotTime<=6000&&old.n>=5&&recent.n>=5&&Number.isFinite(p60)&&Number.isFinite(p15)&&p>0;
+  return {ready,price:p,trend:10000*Math.log(p/p60),recent:10000*Math.log(p/p15),oldFlow:old.d,newFlow:recent.d,flow:f.d,volume:f.v,count:f.n,depth};
+}
+function closeOut(t){
+ let changed=false;
+ for(const r of rows){for(const h of H){if(Object.prototype.hasOwnProperty.call(r.out,h)||t<r.t+h*1000)continue;
+ const due=r.t+h*1000,p=priceAt(due,6000);
+ // Reject interrupted recording and late recovery rather than silently use a later price.
+ if(!connectedSince||connectedSince>r.t||r.session!==session||t-due>12000||!state.wsOpen||!Number.isFinite(p)){r.out[h]={missing:true};}
+ else{const z=reversalResult(r,p);if(!z)r.out[h]={missing:true};else{
+   const series=state.samples.filter(q=>q.t>r.t&&q.t<=due);
+   const first=series.find(q=>r.trend*10000*Math.log(q.p/r.price)<=-5);
+   r.out[h]={...z,price:p,firstCrossSeconds:first?Math.round((first.t-r.t)/1000):null};}}
+ changed=true;
+ }}
+ for(const c of checks){if(c.spotClose===null&&t>=c.due){const p=priceAt(c.due,6000);c.spotClose=connectedSince&&connectedSince<=c.t&&c.session===session&&t-c.due<=12000&&Number.isFinite(p)?side(p,c.target):"Missing";changed=true;}
+ if(c.manual===null&&typeof i14Rows!=="undefined"){const match=i14Rows.find(q=>q.id===c.id&&q.due===c.due&&q.target===c.target&&[0,1].includes(q.y)&&q.resolvedAt>=c.due);if(match){c.manual=match.y===1?"UP":"DOWN";changed=true}}}
+ return changed;
+}
+const session=Date.now().toString(36)+"-"+Math.random().toString(36).slice(2);
+function refresh(){
+ const t=now(),gap=lastPoll?t-lastPoll:0;lastPoll=t;
+ if(state.mode!=="live"||!state.wsOpen||document.hidden||gap>12000||state.ws!==lastSocket||state.generation!==lastGen)connectedSince=0;
+ lastSocket=state.ws;lastGen=state.generation;
+ if(state.mode==="live"&&state.wsOpen&&!document.hidden&&!connectedSince)connectedSince=t;
+ if(state.mode!=="live"||document.hidden){set("rev154State","WAIT · LIVE / VISIBLE REQUIRED");return}
+ let dirty=closeOut(t);
+ const x=capture(t),d=reversalDiagnostic(x),ready=d.kind!=="WAIT";
+ set("rev154State",d.kind);el("rev154State").className="big "+(d.dir?"warn":"no");
+ set("rev154Detail",ready?"60s buy "+fmt((x.flow+1)/2)+" · sell "+fmt((1-x.flow)/2)+" · "+x.count+" trades · "+Math.round(x.volume).toLocaleString()+" XRP · prior move "+bp(x.trend):"Warming up or insufficient fresh trade data; no eligible diagnostic.");
+ set("rev154Reason",d.reasons.join(" · ")||"No qualifying divergence or absorption.");
+ const bucket=Math.floor(t/30000);
+ if(ready&&d.trend&&bucket!==lastBucket){lastBucket=bucket;rows.push({t,session,price:x.price,trend:d.trend,priorBps:x.trend,recentBps:x.recent,flow:x.flow,oldFlow:x.oldFlow,newFlow:x.newFlow,count:x.count,volume:x.volume,depth:Number.isFinite(x.depth)?x.depth:null,dir:d.dir,kind:d.kind,reasons:d.reasons,out:{}});rows=rows.slice(-1500);dirty=true}
+ const c=state.model?.cont,validContract=c&&c.target>0&&c.close>t&&c.close-t<=900000&&typeof c.ticker==="string";
+ set("rev154Stage",validContract?"Round · "+Math.ceil((c.close-t)/1000)+"s left · current Coinbase target side "+side(x.price,c.target):"No active contract · spot-only diagnostics continue.");
+ if(ready&&validContract){
+ const left=(c.close-t)/1000,stage=left>600?1:left>300?2:3,st=Math.floor(t/5000);
+ if(st!==stageBucket){stageBucket=st;let a=stages.find(q=>q.id===c.ticker&&q.due===c.close&&q.target===c.target&&q.stage===stage);if(!a){a={id:c.ticker,due:c.close,target:c.target,stage,n:0,buySum:0,warnings:0};stages.push(a);stages=stages.slice(-100)}a.n++;a.buySum+=(x.flow+1)/2;a.warnings+=d.dir?1:0;dirty=true}
+ const h=CP.find(h=>left<=h&&left>h-10);
+ if(h&&!checks.some(q=>q.id===c.ticker&&q.due===c.close&&q.target===c.target&&q.h===h)){checks.push({id:c.ticker,due:c.close,target:c.target,h,t,session,buy:(x.flow+1)/2,count:x.count,volume:x.volume,flow:x.flow,price:x.price,kind:d.kind,targetSide:side(x.price,c.target),spotClose:null,manual:null});checks=checks.slice(-500);dirty=true}
+ }
+ if(dirty)save();
+ table("rev154Stats",H.map(h=>{const a=rows.map(r=>r.out[h]).filter(q=>q&&!q.missing),w=a.filter(q=>q.warning),hit=w.filter(q=>q.reversed).length,miss=a.filter(q=>!q.warning&&q.reversed).length;return [h/60+"m",a.length,w.length,hit,w.length-hit,miss,w.length?fmt(hit/w.length):"—"]}));
+ const misses=H.reduce((n,h)=>n+rows.filter(r=>r.out[h]?.missing).length,0);
+ set("rev154StatsNote","Frozen 30s samples; overlapping horizons are not independent. Reversal = >=5 bps against prior 60s trend at horizon end. Missing horizon outcomes: "+misses+". No warning = continuation baseline; no official settlement accuracy. Export includes first threshold-crossing times.");
+ table("rev154Stages",stages.filter(q=>validContract&&q.id===c.ticker&&q.due===c.close&&q.target===c.target).map(a=>["Stage "+a.stage,a.n,fmt(a.buySum/a.n),a.warnings]));
+ table("rev154Checks",checks.slice(-12).reverse().map(q=>[q.h+"s",fmt(q.buy),q.count,q.kind,q.targetSide,q.spotClose??"Pending",q.manual??"Unverified"]));
+ set("rev154Storage",storage?"Browser-local paper journal · export before clearing data. Live page must stay open.":"Storage unavailable · export session results.");
+}
+el("rev154Export").onclick=()=>{const url=URL.createObjectURL(new Blob([JSON.stringify({version:"15.4-reversal-research",description:"Experimental fixed thresholds; Coinbase spot proxy only; manual results unverified; overlapping horizons",rows,checks,stages},null,2)],{type:"application/json"}));const a=document.createElement("a");a.href=url;a.download="xrp-reversal-research.json";a.click();setTimeout(()=>URL.revokeObjectURL(url),1000)};
+function safe(){try{refresh()}catch(e){set("rev154State","WAIT · diagnostic error");set("rev154Detail",String(e.message||e))}}
+setInterval(safe,2000);safe();
+})();
+
 </script></body></html>
