@@ -321,4 +321,43 @@ for(const id of ['voiceBtn','speakNow','radarVoice']){const e=$(id);if(e){e.disa
 state.voice=false;
 setInterval(v15Update,1000);v15Update()})();
 
+
+ // Independent historical exchange research: no Kalshi, no live recommendations.
+ function independent15Benchmark(input,asOf){
+ const step=900000;
+ const byTime=new Map();
+ for(const b of input||[]) if(Number.isFinite(b.t)&&b.t%step===0&&Number.isFinite(b.c)&&b.c>0&&b.t+step<=asOf)byTime.set(b.t,b.c);
+ const a=Array.from(byTime,([t,c])=>({t,c})).sort((x,y)=>x.t-y.t),rows=[];
+ let gaps=0,ties=0;
+ for(let i=3;i+1<a.length;i++){
+  if(a[i+1].t-a[i-3].t!==4*step){gaps++;continue;}
+  const p=a[i].c,end=a[i+1].c;
+  if(end===p){ties++;continue;}
+  rows.push({at:a[i].t+step,due:a[i+1].t+step,y:Number(end>p),one:Number(p>=a[i-1].c),three:Number(p>=a[i-3].c),mean:Number(p>=(a[i-1].c+a[i-2].c+a[i-3].c)/3)});
+ }
+ const cut=Math.floor(rows.length*.6),train=rows.slice(0,cut),test=rows.slice(cut);
+ if(train.length<30||test.length<20)return {ready:false,n:rows.length,train:train.length,test:test.length,gaps,ties,bars:a.length};
+ const majority=Number(train.filter(r=>r.y===1).length>=train.length/2);
+ const score=f=>{const k=test.filter(r=>f(r)===r.y).length;return {k,n:test.length,accuracy:k/test.length}};
+ return {ready:true,n:rows.length,train:train.length,test:test.length,gaps,ties,bars:a.length,from:test[0].at,to:test[test.length-1].due,baseline:score(()=>majority),one:score(r=>r.one),three:score(r=>r.three),mean:score(r=>r.mean)};
+}
+ (function(){
+ const panel=document.createElement('div');
+ panel.id='independent15BenchmarkPanel';panel.className='card full';
+ panel.innerHTML='<b>INDEPENDENT XRP · 15-MINUTE HISTORICAL BENCHMARK</b><div class="sub">Closed Coinbase XRP-USD 15-minute candles only. Fixed rules; first 60% training period for majority baseline, final 40% chronological holdout. Equal closes and gaps excluded. Not Kalshi outcomes, live signals, or a validation of the full Oracle.</div><div id="independent15BenchmarkStatus" class="sub" role="status">Waiting for historical candles</div><div id="independent15BenchmarkResults" class="stack"></div>';
+ document.querySelector('aside').append(panel);
+ function refreshIndependent15(){
+ const status=document.getElementById('independent15BenchmarkStatus'),out=document.getElementById('independent15BenchmarkResults');
+ out.replaceChildren();
+ if(state.mode!=='live'){status.textContent='Demo disabled for this benchmark.';return;}
+ const r=independent15Benchmark(bars(900,true),now());
+ if(!r.ready){status.textContent='Insufficient history: '+r.bars+' closed candles, '+r.train+' train / '+r.test+' holdout observations. Need at least 30 / 20.';return;}
+ status.textContent=r.train+' train / '+r.test+' holdout observations; '+r.gaps+' gap windows, '+r.ties+' equal closes excluded. Holdout UTC: '+new Date(r.from).toISOString()+' to '+new Date(r.to).toISOString()+'. Cached exchange candles; no independent data audit.';
+ for(const [label,x] of [['Training majority baseline',r.baseline],['One-candle momentum',r.one],['Three-candle momentum',r.three],['Price vs prior 3-close average',r.mean]]){
+ const line=document.createElement('div');line.className='sub';line.textContent=label+': '+(x.accuracy*100).toFixed(1)+'% ('+x.k+'/'+x.n+')';out.append(line);
+ }
+ }
+ setInterval(refreshIndependent15,15000);refreshIndependent15();
+ })();
+
 </script></body></html>
