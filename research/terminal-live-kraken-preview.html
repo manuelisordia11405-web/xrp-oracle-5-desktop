@@ -1,0 +1,69 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>XRP Oracle · Live market research</title>
+<style>
+:root{color-scheme:dark;background:#100c19;color:#f1eafa;font:16px system-ui,sans-serif}body{max-width:40rem;margin:2rem auto;padding:0 1rem}h1{font-size:1.45rem}button,input{font:inherit;padding:.6rem;background:#211334;color:inherit;border:1px solid #665788;border-radius:.4rem}input{width:8.5rem}button:focus-visible,input:focus-visible{outline:2px solid #b69aff}dl{display:grid;grid-template-columns:1fr 1.3fr;gap:.65rem;padding:1rem;background:#1a1426;border:1px solid #3e3452;border-radius:.5rem}dd{margin:0;white-space:normal}.quiet{color:#c2b6d1}.status{color:#e4cdfc}
+</style>
+<main>
+<h1>XRP Oracle · Live market research</h1>
+<p class="quiet">Kraken XRP/USD. Personal research in this browser tab. A price side or pressure flag is not a settlement prediction.</p>
+<label for="target">Target USD</label> <input id="target" type="number" min="0" step="any" inputmode="decimal">
+<button id="start">Start live feed</button> <button id="stop" disabled>Stop</button>
+<p id="status" class="status" role="status">Off. No data requested.</p>
+<dl aria-label="Observed indicators">
+<dt>Last fresh trade</dt><dd id="spot">—</dd><dt>Price vs. target</dt><dd id="bias">—</dd>
+<dt>Executed volume</dt><dd id="pressure">—</dd><dt>Order book</dt><dd id="depth">—</dd>
+<dt>Closed candle direction</dt><dd id="candles">—</dd><dt>5-minute momentum</dt><dd id="momentum">—</dd>
+<dt>Early reversal flag</dt><dd id="flip">—</dd><dt>Agreement</dt><dd id="agreement">—</dd>
+</dl>
+<p class="quiet">Buy/sell requires at least 10 trades per minute. A reversal flag needs two complete windows swinging between at least 60% buy and at least 60% sell, against the current price side. The tab stops on disconnect or when hidden. It does not save or score rounds.</p>
+</main>
+<script type="module">
+import {createTape} from './terminal-live-features.mjs';
+const $=id=>document.getElementById(id), tape=createTape(); let ws=null, confirmed=false;
+const set=(id,value)=>{$(id).textContent=value??'—';};
+function render(){
+ const now=Date.now(), x=tape.snapshot(now,$('target').valueAsNumber);
+ set('spot',x.spot!==null?`$${x.spot.toFixed(5)} · ${((now-x.spotEvent)/1000).toFixed(1)}s old`:null);
+ set('bias',x.bias?`${x.bias} · $${Math.abs(x.delta).toFixed(5)} ${x.bias==='UP'?'above':'below'}`:null);
+ set('pressure',x.pressure?.buyPct!=null?`${Math.round(x.pressure.buyPct)}% buy · ${x.pressure.n} trades`:
+  x.pressure?`Thin sample · ${x.pressure.n} trades`:null);
+ set('depth',x.depth?`$${x.depth.bid.toFixed(5)} bid / $${x.depth.ask.toFixed(5)} ask · ${x.depth.bids>x.depth.asks?'bid-heavy':x.depth.bids<x.depth.asks?'ask-heavy':'balanced'}`:
+  !x.checksum?'Checksum unsupported by this browser':null);
+ set('candles',x.candleDirection); set('momentum',x.momentum===null?null:`${x.momentum.toFixed(3)}%`);
+ set('flip',x.flip?`${x.flip} · unvalidated pressure shift`:x.pressure?.buyPct!=null?'No eligible flip':null);
+ set('agreement',x.bias?x.agreement:null);
+ if(confirmed&&ws)set('status',x.spot!==null?'Kraken connected · fresh trade':'Kraken connected · waiting for a fresh trade');
+}
+function stop(message='Off. No data requested.'){
+ const prior=ws;ws=null;confirmed=false;prior?.close();tape.reset();set('status',message);
+ $('start').disabled=false;$('stop').disabled=true;render();
+}
+$('start').onclick=()=>{
+ tape.reset(); $('start').disabled=true;$('stop').disabled=false;set('status','Connecting to Kraken…');
+ try{ws=new WebSocket('wss://ws.kraken.com/v2');}catch{stop('Live connection unavailable.');return;}
+ const socket=ws;
+ const timeout=setTimeout(()=>{if(ws===socket&&!confirmed)stop('Kraken did not confirm the trade feed.');},12000);
+ socket.onopen=()=>{
+  if(ws!==socket)return;
+  socket.send(JSON.stringify({method:'subscribe',req_id:1,params:{channel:'trade',symbol:['XRP/USD'],snapshot:false}}));
+  if(tape.snapshot(Date.now(),null).checksum)socket.send(JSON.stringify({method:'subscribe',req_id:2,params:{channel:'book',symbol:['XRP/USD'],depth:10,snapshot:true}}));
+ };
+ socket.onmessage=e=>{
+  if(ws!==socket)return;
+  let msg;try{msg=JSON.parse(e.data);}catch{return;}
+  if(msg.method==='subscribe'&&msg.req_id===1){
+   if(!msg.success||msg.result?.channel!=='trade'||msg.result?.symbol!=='XRP/USD'){
+    stop('Kraken did not allow the live trade subscription.');return;
+   }
+   confirmed=true;clearTimeout(timeout);
+  }
+  tape.ingest(e.data,Date.now());
+ };
+ socket.onerror=()=>{if(ws===socket)stop('Kraken live connection failed.');};
+ socket.onclose=()=>{if(ws===socket)stop('Kraken live feed disconnected.');};
+};
+$('stop').onclick=()=>stop();
+document.addEventListener('visibilitychange',()=>{if(document.hidden&&ws)stop('Paused while the tab is hidden.');});
+$('target').oninput=render;setInterval(render,1000);
+</script>
+</html>
