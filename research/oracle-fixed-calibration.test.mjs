@@ -43,7 +43,7 @@ test('late training labels, after-checkpoint records, duplicates, wrong source a
 });
 test('do not pool horizons or exchange versus official labels',()=>{
  const a=mk(199,100,5), b=mk(200,100,3),c=mk(200,99,5,'kalshi_official');
- const r=evaluateCalibration({...a,rows:[...a.rows,...b.rows,...c.rows],outcomes:[...a.outcomes,...c.outcomes]});
+ const r=evaluateCalibration({...a,rows:[...a.rows,...b.rows,...c.rows],outcomes:[...b.outcomes,...c.outcomes]});
  assert.equal(r.groups[scope][5].status,'INSUFFICIENT_SAMPLE');
  assert.equal(r.groups[scope][3].status,'PAPER_HOLDOUT');
  assert.equal(r.groups[scope][1].status,'INSUFFICIENT_SAMPLE');
