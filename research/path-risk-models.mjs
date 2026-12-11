@@ -42,6 +42,7 @@ export function warningLead({warningIssuedMs,crossOccurredMs,confirmedMs}){
  const leadMs=crossOccurredMs-warningIssuedMs;
  return {leadMs,confirmationLeadMs:confirmedMs-warningIssuedMs,classification:leadMs>0?'EARLY':leadMs<0?'LATE':'COINCIDENT'};
 }
+// One shared path generator with four separately defined outputs, not four trained models.
 function rng(seed){
  let n=seed>>>0;
  const u=()=>{n=(n+0x6D2B79F5)>>>0;let v=Math.imul(n^(n>>>15),n|1);v^=v+Math.imul(v^(v>>>7),v|61);return ((v^(v>>>14))>>>0)+.5;};
@@ -70,6 +71,32 @@ export function simulatePathRisk(x,{sigmaBpsPerSqrtSec,driftBpsPerSec=0,paths=40
     kind:'SETTLEMENT_AVERAGE',statistic:'FINAL_60_SECOND_ARITHMETIC_MEAN_PROXY',nominalCoverage,
     lower:quantile(settle,(1-nominalCoverage)/2),median:quantile(settle,.5),upper:quantile(settle,(1+nominalCoverage)/2)})),
   cone:hs.map(sec=>{const a=saved[sec].sort((a,b)=>a-b);return {sec,lower:quantile(a,.05),median:quantile(a,.5),upper:quantile(a,.95),nominalCoverage:.9,kind:'POINTWISE_ONLY'};})};
+}
+// Independent analytic synthetic references under arithmetic (not log) price diffusion.
+// They assume constant sigma and independent normal increments, no transaction data.
+// Reflected continuous touch is a ceiling for the matching 1-second sampled event.
+function normalCdf(z){
+ if(z===0)return .5;
+ const x=Math.abs(z),t=1/(1+.2316419*x);
+ const tail=Math.exp(-x*x/2)/Math.sqrt(2*Math.PI)*t*(.319381530+t*(-.356563782+t*(1.781477937+t*(-1.821255978+t*1.330274429))));
+ return z<0?tail:1-tail;
+}
+export function analyticSyntheticBaselines(x,{scope,sigmaPricePerSqrtSec,trainEmpiricalSustained,trainEmpiricalReversal}={}){
+ if(scope!=='SYNTHETIC')throw Error('analytic assumptions have not been validated on market data');
+ const {h,rev}=settings(x);
+ const p=v=>Number.isFinite(v)&&v>=0&&v<=1;
+ if(!pos(sigmaPricePerSqrtSec)||!p(trainEmpiricalSustained)||(rev!==null&&!p(trainEmpiricalReversal)))throw Error('require volatility assumption and earlier empirical event rates');
+ const M=60, first=h-M+1;
+ // Cov(S_i,S_j)=sigma² min(i,j). The final M equal-weight sample mean has
+ // variance sigma²[first + sum_(k=1)^(M-1)(k/M)²].
+ const avgVar=sigmaPricePerSqrtSec**2*(first+(M-1)*M*(2*M-1)/(6*M*M));
+ const settle=normalCdf((x.spot-x.strike)/Math.sqrt(avgVar));
+ const touch=Math.min(1,2*normalCdf(-Math.abs(x.strike-x.spot)/(sigmaPricePerSqrtSec*Math.sqrt(h))));
+ return {scope,assumption:'ZERO_DRIFT_CONSTANT_SIGMA_ARITHMETIC_BROWNIAN',
+  settlementAverageVariance:avgVar,
+  probabilities:{settleUp:settle,sustainedCrossing:trainEmpiricalSustained,reversal:rev===null?null:trainEmpiricalReversal},
+  touchContinuousCeiling:touch,
+  cautions:['Continuous first passage is not calibrated discrete touch.','Settlement is a discrete final-60-second exchange mean, not an official contract.','Sustained and reversal rates belong to earlier synthetic samples only.']};
 }
 // Simple event-specific comparison arms. No hindsight probabilities or reuse of calibration rows.
 export function baselineProbabilities(x,{settleUp,touch,sustainedCrossing,reversal}={}){
