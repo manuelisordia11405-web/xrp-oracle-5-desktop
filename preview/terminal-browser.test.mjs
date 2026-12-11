@@ -6,7 +6,7 @@ import assert from 'node:assert/strict';
 import vm from 'node:vm';
 import {readFileSync} from 'node:fs';
 const html=readFileSync(new URL('./terminal.html',import.meta.url),'utf8');
-const js=html.match(/<script>([\s\S]+)<\/script>/)?.[1];
+const js=html.match(/<script>([\s\S]+?)<\/script>/)?.[1];
 assert.ok(js,'terminal inline script should exist');
 const epoch=1800000000000;
 function run(handler=async()=>{throw Error('fixture has no response');},{enableFixtureLive=true}={}) {
