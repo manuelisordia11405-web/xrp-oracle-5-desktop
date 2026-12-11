@@ -1,4 +1,4 @@
-import {buildSnapshot,appendSnapshot} from "./forecast-ledger.mjs";
+import {buildSnapshot,persistCheckpoint,appendCallTransition} from "./forecast-ledger.mjs";
 
 const MIN=60_000, ROUND=15*MIN, URL="https://api.exchange.coinbase.com/products/XRP-USD/trades?limit=500";
 export function plan(scheduledMs){
@@ -73,8 +73,9 @@ export async function collect(scheduledMs,env,{clock=Date.now,wait=sleep,fetcher
       const row=buildSnapshot({contract:c,horizon:s.horizon,nowMs,quote:tape?.quote,
         forecast:{noSignal:true,reason:"SERVER_ORACLE_NOT_PARITY_TESTED"}});
       if(!row){await attempt(c.scope,c.id,"MISSED_CUTOFF");continue}
-      await appendSnapshot(db,row);
-      await attempt(c.scope,c.id,clock()<=s.dueMs?"RECORDED_NO_SIGNAL":"WRITE_FINISHED_AFTER_CUTOFF");
+      const persisted=await persistCheckpoint(db,row,clock);
+      if(persisted.receipt)await appendCallTransition(db,row,persisted.receipt);
+      await attempt(c.scope,c.id,persisted.status==="COMMITTED"?"RECORDED_NO_SIGNAL":persisted.status);
     }
   }
   // Useful for evaluating price paths, never treated as a retroactive forecast.
