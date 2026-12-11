@@ -1,0 +1,18 @@
+name: Forecast ledger tests
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Check forecast worker syntax
+        run: node --check research/forecast-worker.mjs
+      - name: Run forecast ledger tests
+        run: node --test research/forecast-*.test.mjs
