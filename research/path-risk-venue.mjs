@@ -18,16 +18,16 @@ export function freshComposite(quotes,cutoff,{maxAgeMs=2000,maxSpreadBps=25,maxD
   return {status,price:status==="PAPER_ONLY"?price:null,dispersionBps,used,rejected};
 }
 
-export function flowAcceleration(venues,cutoff,{windowMs=30000,minNotional=1000,minVenues=2}={}){
-  if(!isN(cutoff)||!Array.isArray(venues)||!unique(venues)||!(windowMs>0)||!isN(windowMs)||!(minNotional>0)||!isN(minNotional)||!Number.isSafeInteger(minVenues)||minVenues<2)throw new TypeError("invalid flow inputs");
-  const values=[],rejected=[],start=cutoff-2*windowMs,split=cutoff-windowMs;
+export function flowAcceleration(venues,cutoff,{windowMs=30000,coverageLagMs=0,minNotional=1000,minVenues=2}={}){
+  if(!isN(cutoff)||!Array.isArray(venues)||!unique(venues)||!(windowMs>0)||!isN(windowMs)||!isN(coverageLagMs)||coverageLagMs<0||!(minNotional>0)||!isN(minNotional)||!Number.isSafeInteger(minVenues)||minVenues<2)throw new TypeError("invalid flow inputs");
+  const values=[],rejected=[],end=cutoff-coverageLagMs,start=end-2*windowMs,split=end-windowMs;
   for(const v of venues){
-    const ok=typeof v.venue==="string"&&v.venue.length&&v.pair==="XRP/USD"&&v.complete===true&&isN(v.coveredFromMs)&&isN(v.coveredToMs)&&v.coveredFromMs<=start&&v.coveredToMs>=cutoff&&Array.isArray(v.trades);
+    const ok=typeof v.venue==="string"&&v.venue.length&&v.pair==="XRP/USD"&&v.complete===true&&isN(v.coveredFromMs)&&isN(v.coveredToMs)&&v.coveredFromMs<=start&&v.coveredToMs>=end&&isN(v.coverageProofReceivedMs)&&v.coveredToMs<=v.coverageProofReceivedMs&&v.coverageProofReceivedMs<=cutoff&&Array.isArray(v.trades);
     if(!ok){rejected.push(v.venue);continue}
     const arr=[{total:0,signed:0},{total:0,signed:0}],ids=new Set();let invalid=false;
     for(const t of v.trades){
       if(!isN(t.eventMs)){invalid=true;break}
-      if(t.eventMs<start||t.eventMs>=cutoff)continue;
+      if(t.eventMs<start||t.eventMs>=end)continue;
       // Receiving a purportedly in-window trade late invalidates as-of coverage.
       if(!observed(t,cutoff)||!["buy","sell"].includes(t.takerSide)||!(t.usdNotional>0)||!isN(t.usdNotional)||typeof t.id!=="string"||!t.id||ids.has(t.id)){invalid=true;break}
       ids.add(t.id);const d=arr[t.eventMs<split?0:1];d.total+=t.usdNotional;d.signed+=t.usdNotional*(t.takerSide==="buy"?1:-1);
