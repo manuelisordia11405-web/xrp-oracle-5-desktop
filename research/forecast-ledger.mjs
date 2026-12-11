@@ -32,7 +32,7 @@ export function buildSnapshot({contract:c,horizon,nowMs,quote:q={},forecast:f={}
   if(!timelyForecast || !prob(f.probUp) || typeof f.version !== "string" || !f.version.trim()) reasons.push("MODEL_UNAVAILABLE");
   if(f.noSignal === true) reasons.push(typeof f.reason === "string" && f.reason.trim() ? f.reason : "MODEL_NO_SIGNAL");
   const usable = reasons.length === 0;
-  const warning = legitimate && flowValid && timelyForecast && directions.includes(f.warning) && f.noSignal !== true
+  const warning = usable && directions.includes(f.warning)
     ? f.warning : null;
   return {
     key:key(c.scope,c.id,c.closeMs,horizon), scope:c.scope,id:c.id,closeMs:c.closeMs,target:c.target,
