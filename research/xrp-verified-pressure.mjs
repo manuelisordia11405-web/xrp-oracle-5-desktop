@@ -1,5 +1,5 @@
 // Offline paper-only gate. Coverage claims are supplied by a future approved recorder.
-import {pressureDynamics,normalizeAggressor} from './xrp-pressure-dynamics.mjs';
+import {normalizeAggressor} from './xrp-pressure-dynamics.mjs';
 const WINDOW=15000,PAIR="XRP/USD";
 const int=Number.isSafeInteger;
 const knownVenue=new Set(["coinbase_exchange","kraken_ws_v2"]);
@@ -25,7 +25,7 @@ export function verifiedPressureVenues(batches,cutoffMs,{coverageLagMs=1000,minT
       !int(p.receivedMs)||p.receivedMs<p.toMs||p.receivedMs>cutoffMs){
      rows.push(invalid(v.venue,"INCOMPLETE_OR_LATE_COVERAGE_PROOF"));continue;
    }
-   const notionals=[0,0,0],events=[],ids=new Set();let reason=null;
+   const notionals=[0,0,0],signed=[0,0,0],counts=[0,0,0],ids=new Set();let reason=null;
    for(const t of v.trades){
      if(!t||!int(t.eventMs)){reason="INVALID_TRADE_TIMESTAMP";break;}
      // Existing pressure Dynamics convention is left-open, right-closed.
@@ -38,22 +38,21 @@ export function verifiedPressureVenues(batches,cutoffMs,{coverageLagMs=1000,minT
      }
      ids.add(t.id);
      const i=2-Math.floor((endMs-t.eventMs)/WINDOW);
-     notionals[i]+=t.size*t.price;
-     events.push({id:t.id,t:t.eventMs,receivedMs:t.receivedMs,aggressor:side,size:t.size*t.price});
+     const n=t.size*t.price;
+     notionals[i]+=n;signed[i]+=side==="buy"?n:-n;counts[i]++;
    }
    if(reason){rows.push(invalid(v.venue,reason));continue;}
    if(notionals.some(n=>!Number.isFinite(n)||n<minUsdNotional)){
      rows.push(invalid(v.venue,"THIN_WINDOW_NOTIONAL"));continue;
    }
-   // The prior helper assumes receipt<=window end; proof receipt defines the actual as-of cutoff.
-   // Do not let it silently drop messages received during the configured lag.
-   const lagged=events.map(e=>({...e,receivedMs:e.t}));
-   const score=pressureDynamics({events:lagged,cutoffMs:endMs,coverageStartMs:p.fromMs,coverageEndMs:endMs,
-      continuous:true,minTrades});
-   if(!score.eligible){rows.push(invalid(v.venue,score.reason));continue;}
-   rows.push({venue:v.venue,eligible:true,pressure:score.pressure,velocityPerSec:score.velocityPerSec,
-      accelerationPerSecSquared:score.accelerationPerSecSquared,notionalByWindow:notionals,
-      countByWindow:score.bins.map(x=>x.count),proofReceivedMs:p.receivedMs});
+   if(counts.some(n=>n<minTrades)||notionals.some(n=>n<=0)||signed.some(n=>!Number.isFinite(n))){
+     rows.push(invalid(v.venue,"SPARSE_WINDOW"));continue;
+   }
+   // Same fixed-window differences as pressureDynamics, retaining actual receipt timestamps.
+   const [old,prior,now]=signed.map((x,i)=>x/notionals[i]);
+   rows.push({venue:v.venue,eligible:true,pressure:now,velocityPerSec:(now-prior)/15,
+      accelerationPerSecSquared:(now-2*prior+old)/225,notionalByWindow:notionals,
+      countByWindow:counts,proofReceivedMs:p.receivedMs});
  }
  const accepted=rows.filter(r=>r.eligible);
  const signs=accepted.map(r=>Math.abs(r.accelerationPerSecSquared)<=accelerationDeadband?0:Math.sign(r.accelerationPerSecSquared));
