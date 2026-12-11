@@ -2,9 +2,9 @@
   "schema": 1,
   "source": "https://external-api.kalshi.com/trade-api/v2/markets",
   "series": "KXXRP15M",
-  "collected_at": "2026-12-11T19:27:14.325Z",
-  "sample_count": 860,
-  "latest_close": "2026-12-11T19:15:00.000Z",
+  "collected_at": "2026-12-11T20:50:15.141Z",
+  "sample_count": 866,
+  "latest_close": "2026-12-11T20:45:00.000Z",
   "rejected_in_batch": 0,
   "pagination_complete": true,
   "scope": "Recent finalized outcomes only; retained maximum 10000; no forecast, accuracy, or profit claims",
@@ -6887,6 +6887,54 @@
       "settlement_ts": "2026-12-11T19:15:05.455Z",
       "result": "yes",
       "floor_strike": 0.7686,
+      "strike_type": "greater_or_equal"
+    },
+    {
+      "ticker": "KXXRP15M-26DEC111430-30",
+      "close_time": "2026-12-11T19:30:00.000Z",
+      "settlement_ts": "2026-12-11T19:30:05.385Z",
+      "result": "no",
+      "floor_strike": 0.77,
+      "strike_type": "greater_or_equal"
+    },
+    {
+      "ticker": "KXXRP15M-26DEC111445-45",
+      "close_time": "2026-12-11T19:45:00.000Z",
+      "settlement_ts": "2026-12-11T19:45:05.382Z",
+      "result": "yes",
+      "floor_strike": 0.7668,
+      "strike_type": "greater_or_equal"
+    },
+    {
+      "ticker": "KXXRP15M-26DEC111500-00",
+      "close_time": "2026-12-11T20:00:00.000Z",
+      "settlement_ts": "2026-12-11T20:00:05.395Z",
+      "result": "no",
+      "floor_strike": 0.7683,
+      "strike_type": "greater_or_equal"
+    },
+    {
+      "ticker": "KXXRP15M-26DEC111515-15",
+      "close_time": "2026-12-11T20:15:00.000Z",
+      "settlement_ts": "2026-12-11T20:15:05.386Z",
+      "result": "yes",
+      "floor_strike": 0.7667,
+      "strike_type": "greater_or_equal"
+    },
+    {
+      "ticker": "KXXRP15M-26DEC111530-30",
+      "close_time": "2026-12-11T20:30:00.000Z",
+      "settlement_ts": "2026-12-11T20:30:05.382Z",
+      "result": "no",
+      "floor_strike": 0.7671,
+      "strike_type": "greater_or_equal"
+    },
+    {
+      "ticker": "KXXRP15M-26DEC111545-45",
+      "close_time": "2026-12-11T20:45:00.000Z",
+      "settlement_ts": "2026-12-11T20:45:05.380Z",
+      "result": "yes",
+      "floor_strike": 0.7669,
       "strike_type": "greater_or_equal"
     }
   ]
