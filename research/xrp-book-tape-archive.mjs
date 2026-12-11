@@ -4,6 +4,8 @@ const digest=async b=>Array.from(new Uint8Array(await crypto.subtle.digest("SHA-
 export async function packBookTape(rows,{venue,stream,previousDigest=null,upstreamVerified=false,maxBytes=262144}={}){
  if(!Array.isArray(rows)||!rows.length||!venue||!stream||!Number.isSafeInteger(maxBytes)||maxBytes<1)
    throw new TypeError("invalid capture chunk");
+ // Freeze the boundary before any compression/digest await; the socket may still be appending.
+ rows=rows.map(r=>({...r}));
  let reason=null;
  if(rows.some((r,i)=>!Number.isSafeInteger(r.seq)||!Number.isSafeInteger(r.receivedMs)||
    typeof r.raw!=="string"||i&&(r.seq!==rows[i-1].seq+1||r.receivedMs<rows[i-1].receivedMs)))
