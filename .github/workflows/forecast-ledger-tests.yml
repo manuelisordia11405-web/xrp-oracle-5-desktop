@@ -7,6 +7,8 @@ on:
     paths:
       - '.github/workflows/forecast-ledger-tests.yml'
       - 'research/forecast-*.mjs'
+      - 'research/path-risk-*.mjs'
+      - 'research/score-forecast-ledger.mjs'
       - 'research/oracle-*.mjs'
       - 'research/reversal-events*.mjs'
       - 'research/xrp-history-*.py'
