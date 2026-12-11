@@ -23,3 +23,30 @@ export function warnings({now,target,lastTrade,book,pressure}={}){
   out.push({code:'PRESSURE_AGAINST_PRICE',side:pressure.side,detail:`Traded volume leans ${pressure.side} against the price side; watch for a cross.`});
  return out;
 }
+
+// Precision mode: different exchange snapshots, on the same side, across time.
+// A confirmed trade is evidence of a cross, not a forecast of settlement.
+export const HOLD_MS=1000, MAX_QUOTE_GAP_MS=3000;
+export function createCrossTracker(){
+ let active=null, marketTarget=null;
+ function reset(){active=null;marketTarget=null;}
+ function observe({now,target,lastTrade,book}={}){
+  if(target!==marketTarget){active=null;marketTarget=target;}
+  const base=warnings({now,target,lastTrade,book});
+  const mismatch=base.find(x=>x.code==='QUOTE_TRADE_DIVERGENCE');
+  const quoteOk=good(target)&&book&&age(now,book.event,MAX_QUOTE_GAP_MS)&&good(book.bid)&&good(book.ask)&&book.bid<book.ask
+    &&(book.ask-book.bid)/target<=.0002;
+  const quoteDirection=quoteOk&&side(book.bid,target)===side(book.ask,target)?side(book.bid,target):null;
+  if(active&&(!quoteDirection||quoteDirection!==active.side||book.event<active.last||book.event-active.last>MAX_QUOTE_GAP_MS))active=null;
+  if(!active&&mismatch&&quoteDirection){
+   active={side:quoteDirection,first:book.event,last:book.event,seenAt:now,n:1,heldAt:null,confirmedAt:null};
+  }
+  if(!active)return null;
+  if(book.event>active.last){active.last=book.event;active.n++;}
+  if(active.heldAt===null&&active.n>=2&&active.last-active.first>=HOLD_MS)active.heldAt=now;
+  if(active.confirmedAt===null&&good(lastTrade?.price)&&age(now,lastTrade.event,15000)
+     &&lastTrade.event>=active.first&&side(lastTrade.price,target)===active.side)active.confirmedAt=now;
+  return {...active,stage:active.confirmedAt!==null?'TRADE_CONFIRMED':active.heldAt!==null?'QUOTES_HELD':'QUOTE_CROSS'};
+ }
+ return {observe,reset};
+}
