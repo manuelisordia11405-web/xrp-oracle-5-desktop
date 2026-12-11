@@ -35,3 +35,24 @@ Pre-register three-minute XRP momentum direction as a separate continuation comp
 ## External comparison: LaunchPoly directory / SpectralEdge
 
 [LaunchPoly](https://launchpoly.com/best/best-kalshi-trading-bots-tools) ranks tools by user votes, not verified accuracy. Of the listings, [SpectralEdge's developer docs](https://spectralbot.cotes.ai/docs/) explicitly cover KXXRP15M and expose graded history, but every route requires an active trial or subscription. [Provider's headline](https://spectralbot.cotes.ai/) describes BTC first-signal accuracy, not XRP at our 5/3/1 lead times. No prospective XRP ledger or like-for-like results verified. Do not adopt as a free source. Retain the evaluation rule: report first warnings per round separately from checkpoint snapshots, with all eligible rounds as the coverage denominator, exact horizon/asset, calibration and same-time baseline.
+
+## Phase 2 — Frozen engine attribution and verification (2026-12-11 UTC)
+
+**Controlled inputs, not market results.** Exchange-proxy mode; strike $0.7800; sigma 0.0001. At the strike start all directional features at zero. Change each feature alone from 0 to +1 and report the change in raw UP percentage points; use the same frozen browser formula throughout.
+
+| Input | 5 min | 3 min | 1 min |
+|---|---:|---:|---:|
+| 30-second momentum | +0.92 | +0.77 | +0.49 |
+| 120-second momentum | +0.98 | +0.82 | +0.52 |
+| RSI | +0.52 | +0.44 | +0.28 |
+| VWAP | +0.59 | +0.49 | +0.31 |
+| Aggressor net flow | +0.78 | +0.66 | +0.42 |
+| Book imbalance | +0.65 | +0.55 | +0.35 |
+| BTC context | +0.44 | +0.37 | +0.24 |
+| Move spot $0.0006 above target with other features neutral | +45.65 | +46.50 | +47.31 |
+
+At 3 minutes: moving spot to $0.7806 gives 96.50% raw UP; maximum selling pressure alone lowers it to 96.45%; simultaneously setting all seven indicators maximally against the move lowers it to 96.18%. Guard remains WAIT. Aggressor buying and selling are not independent features: the engine consumes one signed flow imbalance. The published-looking 0.32 strike weight is not its effective probability contribution: raw spot-minus-strike drives both branches, one of which (35% of the mixture) completely ignores the directional inputs. Lower modeled uncertainty magnifies that distance. The values above are example-specific; they are not general feature importance or real-world predictive evidence. Actual incremental value requires paired chronological feature ablations on real witnessed records.
+
+- **Formula parity:** source fingerprint and full-output equality on 524 deterministic/random fixtures. Replay adapter also checks browser-shaped diagnostic rows to distinguish numeric parity from guard-only matches. No verified production export was available for a witnessed browser-to-worker row. Exact formula parity does not prove parity for market inputs, features, configuration or collection time.
+- **Calibration candidate:** fixed, versioned odds-calibration research module; earlier resolved calibration rows cannot see holdout outcomes. Requires 200 earlier and 100 holdout labeled examples per source/time bucket. No real fit/effect established. Score against same-time target side on exactly the same rows, never inferred live.
+- **Cloud:** independently checked SQLite migration/immutability and one usable Coinbase response. No authenticated Cloudflare runtime or D1 binding was available; config still uses a dummy database ID, and Wrangler package retrieval timed out in the tested environment. No hosted recorder started. No prospective rounds are verified yet. Count at least 500 *unique* completed prospective paper rounds, not checkpoints or retrospective candles, once a research-only runtime is provisioned. At most 96 distinct 15-minute rounds/day, so 500 needs at least 5 days 5 hours with full coverage.
