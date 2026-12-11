@@ -58,3 +58,10 @@ test('metadata quota is independent and does not cause raw eviction',()=>fixture
  assert.equal(a.appendChunk(...chunk('a',10,'1')).reason,'METADATA_CAP_REACHED');
  assert.equal(a.proof().logicalRawBytes,0);assert.equal(a.proof().metadataBytes,0);
 }));
+test('a forged eviction without verified export fails closed on reopen',()=>fixture((get,dir,reopen)=>{
+ const a=get();a.appendChunk(...chunk('x',10,'12345'));a.close();
+ const p=join(dir,'records.ndjson'),before=readFileSync(p,'utf8');
+ writeFileSync(p,before+JSON.stringify({kind:'evict',segment:'x',exportRef:'forged',bytes:5})+'\n');
+ assert.throws(()=>reopen(),/MANIFEST_EVICTION_WITHOUT_EXPORT/);
+ assert.equal(readFileSync(join(dir,'chunks','x-10.bin'),'utf8'),'12345');
+}));
