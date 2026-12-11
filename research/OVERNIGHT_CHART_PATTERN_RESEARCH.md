@@ -1,6 +1,6 @@
 # Overnight XRP chart-structure research
 
-Paper research only. A geometric shape is a hypothesis, not a forecast. The private Terminal and original site do not show these synthetic events. The user’s earlier references were [Top Down Analysis Isn’t Hard](https://www.youtube.com/watch?v=-emUlKR5n38) and [How to Trade Trendlines](https://www.youtube.com/watch?v=yHAC0xtBR2Q). Their titles and earlier discussion were recoverable, not full transcripts; the ideas below are test definitions, not quotes or claimed video validation.
+Paper research only. A geometric shape is a hypothesis, not a forecast. The private Terminal and original site do not show these synthetic events. The five screen recordings relevant to this request were one clip from [How To Predict Reversals](https://www.youtube.com/shorts/2A2CqCmDbl0) and four clips from [The BEST Candlestick Pattern Guide You'll EVER FIND](https://www.youtube.com/watch?v=m4WOwgUMQuc). Earlier summaries motivate rejection wicks and the sequence level → retracement → later candle confirmation. [Top Down Analysis Isn’t Hard](https://www.youtube.com/watch?v=-emUlKR5n38) and [How to Trade Trendlines](https://www.youtube.com/watch?v=yHAC0xtBR2Q) were separate prior references, not the five screen recordings. The original uploads and prior summaries were located; there was no new transcript verification. These are test hypotheses, not quotes or evidence of profitability.
 
 ## Evidence and method choice
 
