@@ -10,6 +10,7 @@ on:
       - 'research/path-risk-*.mjs'
       - 'research/xrp-chart-*.mjs'
       - 'research/xrp-paper-round*.mjs'
+      - 'research/xrp-verified-pressure*.mjs'
       - 'research/xrp-unattended-*.mjs'
       - 'research/prediction-evaluation-journal*.mjs'
       - 'research/score-forecast-ledger.mjs'
