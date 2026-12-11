@@ -52,6 +52,16 @@ export async function collect(scheduledMs,env,{clock=Date.now,wait=sleep,fetcher
     if(a&&a.t<=s.openMs+10_000)
       await run(db,"INSERT INTO proxy_targets VALUES (?,?,?) ON CONFLICT DO NOTHING",s.closeMs,a.p,receivedMs);
   }
+  // Resolve only our explicit Coinbase proxy: last trade strictly before close.
+  // Require observed trades on both sides of the boundary and a gap-free batch.
+  if(tape?.contiguous && tape.trades[0]?.t<s.openMs && tape.trades.at(-1)?.t>=s.openMs){
+    const x=tape.trades.findLast(r=>r.t<s.openMs);
+    const opened=await first(db,"SELECT target FROM proxy_targets WHERE close_ms=?",s.openMs);
+    if(opened && x && x.t>=s.openMs-10_000 && x.p!==opened.target){
+      await run(db,"INSERT INTO proxy_outcomes VALUES (?,?,?,?,?,?) ON CONFLICT DO NOTHING",
+        s.openMs,opened.target,x.p,x.t,receivedMs,Number(x.p>opened.target));
+    }
+  }
   if(checkpoint){
     const proxy={id:"CB-XRP-USD-"+s.closeMs,scope:"exchange_proxy",closeMs:s.closeMs,
       target:(await first(db,"SELECT target FROM proxy_targets WHERE close_ms=? AND seen_ms<=?",s.closeMs,s.dueMs))?.target};
