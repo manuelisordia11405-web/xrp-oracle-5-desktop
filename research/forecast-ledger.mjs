@@ -71,6 +71,44 @@ export async function appendSnapshot(db,row){
   return result?.meta?.changes === 1;
 }
 
+// `committedMs` is sampled by the worker strictly after a confirmed fresh insert.
+// Evidence is stored separately so a missing/late receipt never mutates the original row.
+export function checkpointReceipt(row,committedMs){
+  if(!row||!ms(committedMs)||!ms(row.dueMs)||!ms(row.observedMs)||committedMs<row.observedMs||committedMs>row.dueMs||
+     row.dueMs!==row.closeMs-row.horizon*60_000||row.observedMs<row.dueMs-WINDOW_MS) return null;
+  return {checkpointKey:row.key,committedMs,rowJson:JSON.stringify(row)};
+}
+
+export async function persistCheckpoint(db,row,clock=Date.now){
+  const inserted=await appendSnapshot(db,row);
+  if(!inserted)return {status:"DUPLICATE_OR_UNCONFIRMED_WRITE",receipt:null};
+  const receipt=checkpointReceipt(row,clock());
+  if(!receipt)return {status:"WRITE_FINISHED_AFTER_CUTOFF",receipt:null};
+  const saved=await db.prepare("INSERT INTO forecast_receipts (checkpoint_key,committed_ms,row_json) VALUES (?,?,?) ON CONFLICT DO NOTHING")
+    .bind(receipt.checkpointKey,receipt.committedMs,receipt.rowJson).run();
+  return saved?.meta?.changes===1?{status:"COMMITTED",receipt}:{status:"MISSING_COMMIT_EVIDENCE",receipt:null};
+}
+
+export async function appendCallTransition(db,row,receipt){
+  if(!receipt||receipt.checkpointKey!==row?.key||
+     checkpointReceipt(row,receipt.committedMs)?.rowJson!==receipt.rowJson)return false;
+  const serialized=JSON.stringify({noSignal:row.noSignal,probUp:row.probUp,warning:row.warning,reasons:row.reasons,modelVersion:row.modelVersion});
+  // One SQL statement links to the latest prior state. No unchanged heartbeat or late insert can rewrite history.
+  const sql=`
+    WITH candidate AS (SELECT ? AS checkpoint_key,? AS scope,? AS market_id,? AS close_ms,? AS changed_ms,? AS state_json),
+    previous AS (SELECT t.checkpoint_key,t.changed_ms,t.state_json FROM forecast_transitions t,candidate c
+      WHERE t.scope=c.scope AND t.market_id=c.market_id AND t.close_ms=c.close_ms
+      ORDER BY t.changed_ms DESC LIMIT 1)
+    INSERT INTO forecast_transitions (checkpoint_key,scope,market_id,close_ms,changed_ms,state_json,prior_checkpoint_key)
+    SELECT c.checkpoint_key,c.scope,c.market_id,c.close_ms,c.changed_ms,c.state_json,p.checkpoint_key
+    FROM candidate c LEFT JOIN previous p ON 1=1
+    WHERE (p.checkpoint_key IS NULL OR (c.changed_ms>p.changed_ms AND c.state_json<>p.state_json))
+      AND EXISTS (SELECT 1 FROM forecast_receipts r WHERE r.checkpoint_key=c.checkpoint_key AND r.committed_ms=c.changed_ms AND r.row_json=?)
+    ON CONFLICT DO NOTHING`;
+  const r=await db.prepare(sql).bind(row.key,row.scope,row.id,row.closeMs,receipt.committedMs,serialized,receipt.rowJson).run();
+  return r?.meta?.changes===1;
+}
+
 const mean = a => a.length ? a.reduce((x,y)=>x+y,0)/a.length : null;
 const summary = (rows, outcomes) => {
   const matched = rows.flatMap(r => {
@@ -93,7 +131,7 @@ const summary = (rows, outcomes) => {
       return {lower:i/10,n:a.length,meanProbability:mean(a.map(({r})=>r.probUp)),observedRate:mean(a.map(({y})=>y))};
     })};
 };
-export function scoreLedger(rows, results=[], reversalEvents=[]){
+export function scoreLedger(rows, results=[], reversalEvents=[], receipts=[]){
   // Ambiguous matches remain unscored. Official and proxy labels never mix.
   const outcomes=new Map();
   for(const z of results){
@@ -103,7 +141,22 @@ export function scoreLedger(rows, results=[], reversalEvents=[]){
     const k=scoped(z);
     outcomes.set(k,outcomes.has(k)?null:z);
   }
-  const unique=[...new Map(rows.map(r=>[r.key,r])).values()];
+  const evidence=new Map(),seen=new Map();
+  for(const q of receipts){
+    if(!q||typeof q.checkpointKey!=="string")continue;
+    evidence.set(q.checkpointKey,evidence.has(q.checkpointKey)?null:q);
+  }
+  for(const r of rows)if(r&&typeof r.key==="string")seen.set(r.key,seen.has(r.key)?null:r);
+  const unique=[];
+  const excluded={duplicateOrInvalid:0,missingOrMismatchedOrLateReceipt:0};
+  for(const r of seen.values()){
+    if(!r||!isScope(r.scope)||!HORIZONS.includes(r.horizon)||!positive(r.target)||r.key!==key(r.scope,r.id,r.closeMs,r.horizon)){
+      excluded.duplicateOrInvalid++;continue;
+    }
+    const e=evidence.get(r.key);
+    if(!e||checkpointReceipt(r,e.committedMs)?.rowJson!==e.rowJson){excluded.missingOrMismatchedOrLateReceipt++;continue;}
+    unique.push({...r,committedMs:e.committedMs});
+  }
   const groups={};
   for(const scope of ["exchange_proxy","kalshi_official"]){
     const selected=unique.filter(r=>r.scope===scope);
@@ -122,12 +175,12 @@ export function scoreLedger(rows, results=[], reversalEvents=[]){
         if(e.scope!==scope||eventCounts.get(scoped(e))!==1||e.priceSource!=="exchange_observed"||
            e.complete!==true||!ms(e.openMs)||!ms(e.closeMs)||e.openMs>=e.closeMs||
            (e.moveMs!==null&&(!ms(e.moveMs)||e.moveMs<e.openMs||e.moveMs>e.closeMs||!directions.includes(e.direction)))) continue;
-        const row=unique.find(r=>r.horizon===h&&scoped(r)===scoped(e)&&r.observedMs>=e.openMs&&r.target===e.target);
+        const row=unique.find(r=>r.horizon===h&&scoped(r)===scoped(e)&&r.committedMs>=e.openMs&&r.target===e.target);
         if(!row) continue;
         n++;
         if(e.moveMs===null){if(row.warning) falseAlarms++;continue;}
         if(row.warning!==e.direction){missed++;if(row.warning)falseAlarms++;continue;}
-        const delta=(e.moveMs-row.observedMs)/1000;
+        const delta=(e.moveMs-row.committedMs)/1000;
         lead.push(delta);
         if(delta>0)early++;else if(delta<0){after++;missed++;}else{simultaneous++;missed++;}
       }
@@ -136,5 +189,5 @@ export function scoreLedger(rows, results=[], reversalEvents=[]){
         meanSignedLeadSeconds:mean(lead), meanEarlyLeadSeconds:mean(lead.filter(x=>x>0))};
     }
   }
-  return {groups,exchangePriceReversals:reversals};
+  return {groups,exchangePriceReversals:reversals,excluded};
 }
