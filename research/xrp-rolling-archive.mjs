@@ -33,12 +33,22 @@ export function openRollingArchive(directory,{rawCapBytes,metadataCapBytes=2_000
  function apply(r){
   if(r.kind==='chunk'){
    let seg=segments.get(r.segment);
+   if(seg?.sealed||(!seg&&ever.has(r.segment)))throw Error('MANIFEST_SEGMENT_TRANSITION_INVALID');
    if(!seg){seg={rows:[],sealed:false,exported:false,exportRef:null};segments.set(r.segment,seg);}
    seg.rows.push(r);raw+=r.bytes;ever.add(r.segment);
-  }else if(r.kind==='seal')segments.get(r.segment).sealed=true;
-  else if(r.kind==='feature')features.push(r);
-  else if(r.kind==='export'){const s=segments.get(r.segment);s.exported=true;s.exportRef=r.exportRef;}
-  else if(r.kind==='evict'){const s=segments.get(r.segment);raw-=s.rows.reduce((a,x)=>a+x.bytes,0);segments.delete(r.segment);evictions.push(r);}
+  }else if(r.kind==='seal'){
+   const s=segments.get(r.segment);if(!s||s.sealed)throw Error('MANIFEST_SEAL_INVALID');s.sealed=true;
+  }else if(r.kind==='feature')features.push(r);
+  else if(r.kind==='export'){
+   const s=segments.get(r.segment);
+   if(!s?.sealed||s.exported||!name(r.exportRef)||!Array.isArray(r.chunkDigests)||
+      r.chunkDigests.length!==s.rows.length||s.rows.some((x,i)=>x.sha256!==r.chunkDigests[i]))throw Error('MANIFEST_EXPORT_INVALID');
+   s.exported=true;s.exportRef=r.exportRef;
+  }else if(r.kind==='evict'){
+   const s=segments.get(r.segment),bytes=s?.rows.reduce((a,x)=>a+x.bytes,0);
+   if(!s?.exported||r.exportRef!==s.exportRef||bytes!==r.bytes)throw Error('MANIFEST_EVICTION_WITHOUT_EXPORT');
+   raw-=bytes;segments.delete(r.segment);evictions.push(r);
+  }
   else throw Error('UNRECOGNIZED_MANIFEST_RECORD');
  }
  const room=(...records)=>journalBytes+records.reduce((a,r)=>a+line(r).length,0)<=metadataCapBytes;
@@ -121,7 +131,9 @@ export function openRollingArchive(directory,{rawCapBytes,metadataCapBytes=2_000
      try{record(r);return true;}catch(e){failed=true;throw e;}
    },
    acknowledgeExport(segment,{exportRef,chunkDigests}={}){
-     check();const s=segments.get(segment),r={kind:'export',segment,exportRef};
+     // Caller must already have verified the complete destination copy. An acknowledgement
+     // cannot itself prove retention on another system.
+     check();const s=segments.get(segment),r={kind:'export',segment,exportRef,chunkDigests};
      if(!s?.sealed||s.exported||!name(exportRef)||!Array.isArray(chunkDigests)||
         chunkDigests.length!==s.rows.length||s.rows.some((x,i)=>x.sha256!==chunkDigests[i])||!room(r))return false;
      try{for(const x of s.rows)verify(x);record(r);return true;}catch(e){failed=true;throw e;}
