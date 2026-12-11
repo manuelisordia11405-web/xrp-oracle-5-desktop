@@ -77,3 +77,10 @@ test("actual worker never backdates acknowledgement for a write that completes l
  assert.ok(!env.writes.some(w=>w.sql.includes("INSERT INTO forecast_transitions")));
  assert.ok(env.writes.some(w=>w.args.at(-1)==="WRITE_FINISHED_AFTER_CUTOFF"));
 });
+
+test("default scheduled research worker refuses to open an unapproved venue feed",async()=>{
+ const due=open+10*MIN,t=due-8000,env=fakeDb({target:1});
+ await collect(due-MIN,env,{clock:()=>t,wait:()=>{throw Error("unexpected timer")}});
+ assert.equal(env.writes.length,1);
+ assert.equal(env.writes[0].args.at(-1),"NO_SIGNAL_APPROVED_ADAPTER_REQUIRED");
+});
