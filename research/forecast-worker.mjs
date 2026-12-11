@@ -31,11 +31,14 @@ const first=(db,sql,...args)=>db.prepare(sql).bind(...args).first();
 const all=async(db,sql,...args)=>(await db.prepare(sql).bind(...args).all()).results;
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 
-export async function collect(scheduledMs,env,{clock=Date.now,wait=sleep,fetcher=fetch}={}){
+export async function collect(scheduledMs,env,{clock=Date.now,wait=sleep,fetcher=null}={}){
   const s=plan(scheduledMs),db=env.LEDGER,checkpoint=[5,3,1].includes(s.horizon);
   if(!db) throw new Error("D1 LEDGER binding unavailable");
   const attempt=(lane,id,status)=>run(db,"INSERT INTO attempts VALUES (?,?,?,?,?,?) ON CONFLICT DO NOTHING",s.dueMs,lane,id,s.horizon,clock(),status);
   if(clock()>s.dueMs){if(checkpoint) await attempt("scheduler","","MISSED_CUTOFF");return}
+  // Live venue collection is disabled until a rights-approved adapter is explicitly reviewed and wired.
+  // Fixture tests may inject isolated traffic; the scheduled entrypoint has no adapter.
+  if(typeof fetcher!=="function"){if(checkpoint)await attempt("scheduler","","NO_SIGNAL_APPROVED_ADAPTER_REQUIRED");return}
   if(clock()<s.dueMs-8_000) await wait(s.dueMs-8_000-clock());
   if(clock()>s.dueMs){if(checkpoint) await attempt("scheduler","","MISSED_CUTOFF");return}
   let tape=null, receivedMs;
