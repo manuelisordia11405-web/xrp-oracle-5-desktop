@@ -48,7 +48,22 @@ export function openRollingArchive(directory,{rawCapBytes,metadataCapBytes=2_000
    if(!s.isFile()||s.size!==r.bytes||sha(readFileSync(path))!==r.sha256)throw Error('ARCHIVE_INTEGRITY_FAILURE');
  }
  function proof(){
-   const expected=new Map([...segments.values()].flatMap(s=>s.rows.map(r=>[filename(r),r])));
+   const expected=new Map();
+   for(const [segment,s] of segments){
+     const a=s.rows[0];
+     if(!a||a.anchor!==true||!num(a.snapshotMs)||a.snapshotMs>a.firstMs||a.firstMs-a.snapshotMs>maxAnchorAgeMs)
+       throw Error('MISSING_OR_STALE_SNAPSHOT_ANCHOR');
+     for(let i=0;i<s.rows.length;i++){
+       const r=s.rows[i],p=s.rows[i-1];
+       if(!name(r.segment)||r.segment!==segment||!num(r.firstSeq)||!num(r.lastSeq)||r.lastSeq<r.firstSeq||
+          !num(r.firstMs)||!num(r.lastMs)||r.lastMs<r.firstMs||!num(r.bytes)||r.bytes<=0||!digest(r.sha256)
+          ||p&&(r.anchor!==false||r.snapshotMs!==null||p.lastSeq+1!==r.firstSeq||r.firstMs<p.lastMs))
+          throw Error('MANIFEST_CONTINUATION_INVALID');
+       const file=filename(r);
+       if(expected.has(file))throw Error('MANIFEST_CHUNK_DUPLICATED');
+       expected.set(file,r);
+     }
+   }
    const actual=readdirSync(chunksPath);
    if(actual.length!==expected.size||actual.some(n=>!expected.has(n)))throw Error('ORPHAN_OR_MISSING_CHUNK');
    for(const r of expected.values())verify(r);
