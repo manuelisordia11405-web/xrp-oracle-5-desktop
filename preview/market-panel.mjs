@@ -14,9 +14,10 @@ open.addEventListener('click',()=>{
  document.getElementById('off').click();
  const child=document.createElement('iframe');frame=child;
  child.title='Coinbase XRP/USD one-minute chart by TradingView';
- child.setAttribute('sandbox','allow-scripts allow-popups allow-popups-to-escape-sandbox');
+ child.setAttribute('sandbox','allow-scripts allow-same-origin allow-popups allow-popups-to-escape-sandbox');
  child.setAttribute('referrerpolicy','no-referrer');
- child.src='./market-view.html';
+ // Direct cross-origin frame; provider scripts never execute with access to the terminal document.
+ child.src="https://www.tradingview-widget.com/embed-widget/advanced-chart/?locale=en#%7B%22autosize%22%3Atrue%2C%22symbol%22%3A%22COINBASE%3AXRPUSD%22%2C%22interval%22%3A%221%22%2C%22timezone%22%3A%22Etc%2FUTC%22%2C%22theme%22%3A%22dark%22%2C%22style%22%3A%221%22%2C%22locale%22%3A%22en%22%2C%22allow_symbol_change%22%3Afalse%2C%22hide_top_toolbar%22%3Atrue%2C%22hide_side_toolbar%22%3Atrue%2C%22hide_volume%22%3Atrue%2C%22hide_legend%22%3Afalse%2C%22save_image%22%3Afalse%2C%22withdateranges%22%3Afalse%2C%22support_host%22%3A%22https%3A%2F%2Fwww.tradingview.com%22%2C%22width%22%3A%22100%25%22%2C%22height%22%3A%22100%25%22%7D";
  open.hidden=true;close.hidden=false;host.hidden=false;
  status.textContent='Opening provider chart…';
  timer=setTimeout(()=>{if(frame===child){status.textContent='Unavailable here · use the direct chart link.';child.remove();frame=null;host.hidden=true;open.hidden=false;close.hidden=true;}},12000);
