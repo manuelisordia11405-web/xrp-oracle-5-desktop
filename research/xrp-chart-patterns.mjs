@@ -5,21 +5,52 @@ const finite=x=>Number.isFinite(x)&&x>0;
 const valid=(b)=>b&&Number.isSafeInteger(b.startMs)&&Number.isSafeInteger(b.endMs)&&Number.isSafeInteger(b.receivedMs)&&
  b.startMs>=0&&b.endMs>b.startMs&&b.receivedMs>=b.endMs&&b.complete===true&&
  [b.open,b.high,b.low,b.close].every(finite)&&b.low<=Math.min(b.open,b.close)&&b.high>=Math.max(b.open,b.close);
+const pivotShapes=Object.freeze({
+ HIGH:['TRIPLE_TOP','HEAD_AND_SHOULDERS'],
+ LOW:['TRIPLE_BOTTOM','INVERSE_HEAD_AND_SHOULDERS']
+});
+function geometry(points,kind,c){
+ const [a,b,m,d,z]=points;
+ const top=a.type==='HIGH', dir=top?1:-1;
+ const outer=[a.price,m.price,z.price];
+ const min=Math.min(...outer),max=Math.max(...outer);
+ const span=z.index-a.index;
+ if(span<c.minPatternBars||span>c.maxPatternBars||
+    points.slice(1).some((p,i)=>p.index-points[i].index<2))return null;
+ const retraces=top?[-bp(b.price,Math.min(a.price,m.price)),-bp(d.price,Math.min(m.price,z.price))]
+                    :[bp(b.price,Math.max(a.price,m.price)),bp(d.price,Math.max(m.price,z.price))];
+ if(Math.min(...retraces)<c.minRetraceBps)return null;
+ if(kind.startsWith('TRIPLE')){
+   if(bp(max,min)>c.toleranceBps)return null;
+ }else if(bp(Math.max(a.price,z.price),Math.min(a.price,z.price))>c.toleranceBps||
+    dir*bp(m.price,top?Math.max(a.price,z.price):Math.min(a.price,z.price))<c.headProminenceBps)return null;
+ // Log-linear neckline inherits only the two intervening confirmed pivots.
+ const rate=(Math.log(d.price)-Math.log(b.price))/(d.index-b.index);
+ return {idx:b.index,base:b.price,rate,outer:top?max:min,dir};
+}
+const extendedNeck=(p,i)=>p.base*Math.exp(p.rate*(i-p.idx));
+const breakStatus=(p,i,close,c)=>{
+ const neckline=extendedNeck(p,i);
+ if(!finite(neckline)||p.dir*bp(p.outer,neckline)<=c.breakBps)return {neckline,reason:'NECKLINE_EXTRAPOLATED'};
+ if(p.dir*bp(close,p.outer)>c.invalidBps)return {neckline,reason:'OPPOSITE_CLOSE'};
+ if(p.dir*bp(close,neckline)<-c.breakBps)return {neckline,reason:'NECKLINE_CLOSE'};
+ return {neckline,reason:null};
+};
 const defaults={barMs:60000,left:2,right:2,minPatternBars:5,maxPatternBars:40,maxCandidateBars:20,
- toleranceBps:20,minRetraceBps:35,breakBps:7,invalidBps:12,maxReceiptLagMs:10000};
+ toleranceBps:20,minRetraceBps:35,breakBps:7,invalidBps:12,maxReceiptLagMs:10000,extendedShapes:false,headProminenceBps:35};
 export function detectChartPatterns(bars,opts={}){
  const cfg={...defaults,...opts};
  if(!Array.isArray(bars)||!['barMs','left','right','minPatternBars','maxPatternBars','maxCandidateBars','maxReceiptLagMs'].every(k=>Number.isSafeInteger(cfg[k])&&cfg[k]>=1)||
-    cfg.minPatternBars>cfg.maxPatternBars||!['toleranceBps','minRetraceBps','breakBps','invalidBps'].every(k=>finite(cfg[k])))
+    cfg.minPatternBars>cfg.maxPatternBars||typeof cfg.extendedShapes!=='boolean'||!['toleranceBps','minRetraceBps','breakBps','invalidBps','headProminenceBps'].every(k=>finite(cfg[k])))
     throw Error('invalid pattern parameters');
- const events=[],segment=[],highs=[],lows=[],active=new Map(),broken=new Set();
+ const events=[],segment=[],highs=[],lows=[],active=new Map(),extended=new Map(),alternating=[],broken=new Set();
  let previous=null,priorBreakDirection=null,lastWitnessMs=null;
  const event=(type,b,detail={})=>{
   events.push({type,availableMs:b.receivedMs,knownBarEndMs:b.endMs,...detail});
  };
  const clear=()=>{
    segment.length=highs.length=lows.length=0;
-   active.clear();broken.clear();priorBreakDirection=null;
+   active.clear();extended.clear();alternating.length=0;broken.clear();priorBreakDirection=null;
  };
  for(const b of bars){
   const receipt=Number.isSafeInteger(b?.receivedMs)&&b.receivedMs>=0?b.receivedMs:null;
@@ -48,6 +79,14 @@ export function detectChartPatterns(bars,opts={}){
     active.delete(type);
    }
   }
+  for(const [name,p] of extended){
+   const {neckline,reason:status}=breakStatus(p,i,b.close,cfg);
+   const reason=i-p.availableIndex>cfg.maxCandidateBars?'EXPIRED':status;
+   if(!reason)continue;
+   event(name+(reason==='NECKLINE_CLOSE'?'_CONFIRMED':'_INVALIDATED'),b,{
+    candidateId:p.id,neckline:finite(neckline)?neckline:null,close:b.close,reason});
+   extended.delete(name);
+  }
   const upper=highs.at(-1),lower=lows.at(-1);
   for(const [dir,p] of [[1,upper],[-1,lower]]){
    if(!p||broken.has(p.id)||dir*bp(b.close,p.price)<=cfg.breakBps)continue;
@@ -65,6 +104,31 @@ export function detectChartPatterns(bars,opts={}){
   const p={id:type+':'+center.endMs,originMs:center.endMs,availableMs:b.receivedMs,index:j,price};
   const pivots=hi?highs:lows,first=pivots.at(-1);pivots.push(p);
   event('SWING_'+type,b,{pivotId:p.id,originMs:p.originMs,price:p.price});
+  if(cfg.extendedShapes){
+   const q={...p,type};
+   const prev=alternating.at(-1);
+   let advanced=true;
+   if(prev?.type===type){
+    advanced=hi?price>prev.price:price<prev.price;
+    if(advanced)alternating[alternating.length-1]=q;
+   }else{
+    alternating.push(q);
+    if(alternating.length>5)alternating.shift();
+   }
+   if(advanced&&alternating.length===5)for(const name of pivotShapes[type]){
+    if(extended.has(name))continue;
+    const shape=geometry(alternating,name,cfg);
+    if(!shape)continue;
+    // No causal credit if a breakout or invalidation already occurred while the
+    // last pivot was still waiting for its right-hand confirmation bars.
+    if(segment.slice(j+1,i+1).some((bar,k)=>breakStatus(shape,j+1+k,bar.close,cfg).reason!==null))continue;
+    const neckline=extendedNeck(shape,i);
+    const ids=alternating.map(v=>v.id);
+    const id=name+':'+ids.join('|');
+    extended.set(name,{...shape,id,availableIndex:i});
+    event(name+'_DEVELOPING',b,{candidateId:id,pivotIds:ids,neckline});
+   }
+  }
   if(!first||j-first.index<cfg.minPatternBars||j-first.index>cfg.maxPatternBars||
      Math.abs(bp(price,first.price))>cfg.toleranceBps)continue;
   const between=segment.slice(first.index+1,j);
