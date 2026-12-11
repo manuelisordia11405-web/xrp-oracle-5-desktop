@@ -4,12 +4,12 @@ import {collect,parseTape,plan} from "./forecast-worker.mjs";
 
 const MIN=60_000, ROUND=15*MIN, open=1_800_000_000_000;
 const trade=(trade_id,t,price,size=1,side="sell")=>({trade_id,time:new Date(t).toISOString(),price:String(price),size:String(size),side});
-function fakeDb({target=null,official=[]}={}){
+function fakeDb({target=null,official=[],onWrite=()=>1}={}){
   const writes=[];
   const db={prepare(sql){return {bind(...args){return {
     async first(){return target===null?null:{target}},
     async all(){return {results:official}},
-    async run(){writes.push({sql,args});return {meta:{changes:1}}}
+    async run(){writes.push({sql,args});return {meta:{changes:onWrite(sql,args)}}}
   }}}}};
   return {LEDGER:db,writes};
 }
@@ -53,4 +53,27 @@ test("only gap-free Coinbase boundary trades create a separately stored spot res
   const gap=fakeDb({target:1});
   await poll(gap,open,t,[tape[0],tape[2]]);
   assert.ok(!gap.writes.some(r=>r.sql.includes("INSERT INTO proxy_outcomes")));
+});
+test("actual worker binds immutable receipt and transition to successful persistence only",async()=>{
+ const due=open+10*MIN,t=due-8_000,data=[trade(1,t-61_000,1),trade(2,t-1000,1.02)];
+ const ok=fakeDb({target:1});await poll(ok,due-MIN,t,data);
+ const snapshot=ok.writes.find(w=>w.sql.includes("INSERT INTO forecasts"));
+ const receipt=ok.writes.find(w=>w.sql.includes("INSERT INTO forecast_receipts"));
+ const transition=ok.writes.find(w=>w.sql.includes("INSERT INTO forecast_transitions"));
+ assert.deepEqual(receipt.args,[snapshot.args[0],t,snapshot.args.at(-1)]);
+ assert.equal(JSON.parse(transition.args[5]).noSignal,true);
+ const duplicate=fakeDb({target:1,onWrite:sql=>sql.includes("INSERT INTO forecasts")?0:1});
+ await poll(duplicate,due-MIN,t,data);
+ assert.ok(!duplicate.writes.some(w=>w.sql.includes("INSERT INTO forecast_receipts")));
+ assert.ok(duplicate.writes.some(w=>w.args.at(-1)==="DUPLICATE_OR_UNCONFIRMED_WRITE"));
+});
+test("actual worker never backdates acknowledgement for a write that completes late",async()=>{
+ const due=open+10*MIN,t=due-8_000;let clock=t;
+ const env=fakeDb({target:1,onWrite:sql=>{if(sql.includes("INSERT INTO forecasts"))clock=due+1;return 1;}});
+ await collect(due-MIN,env,{clock:()=>clock,wait:()=>{throw Error("unexpected timer")},
+  fetcher:async()=>({ok:true,json:async()=>[trade(1,t-61_000,1),trade(2,t-1000,1.02)]})});
+ assert.ok(env.writes.some(w=>w.sql.includes("INSERT INTO forecasts")));
+ assert.ok(!env.writes.some(w=>w.sql.includes("INSERT INTO forecast_receipts")));
+ assert.ok(!env.writes.some(w=>w.sql.includes("INSERT INTO forecast_transitions")));
+ assert.ok(env.writes.some(w=>w.args.at(-1)==="WRITE_FINISHED_AFTER_CUTOFF"));
 });
