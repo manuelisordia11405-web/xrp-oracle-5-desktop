@@ -1,18 +1,20 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {DatabaseSync} from "node:sqlite";
-import {readdirSync,readFileSync} from "node:fs";
+import {readdirSync,readFileSync,mkdtempSync,rmSync} from "node:fs";
+import {tmpdir} from "node:os";
+import {join} from "node:path";
 import worker,{plan} from "./forecast-worker.mjs";
 const scheduledTime=Date.UTC(2026,11,11,5,9),{dueMs}=plan(scheduledTime);
 const defaultStatus="NO_SIGNAL_APPROVED_ADAPTER_REQUIRED";
 const migrations=new URL("./forecast-ledger-migrations/",import.meta.url);
-function setup(){
- const sql=new DatabaseSync(":memory:");
+function setup(file=":memory:"){
+ const sql=new DatabaseSync(file);
  for(const filename of readdirSync(migrations).filter(x=>x.endsWith(".sql")).sort())sql.exec(readFileSync(new URL(filename,migrations),"utf8"));
  return sql;
 }
-async function tick(db,{start=-100,delay=20,evidence="ok",insert="ok"}={}){
- let ms=dueMs+start,pending;
+async function tick(db,{time=scheduledTime,start=-100,delay=20,evidence="ok",insert="ok"}={}){
+ let ms=plan(time).dueMs+start,pending;
  const oldNow=Date.now;Date.now=()=>ms;
  const wrapped={prepare(query){return {bind(...args){return {async run(){
    if(query.startsWith("INSERT INTO attempts ")){ms+=delay;if(insert==="fail")throw Error("attempt insert failed");}
@@ -23,7 +25,7 @@ async function tick(db,{start=-100,delay=20,evidence="ok",insert="ok"}={}){
    return {success:true,meta:{changes:Number(db.prepare(query).run(...args).changes)}};
  }}}}}};
  try{
-  worker.scheduled({scheduledTime},{LEDGER:wrapped},{waitUntil(p){pending=p;}});
+  worker.scheduled({scheduledTime:time},{LEDGER:wrapped},{waitUntil(p){pending=p;}});
   await pending;
  }finally{Date.now=oldNow;}
 }
@@ -76,5 +78,39 @@ test("schema rejects mismatched, orphaned, reversed, and altered acknowledgment 
   p.run(dueMs,"scheduler","",dueMs-100,dueMs-80,defaultStatus);
   assert.throws(()=>db.exec("UPDATE attempt_acknowledgments SET db_acknowledged_ms=0"),/append-only/);
   assert.throws(()=>db.exec("DELETE FROM attempt_acknowledgments"),/append-only/);
+ }finally{db.close();}
+});
+test("one isolated quarter hour retains all three 5/3/1 acknowledgment proofs across database reopens",async()=>{
+ const dir=mkdtempSync(join(tmpdir(),"xrp-ack-round-")), file=join(dir,"private-paper.sqlite");
+ const starts=[scheduledTime,scheduledTime+120000,scheduledTime+240000];
+ let db;
+ try{
+  db=setup(file);db.close();db=null;
+  for (const time of starts){
+   db=new DatabaseSync(file);
+   await tick(db,{time,start:-150,delay:25});
+   db.close();db=null;
+  }
+  db=new DatabaseSync(file,{readOnly:true});
+  const rows=audit(db);
+  assert.deepEqual(rows.map(r=>r.horizon),[5,3,1]);
+  assert.deepEqual(rows.map(r=>r.due_ms),starts.map(time=>plan(time).dueMs));
+  assert.deepEqual(rows.map(r=>r.due_ms+r.horizon*60000),starts.map(()=>plan(starts[0]).closeMs));
+  assert.equal(rows.every(r=>r.lane==="scheduler"&&r.market_id===""&&r.status===defaultStatus&&
+    r.timing_evidence==="ACK_ON_TIME"&&r.due_ms-r.db_acknowledged_ms===125),true);
+  for(const table of ["forecasts","forecast_receipts","tape_batches","proxy_outcomes","official_inputs"])
+   assert.equal(db.prepare("SELECT COUNT(*) AS n FROM "+table).get().n,0);
+  assert.equal(db.prepare("PRAGMA integrity_check").get().integrity_check,"ok");
+ }finally{db?.close();rmSync(dir,{recursive:true,force:true});}
+});
+test("two saved abstentions and a skipped invocation do not pass the three-slot gate",async()=>{
+ const db=setup();try{
+  const starts=[scheduledTime,scheduledTime+120000,scheduledTime+240000];
+  await tick(db,{time:starts[0]});
+  await tick(db,{time:starts[2],start:-1,delay:50});
+  const expected=starts.map(time=>plan(time).dueMs);
+  const rows=audit(db);
+  assert.deepEqual(expected.map(due=>rows.find(r=>r.due_ms===due)?.timing_evidence??"NO_ATTEMPT"),
+    ["ACK_ON_TIME","NO_ATTEMPT","ACK_AFTER_CUTOFF"]);
  }finally{db.close();}
 });
