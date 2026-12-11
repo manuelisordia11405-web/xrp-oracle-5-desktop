@@ -51,7 +51,7 @@ test('OFF and synthetic DEMO show no probabilities or permanent ledger',()=>{
  x.click('demo');blankProbabilities(html);
  assert.equal(x.get('feed'),'SYNTHETIC DEMO');assert.match(x.get('chartSource'),/Synthetic/);
  assert.match(x.get('flowStatus'),/Synthetic/);assert.match(x.get('bookStatus'),/Synthetic/);
- assert.equal(x.get('cb'),'—');assert.match(x.get('price'),/^\$/);
+ assert.equal(x.get('cb'),'Not connected · no sample');assert.match(x.get('price'),/^\$/);
  assert.match(x.get('banner'),/DEMO ONLY.*synthetic/);
 });
 test('manual strike remains an unverified reference; countdown uses UTC quarter boundary',()=>{
