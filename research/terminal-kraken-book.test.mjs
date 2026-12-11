@@ -29,3 +29,8 @@ test('discard bad checksum, cannot resume with updates, stale or wrong pair neve
   p.data[0].symbol='BTC/USD';
   assert.equal(book.ingest(p,t+2),null);
 });
+test('portable fallback keeps numeric lexemes without editing string values',()=>{
+ const raw=String.raw`{"not-a-price":"\"price\":4.12","price":0.77000,"qty":5.012000,"checksum":42}`;
+ assert.deepEqual(parseKrakenBook(raw,{forceFallback:true}),
+  {'not-a-price':'"price":4.12',price:'0.77000',qty:'5.012000',checksum:42});
+});
