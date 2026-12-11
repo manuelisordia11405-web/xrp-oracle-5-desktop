@@ -2,6 +2,8 @@
 
 **Status:** Staging-branch deployment template; not deployed by committing these files. Nothing here builds, replaces, or republishes GitHub Pages. No browser device has to remain online **after** an independent Worker is deployed and verified.
 
+**Deployment hold (current):** The old dashboard Worker bundle is not the new research source. Neither automatic cloud collection nor a real on-time outcome match has been verified. Do not activate the old Coinbase collector or deploy a collector pointed at a feed whose terms do not permit this research. Latest code must pass the receipt gate locally, and a permitted feed adapter and unattended cloud run must be verified before evaluation. No remote deployment or schema migration was performed in this phase.
+
 ## Scheduling and storage
 
 - [Cloudflare Workers Cron](https://developers.cloudflare.com/workers/configuration/cron-triggers/) runs every minute in UTC. A job starts in the preceding minute and aims to collect its final exchange observation approximately eight seconds before each checkpoint (5, 3, or 1 minute before expiry). Wall-clock timing is not guaranteed. A job/data response that misses the cutoff must not create an eligible forecast. The recorded UTC start, receive, source and cutoff times, not the cron expression, establish eligibility. Detect absent checkpoint attempts from the expected schedule rather than filling them with retrospective forecasts.
@@ -15,7 +17,7 @@ On this branch, using Node 22:
 
 ```sh
 node --check research/forecast-worker.mjs
-node --test research/forecast-*.test.mjs
+node --test research/*.test.mjs
 ```
 
 The standalone, read-only CI workflow runs on matching pushes to the research branch only; it does not deploy. GitHub may not offer a manual dispatch when the workflow is absent from the default branch. Run the same commands locally to verify a specific checkout.
