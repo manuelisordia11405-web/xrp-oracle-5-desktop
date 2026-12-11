@@ -2,6 +2,7 @@ import { DatabaseSync } from 'node:sqlite';
 import { pathToFileURL } from 'node:url';
 import { execFile } from 'node:child_process';
 import { promisify } from 'node:util';
+import {KrakenL2,parseKrakenBook} from './xrp-kraken-l2.mjs';
 const runFile=promisify(execFile);
 const PAIR='XRP/USD', WS='wss://ws.kraken.com/v2', DEPTH='https://api.kraken.com/0/public/Depth?pair=XRPUSD&count=5';
 export function validTrade(t, received) {
@@ -39,7 +40,8 @@ export function summarize(db,due,evaluated) {
     return {buy,sell,count:x.length,imbalance:(buy-sell)/(buy+sell)};
   }
   const thisFlow=flow(due-minute,due), priorFlow=flow(due-2*minute,due-minute);
-  const book=db.prepare('SELECT * FROM xrp_books WHERE received_ms<? AND received_ms>=? AND server_ms>=? ORDER BY received_ms DESC LIMIT 1').get(due,due-20_000,due-20_000);
+  let book=db.prepare('SELECT * FROM xrp_books WHERE received_ms<? AND received_ms>=? AND server_ms>=? ORDER BY received_ms DESC LIMIT 1').get(due,due-20_000,due-20_000);
+  if(book&&db.prepare("SELECT 1 FROM xrp_feed_events WHERE observed_ms>=? AND observed_ms<? AND code IN ('book_integrity','closed','book_denied') LIMIT 1").get(book.received_ms,due)) book=null;
   const gaps=db.prepare("SELECT * FROM xrp_feed_events WHERE observed_ms>=? AND observed_ms<? AND code IN ('closed','trade_error','trade_denied','trade_schema') ORDER BY observed_ms").all(first,due);
   const reconnect=db.prepare("SELECT * FROM xrp_feed_events WHERE code='trade_ready' AND observed_ms<? ORDER BY observed_ms DESC LIMIT 1").get(due);
   const ready=Boolean(reconnect);
@@ -60,26 +62,46 @@ export function freeze(db, due, now=Date.now) {
   db.prepare('INSERT INTO xrp_checkpoint_receipts VALUES (?,?)').run(due,committed);
   return {source:'Kraken XRP/USD',due,committed,...summary};
 }
-async function main(path,until) {
-  if(!path||!Number.isSafeInteger(until)||until<=Date.now()||until-Date.now()>25*3600_000)throw Error('usage: node SCRIPT SQLITE_PATH STOP_UTC_MS (within 25h)');
+async function main(path,until,bookMode='rest') {
+  if(!path||!Number.isSafeInteger(until)||until<=Date.now()||until-Date.now()>25*3600_000)throw Error('usage: node SCRIPT SQLITE_PATH STOP_UTC_MS [rest|ws] (within 25h)');
+  if(!['rest','ws'].includes(bookMode))throw Error('book mode must be rest or ws');
   const db=openLedger(path);
   const save=db.prepare('INSERT OR IGNORE INTO xrp_trades VALUES (?,?,?,?,?,?)'), log=db.prepare('INSERT INTO xrp_feed_events(observed_ms,code) VALUES (?,?)');
   const stamp=(code)=>log.run(Date.now(),code);
   const recordBook=db.prepare('INSERT OR IGNORE INTO xrp_books VALUES (?,?,?,?,?,?,?)');
   let ws,timer,bookTimer,stopped=false,bookDelay=10_000,bookDenied=false,backoff=2000;
+  const bookState=new KrakenL2(); let bookLastSaved=0,bookHadValid=false;
   function connect() {
     if(stopped)return;
     ws=new WebSocket(WS);
-    ws.onopen=()=>ws.send(JSON.stringify({method:'subscribe',params:{channel:'trade',symbol:[PAIR],snapshot:false}}));
+    ws.onopen=()=>{
+      ws.send(JSON.stringify({method:'subscribe',req_id:1,params:{channel:'trade',symbol:[PAIR],snapshot:false}}));
+      if(bookMode==='ws'&&!bookDenied)ws.send(JSON.stringify({method:'subscribe',req_id:2,params:{channel:'book',symbol:[PAIR],depth:10,snapshot:true}}));
+    };
     ws.onerror=()=>stamp('trade_error');
-    ws.onclose=(e)=>{if(stopped)return;stamp('closed');if(e.code===1008){stamp('trade_denied');return;}timer=setTimeout(connect,backoff);backoff=Math.min(60_000,backoff*2);};
+    ws.onclose=(e)=>{if(stopped)return;bookState.state=null;stamp('closed');if(e.code===1008){stamp('trade_denied');return;}timer=setTimeout(connect,backoff);backoff=Math.min(60_000,backoff*2);};
     ws.onmessage=(e)=>{
       if(stopped)return;
       const received=Date.now();let x;
       try{x=JSON.parse(e.data);}catch{stamp('trade_schema');return;}
+      if(x.method==='subscribe'&&x.req_id===2){
+        if(x.success&&x.result?.symbol===PAIR&&x.result?.channel==='book')stamp('book_ready');
+        else{bookDenied=true;stamp('book_denied');}
+        return;
+      }
       if(x.method==='subscribe'){
         if(x.success&&x.result?.channel==='trade'&&x.result?.symbol===PAIR&&x.result?.snapshot===false){stamp('trade_ready');backoff=2000;}
         else{stamp('trade_denied');ws.onclose=null;ws.close();}
+        return;
+      }
+      if(x.channel==='book'&&bookMode==='ws'&&!bookDenied){
+        const b=bookState.ingest(parseKrakenBook(e.data),received);
+        if(!b){
+          if(bookHadValid||x.type==='snapshot'){stamp('book_integrity');bookHadValid=false;}
+          return;
+        }
+        if(!bookHadValid){bookHadValid=true;stamp('book_verified');}
+        if(received-bookLastSaved>=800){recordBook.run(received,received,b.event,b.bid,b.ask,b.bids,b.asks);bookLastSaved=received;}
         return;
       }
       if(x.channel!=='trade'||x.type!=='update'||!Array.isArray(x.data))return;
@@ -128,8 +150,8 @@ async function main(path,until) {
   schedule(Math.ceil((start-shift)/interval)*interval+shift);
   stamp('process_start');
   connect();
-  fetchBook();
+  if(bookMode==='rest') fetchBook();
   await new Promise(resolve=>setTimeout(resolve,until-Date.now()));
   stopped=true;clearTimeout(timer);clearTimeout(bookTimer);ws?.close();stamp('process_stop');db.close();
 }
-if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href)await main(process.argv[2],Number(process.argv[3]));
+if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href)await main(process.argv[2],Number(process.argv[3]),process.argv[4]);
