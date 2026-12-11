@@ -15,14 +15,19 @@
 <dt>Closed candle direction</dt><dd id="candles">—</dd><dt>5-minute momentum</dt><dd id="momentum">—</dd>
 <dt>Early reversal flag</dt><dd id="flip">—</dd><dt>Agreement</dt><dd id="agreement">—</dd>
 </dl>
-<p class="quiet">Buy/sell requires at least 10 trades per minute. A reversal flag needs two complete windows swinging between at least 60% buy and at least 60% sell, against the current price side. The tab stops on disconnect or when hidden. It does not save or score rounds.</p>
+<section aria-label="Warnings"><strong>Watch signals</strong><ul id="warnings"><li>Waiting for live data and a target.</li></ul></section>
+<p class="quiet">Quote alerts flag a mismatch; they do not change the paper call. Buy/sell requires at least 10 trades per minute. A reversal flag needs two complete windows swinging between at least 60% buy and at least 60% sell, against the current price side. The tab stops on disconnect or when hidden. It does not save or score rounds.</p>
 </main>
 <script type="module">
 import {createTape} from './terminal-live-features.mjs';
+import {warnings} from './terminal-live-warnings.mjs';
 const $=id=>document.getElementById(id), tape=createTape(); let ws=null, confirmed=false;
 const set=(id,value)=>{$(id).textContent=value??'—';};
 function render(){
- const now=Date.now(), x=tape.snapshot(now,$('target').valueAsNumber);
+ const now=Date.now(), target=$('target').valueAsNumber, x=tape.snapshot(now,target);
+ const flags=warnings({now,target,lastTrade:x.lastTrade,book:x.depth,pressure:x.pressure});
+ const items=flags.length?flags.map(f=>f.detail):[x.ready!==null&&target>0?'No warning on available data.':'Waiting for live data and a target.'];
+ if($('warnings').textContent!==items.join(''))$('warnings').replaceChildren(...items.map(v=>{const el=document.createElement('li');el.textContent=v;return el}));
  set('spot',x.spot!==null?`$${x.spot.toFixed(5)} · ${((now-x.spotEvent)/1000).toFixed(1)}s old`:null);
  set('bias',x.bias?`${x.bias} · $${Math.abs(x.delta).toFixed(5)} ${x.bias==='UP'?'above':'below'}`:null);
  set('pressure',x.pressure?.buyPct!=null?`${Math.round(x.pressure.buyPct)}% buy · ${x.pressure.n} trades`:
