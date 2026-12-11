@@ -44,6 +44,8 @@ export function openSyntheticRound(file=':memory:',{receiptMigration}={}){
   return {
     close:()=>sqlite.close(),
     async capture({clock=()=>COMMITTED_MS}={}){
+     if(sqlite.prepare('SELECT 1 AS present FROM synthetic_round_outcomes WHERE market_id=?').get(FIXTURE_ID))
+       return {synthetic:true,result:{status:'ROUND_ALREADY_RESOLVED',receipt:null}};
      const row=buildSnapshot({contract,horizon:5,nowMs:OBSERVED_MS,
        quote:{atMs:OBSERVED_MS-100,flowAtMs:OBSERVED_MS-100,connected:true,price:.801,buy:.55,sell:.45},
        forecast:{atMs:OBSERVED_MS,probUp:.66,version:'fixture-not-an-oracle',warning:'up'}});
