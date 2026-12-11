@@ -8,6 +8,7 @@ on:
       - '.github/workflows/forecast-ledger-tests.yml'
       - 'research/forecast-*.mjs'
       - 'research/path-risk-*.mjs'
+      - 'research/prediction-evaluation-journal*.mjs'
       - 'research/score-forecast-ledger.mjs'
       - 'research/oracle-*.mjs'
       - 'research/reversal-events*.mjs'
