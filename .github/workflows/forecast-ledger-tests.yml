@@ -7,6 +7,9 @@ on:
     paths:
       - '.github/workflows/forecast-ledger-tests.yml'
       - 'research/forecast-*.mjs'
+      - 'research/oracle-*.mjs'
+      - 'research/reversal-events*.mjs'
+      - 'research/xrp-history-*.py'
       - 'research/forecast-ledger-migrations/**'
       - 'research/wrangler.forecast-ledger.jsonc'
 permissions:
@@ -23,4 +26,4 @@ jobs:
       - name: Check forecast worker syntax
         run: node --check research/forecast-worker.mjs
       - name: Run forecast ledger tests
-        run: node --test research/forecast-*.test.mjs
+        run: node --test research/*.test.mjs
