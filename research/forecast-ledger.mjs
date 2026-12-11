@@ -90,8 +90,8 @@ export async function persistCheckpoint(db,row,clock=Date.now){
 }
 
 export async function appendCallTransition(db,row,receipt){
-  if(!receipt||receipt.checkpointKey!==row?.key||
-     checkpointReceipt(row,receipt.committedMs)?.rowJson!==receipt.rowJson)return false;
+  const expected=receipt?checkpointReceipt(row,receipt.committedMs):null;
+  if(!expected||receipt.checkpointKey!==row.key||expected.rowJson!==receipt.rowJson)return false;
   const serialized=JSON.stringify({noSignal:row.noSignal,probUp:row.probUp,warning:row.warning,reasons:row.reasons,modelVersion:row.modelVersion});
   // One SQL statement links to the latest prior state. No unchanged heartbeat or late insert can rewrite history.
   const sql=`
@@ -154,7 +154,8 @@ export function scoreLedger(rows, results=[], reversalEvents=[], receipts=[]){
       excluded.duplicateOrInvalid++;continue;
     }
     const e=evidence.get(r.key);
-    if(!e||checkpointReceipt(r,e.committedMs)?.rowJson!==e.rowJson){excluded.missingOrMismatchedOrLateReceipt++;continue;}
+    const expected=e?checkpointReceipt(r,e.committedMs):null;
+    if(!expected||expected.rowJson!==e.rowJson){excluded.missingOrMismatchedOrLateReceipt++;continue;}
     unique.push({...r,committedMs:e.committedMs});
   }
   const groups={};
