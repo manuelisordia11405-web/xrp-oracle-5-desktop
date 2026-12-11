@@ -13,7 +13,7 @@ function setup(file=":memory:"){
  for(const filename of readdirSync(migrations).filter(x=>x.endsWith(".sql")).sort())sql.exec(readFileSync(new URL(filename,migrations),"utf8"));
  return sql;
 }
-async function tick(db,{time=scheduledTime,start=-100,delay=20,evidence="ok",insert="ok"}={}){
+async function tick(db,{time=scheduledTime,start=-100,delay=20,evidence="ok",insert="ok",clockDue=undefined}={}){
  let ms=plan(time).dueMs+start,pending;
  const oldNow=Date.now;Date.now=()=>ms;
  const wrapped={prepare(query){return {bind(...args){return {async run(){
@@ -25,7 +25,7 @@ async function tick(db,{time=scheduledTime,start=-100,delay=20,evidence="ok",ins
    return {success:true,meta:{changes:Number(db.prepare(query).run(...args).changes)}};
  }}}}}};
  try{
-  worker.scheduled({scheduledTime:time},{LEDGER:wrapped},{waitUntil(p){pending=p;}});
+  worker.scheduled({scheduledTime:time},{LEDGER:wrapped,CLOCK_ONLY_TEN_MINUTE_DUE_MS:clockDue},{waitUntil(p){pending=p;}});
   await pending;
  }finally{Date.now=oldNow;}
 }
@@ -113,4 +113,49 @@ test("two saved abstentions and a skipped invocation do not pass the three-slot 
   assert.deepEqual(expected.map(due=>rows.find(r=>r.due_ms===due)?.timing_evidence??"NO_ATTEMPT"),
     ["ACK_ON_TIME","NO_ATTEMPT","ACK_AFTER_CUTOFF"]);
  }finally{db.close();}
+});
+
+const tenInvocation=Date.UTC(2026,11,11,14,49);
+const tenPlan=plan(tenInvocation), clockDue=String(tenPlan.dueMs);
+test("time-limited ten-minute probe persists exact acknowledgment and leaves forecast tables empty",async()=>{
+ const dir=mkdtempSync(join(tmpdir(),"xrp-ten-clock-")), file=join(dir,"delay-test.sqlite");
+ let db;
+ try {
+  assert.equal(tenPlan.horizon,10);assert.equal(tenPlan.dueMs,Date.UTC(2026,11,11,14,50));
+  assert.equal(tenPlan.closeMs,Date.UTC(2026,11,11,15,0));
+  db=setup(file);
+  await tick(db,{time:tenInvocation});
+  await tick(db,{time:tenInvocation+15*60000,clockDue});
+  assert.deepEqual(audit(db),[]);
+  await tick(db,{time:tenInvocation,start:-150,delay:25,clockDue});
+  db.close();db=new DatabaseSync(file);
+  const [row]=audit(db);
+  assert.equal(row.lane,"clock_test_10");assert.equal(row.horizon,10);
+  assert.equal(row.due_ms,tenPlan.dueMs);assert.equal(row.status,"NO_SIGNAL_CLOCK_TEST_ONLY");
+  assert.equal(row.timing_evidence,"ACK_ON_TIME");assert.equal(row.db_acknowledged_ms,tenPlan.dueMs-125);
+  await tick(db,{time:tenInvocation,start:200,clockDue});
+  assert.deepEqual(audit(db),[row]);
+  for(const table of ["forecasts","forecast_receipts","proxy_targets","tape_batches","proxy_outcomes","official_inputs"])
+    assert.equal(db.prepare("SELECT COUNT(*) AS n FROM "+table).get().n,0);
+  assert.equal(db.prepare("PRAGMA integrity_check").get().integrity_check,"ok");
+ }finally{db?.close();rmSync(dir,{recursive:true,force:true});}
+});
+test("ten-minute probe distinguishes late, cutoff equality and missing acknowledgment",async()=>{
+ for(const [params,category,offset] of [
+  [{start:1,delay:2},"MISSED_CUTOFF",3],
+  [{start:-1,delay:50},"ACK_AFTER_CUTOFF",49],
+  [{start:-1,delay:1},"ACK_ON_TIME",0],
+  [{start:-1,delay:0,evidence:"fail"},"ACK_MISSING",null],
+ ]){
+  const db=setup();try{
+   const work=tick(db,{...params,clockDue,time:tenInvocation});
+   if(params.evidence==="fail")await assert.rejects(work,/receipt insert failed/);else await work;
+   const [row]=audit(db);
+   assert.equal(row.timing_evidence,category);assert.equal(row.db_acknowledged_ms,offset===null?null:tenPlan.dueMs+offset);
+   // This experiment requires strict before-cutoff, not the legacy view's inclusive label.
+   assert.equal(row.db_acknowledged_ms!==null&&row.db_acknowledged_ms<row.due_ms,false);
+   await tick(db,{time:tenInvocation,start:-500,delay:0,clockDue});
+   assert.deepEqual(audit(db),[row]);
+  }finally{db.close();}
+ }
 });

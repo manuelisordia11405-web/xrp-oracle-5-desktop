@@ -1,0 +1,9 @@
+# 10-minute recorder gate: one clock-only slot
+
+Scope: private paper research, no feed, no hosted trial. The missed $0.7622 round is not recreated or scored.
+
+- The existing forecast schema only accepts 5, 3 and 1 minutes. This isolated validation uses the existing attempt and acknowledgment tables, with a separate `clock_test_10` lane. It cannot create a forecast or run a feed. It is off unless `CLOCK_ONLY_TEN_MINUTE_DUE_MS` exactly matches one scheduled ten-minute cutoff. It does not recur and does not change legacy 5/3/1 behavior. Any later hosting test requires separate authorization and a verified independent scheduler; do not retry the failed Cloudflare trigger.
+- For the synthetic round closing 15:00 UTC, the scheduler fixture invokes at 14:49 and the checkpoint cutoff is 14:50 UTC. On disk, the attempt's mock acknowledgment was 125 ms early; both rows survived close/reopen, and database integrity passed. No forecast, receipt, tape, target or outcome was written and no feed was used. The full local suite passed 147/147, zero skips.
+- The negative cases independently distinguish late callback, late acknowledgment, equality at cutoff, missing acknowledgment, duplicates, and absent or mismatched opt-in. The legacy audit accepts equality; this experiment requires a non-null acknowledgment strictly before the cutoff and the clock-test status. Its clock was injected, so this does not prove real scheduling, device-independent collection or settlement.
+
+For a future one-off check, inspect `attempt_timing_audit` by lane and exact due timestamp. Require one `NO_SIGNAL_CLOCK_TEST_ONLY` row with matching acknowledgment and `db_acknowledged_ms < due_ms`, reread independently, and separately verify the scheduler and restart. Clock-only rows never count toward the 500. A true ten-minute forecast also needs explicit validator, ledger, scorer and coverage-audit support; none of those have been enabled here.

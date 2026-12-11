@@ -43,6 +43,11 @@ export async function collect(scheduledMs,env,{clock=Date.now,wait=sleep,fetcher
       s.dueMs,lane,id,started,acknowledged,status);
     if(evidence?.success!==true||evidence.meta?.changes!==1)throw new Error("Attempt acknowledgment was not saved");
   };
+  // A single opt-in 10-minute timing probe. Never reaches a market adapter or the forecast schema.
+  if(s.horizon===10 && env.CLOCK_ONLY_TEN_MINUTE_DUE_MS===String(s.dueMs)){
+    await attempt("clock_test_10","",clock()>s.dueMs?"MISSED_CUTOFF":"NO_SIGNAL_CLOCK_TEST_ONLY");
+    return;
+  }
   if(clock()>s.dueMs){if(checkpoint) await attempt("scheduler","","MISSED_CUTOFF");return}
   // Live venue collection is disabled until a rights-approved adapter is explicitly reviewed and wired.
   // Fixture tests may inject isolated traffic; the scheduled entrypoint has no adapter.
