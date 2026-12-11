@@ -1,0 +1,15 @@
+# Historical XRP chart test, frozen v1
+
+Research only. Run this privately, not on a hosted dashboard or for execution. The scripts do not license the underlying data; do not redistribute the candles or use the archive as a live entitlement.
+
+Source: [official Kraken historical OHLCVT archive](https://support.kraken.com/articles/360047124832-downloadable-historical-ohlcvt-open-high-low-close-volume-trades-data) lists a native 1-minute format, direct archive downloads and using the CSV in code. [Kraken lists backtesting among the uses of historical market data](https://www.kraken.com/pro/trading-api); [its general terms restrict other use and transfer](https://www.kraken.com/legal/global-terms). Scope is the owner's private, non-production, archived-data benchmark. The source reader fetches only standard HTTP byte ranges of the official 2026Q3 archive, checks one coherent ETag and exact range, verifies the ZIP-member CRC and pins the exact XRP/USD member by SHA-256. Its stdout contains raw data temporarily; pipe directly, never log or commit it. Do not run where provider access is restricted.
+
+```bash
+set -o pipefail
+python3 research/xrp-chart-history-kraken-q3.py | node research/xrp-chart-history-benchmark.mjs --stdin
+node --test research/xrp-chart-history-benchmark.test.mjs
+```
+
+The data source and split were fixed before the first outcome was scored. Fit on July–August 2026 and hold out September 2026. Keep native one-minute spot candles; never fill absent minutes, and reject duplicate or unordered data. Features use only closed trailing bars, under an explicitly assumed rather than measured 500 ms bar receipt lag. Label is the direction of spot close five minutes later, not future bid/ask, a move's start, or official settlement. Empty gaps and ties are excluded, and candidates unavailable at the scored bar are disallowed. Keep each label and its 20-bar numeric feature history on the same side of the split. Pattern generation is causal over prior bars and can carry earlier context into the holdout. Pattern groups are doubles, triples and both head-and-shoulders orientations; directionless shapes are not directional signals in this experiment.
+
+Compare fixed hard pattern and momentum rules, a coin/base rate, and train-only ridge-logit momentum, candle features (momentum, realized volatility and unsigned volume), pattern only, and combined. Calculate matched loss and UTC-day-resampled paired Brier differences on the same event rows per phase. Developing and confirmed events have separate time-zero and models; conditional confirmation delay is not predictive lead to the first price move. Seconds-to-decision and possible return after fees are not tested. Coverage is the share of eligible timestamps containing at least one event; same-bar family events and overlapping windows are not fully independent. Families are descriptive, not independently confirmed or optimized. Signed aggressor volume, order book, spreads, and liquidity are unavailable, not imputed. This is retrospective real spot data, not a scored prospective round, permission for live collection, or evidence of executable profit.
