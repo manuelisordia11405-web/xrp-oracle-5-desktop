@@ -9,7 +9,7 @@ function fakeDb({target=null,official=[],onWrite=()=>1}={}){
   const db={prepare(sql){return {bind(...args){return {
     async first(){return target===null?null:{target}},
     async all(){return {results:official}},
-    async run(){writes.push({sql,args});return {meta:{changes:onWrite(sql,args)}}}
+    async run(){writes.push({sql,args});return {success:true,meta:{changes:onWrite(sql,args)}}}
   }}}}};
   return {LEDGER:db,writes};
 }
@@ -30,7 +30,7 @@ test("late worker records a missed checkpoint without fetching or backdating",as
   const env=fakeDb();
   const t=open+10*MIN;
   await collect(t-MIN,env,{clock:()=>t+1,fetcher:()=>{throw Error("unexpected fetch")}});
-  assert.equal(env.writes.length,1);
+  assert.equal(env.writes.length,2);
   assert.equal(env.writes[0].args.at(-1),"MISSED_CUTOFF");
 });
 test("on-time worker journals NO SIGNAL rather than inventing model probabilities",async()=>{
@@ -81,6 +81,6 @@ test("actual worker never backdates acknowledgement for a write that completes l
 test("default scheduled research worker refuses to open an unapproved venue feed",async()=>{
  const due=open+10*MIN,t=due-8000,env=fakeDb({target:1});
  await collect(due-MIN,env,{clock:()=>t,wait:()=>{throw Error("unexpected timer")}});
- assert.equal(env.writes.length,1);
+ assert.equal(env.writes.length,2);
  assert.equal(env.writes[0].args.at(-1),"NO_SIGNAL_APPROVED_ADAPTER_REQUIRED");
 });

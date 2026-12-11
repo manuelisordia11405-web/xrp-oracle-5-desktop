@@ -34,7 +34,15 @@ const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 export async function collect(scheduledMs,env,{clock=Date.now,wait=sleep,fetcher=null}={}){
   const s=plan(scheduledMs),db=env.LEDGER,checkpoint=[5,3,1].includes(s.horizon);
   if(!db) throw new Error("D1 LEDGER binding unavailable");
-  const attempt=(lane,id,status)=>run(db,"INSERT INTO attempts VALUES (?,?,?,?,?,?) ON CONFLICT DO NOTHING",s.dueMs,lane,id,s.horizon,clock(),status);
+  const attempt=async(lane,id,status)=>{
+    const started=clock();
+    const saved=await run(db,"INSERT INTO attempts VALUES (?,?,?,?,?,?) ON CONFLICT DO NOTHING",s.dueMs,lane,id,s.horizon,started,status);
+    const acknowledged=clock();
+    if(saved?.success!==true||saved.meta?.changes!==1||!Number.isSafeInteger(started)||!Number.isSafeInteger(acknowledged)||acknowledged<started)return;
+    const evidence=await run(db,"INSERT INTO attempt_acknowledgments VALUES (?,?,?,?,?,?) ON CONFLICT DO NOTHING",
+      s.dueMs,lane,id,started,acknowledged,status);
+    if(evidence?.success!==true||evidence.meta?.changes!==1)throw new Error("Attempt acknowledgment was not saved");
+  };
   if(clock()>s.dueMs){if(checkpoint) await attempt("scheduler","","MISSED_CUTOFF");return}
   // Live venue collection is disabled until a rights-approved adapter is explicitly reviewed and wired.
   // Fixture tests may inject isolated traffic; the scheduled entrypoint has no adapter.
