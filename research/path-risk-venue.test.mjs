@@ -1,0 +1,15 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import {freshComposite,flowAcceleration,restingDepthChange} from "./path-risk-venue.mjs";
+const cut=100000, quote=(venue,mid)=>({venue,pair:"XRP/USD",integrity:true,bid:mid-.0001,ask:mid+.0001,eventMs:cut-10,receivedMs:cut-5});
+test("three fresh venue mids use a median and disclose coverage",()=>{const r=freshComposite([quote("a",1),quote("b",1.0003),quote("c",.9999)],cut);assert.equal(r.price,1);assert.equal(r.used.length,3)});
+test("future-received, crossed, stale and non-USD quotes are excluded",()=>{let r=freshComposite([quote("a",1),{...quote("b",1),receivedMs:cut+1},{...quote("c",1),ask:.9},{...quote("d",1),eventMs:cut-3000},{...quote("e",1),pair:"XRP/USDT"}],cut);assert.equal(r.status,"INSUFFICIENT_VENUES");assert.deepEqual(r.rejected,["b","c","d","e"]);assert.equal(r.price,null)});
+test("two materially disagreeing venues return no proxy",()=>{assert.equal(freshComposite([quote("a",1),quote("b",1.1)],cut).status,"VENUE_DISAGREEMENT")});
+test("duplicate names must not masquerade as independent feeds",()=>{assert.throws(()=>freshComposite([quote("a",1),quote("a",1)],cut),TypeError)});
+const venue=(name,prior,recent)=>({venue:name,pair:"XRP/USD",complete:true,coveredFromMs:40000,coveredToMs:cut,trades:[{id:"1",takerSide:prior,usdNotional:1200,eventMs:50000,receivedMs:50010},{id:"2",takerSide:recent,usdNotional:1200,eventMs:90000,receivedMs:90010}]});
+test("pressure acceleration weights venues equally and preserves disagreement",()=>{const x=venue("a","sell","buy");x.trades[1].usdNotional=1e6;const r=flowAcceleration([x,venue("b","buy","sell")],cut);assert.equal(r.acceleration,0);assert.equal(r.positive,1);assert.equal(r.negative,1)});
+test("partial, duplicate and late-received windows cannot imply pressure",()=>{const a=venue("a","sell","buy"),b={...venue("b","sell","buy"),complete:false},c=venue("c","sell","buy"),d=venue("d","sell","buy");c.trades[1].id="1";d.trades[1].receivedMs=cut+1;const r=flowAcceleration([a,b,c,d],cut);assert.equal(r.acceleration,null);assert.deepEqual(r.rejected,["b","c","d"])});
+const depth=(t,bidUsd)=>({venue:"a",pair:"XRP/USD",integrity:true,coverageComplete:true,eventMs:t,receivedMs:t+1,anchor:1,bandBps:25,bidUsd,askUsd:2000});
+test("lost visible depth is descriptive, not proven cancellations",()=>{const r=restingDepthChange(depth(cut-1000,5000),depth(cut-20,1000),cut);assert.equal(r.bidDrawdown,.8);assert.equal(r.askDrawdown,0);assert.equal(r.status,"DISPLAYED_DEPTH_ONLY")});
+test("band drift, gap or stale book suppresses liquidity feature",()=>{const a=depth(cut-5000,5000),b=depth(cut-10,1500);for(const bad of [{...b,anchor:1.1},{...b,coverageComplete:false},depth(cut-3000,1500)])assert.equal(restingDepthChange(a,bad,cut).status,"NO_COMPARABLE_BOOK")});
+test("missing finite coverage bounds are rejected",()=>{const a=venue("a","buy","sell"),b={...venue("b","buy","sell"),coveredFromMs:null,coveredToMs:Infinity};assert.equal(flowAcceleration([a,b],cut).status,"INSUFFICIENT_COVERAGE")});
