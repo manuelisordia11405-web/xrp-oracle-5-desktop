@@ -30,12 +30,15 @@ test('chronological matched scoring, leaky rows rejected, excluded events count 
   const events=Object.fromEntries(EVENTS.map((k,j)=>[k,((i+j)%3===0)===(i%11===0)?1:0]));
   if(i===62)events.reversal=null;
   return {round:''+i,scope:'SYNTHETIC',horizonSec:60,cutoffMs,publishedMs:cutoffMs,inputReceiptMs:cutoffMs-200,closeMs:cutoffMs+60000,labelReceiptMs:cutoffMs+60010,
-   intervals:[{sec:60,nominalCoverage:.9,lower:99.8,upper:100.2,realized:100+((i%10)-4.5)/10}],probabilities:probs,events};
+   intervals:[{sec:60,nominalCoverage:.9,lower:99.8,upper:100.2,realized:100+((i%10)-4.5)/10},
+     {kind:'SETTLEMENT_AVERAGE',nominalCoverage:.9,lower:99.9,upper:100.1,realized:100+((i%10)-4.5)/20}],probabilities:probs,events};
  });
  rows[58].labelReceiptMs=s+61*dt;rows[65].inputReceiptMs=rows[65].cutoffMs+1;
  const r=evaluatePathChronological(rows,{scope:'SYNTHETIC',horizonSec:60,calStartMs:s+30*dt,testStartMs:s+60*dt,testEndMs:s+90*dt});
  assert.equal(r.excluded,7);assert.equal(r.events.settleUp.status,'SCORED');assert.ok(r.events.reversal.coverage<1);
  const c=r.pointwiseIntervals['60:0.9'];assert.ok(c.calibrated.coverage>c.raw.coverage);assert.ok(c.calibrationFactor>1);
+ const settle=r.settlementPriceIntervals['settlementAverage:0.9'];assert.equal(settle.n,c.n);assert.ok(settle.raw.meanWidth<c.raw.meanWidth);
+ assert.equal(r.pointwiseIntervals['settlementAverage:0.9'],undefined);assert.ok(settle.calibrated.coverage>settle.raw.coverage);
  console.log('Synthetic fixture: raw/calibrated cone coverage',c.raw.coverage,c.calibrated.coverage,'; raw/calibrated event Brier',r.events.settleUp.raw.brier,r.events.settleUp.calibrated.brier);
 });
 
@@ -45,4 +48,21 @@ test('witnessed label rejects missing or delayed second even if array count is r
  assert.equal(labelWitnessedPath(cfg,rows,{cutoffMs}).status,'SCORED');
  rows[5].receivedMs+=5000;
  assert.equal(labelWitnessedPath(cfg,rows,{cutoffMs}).status,'UNSCORED');
+});
+
+test('neutral or omitted reversal trend preserves other labels and settlement average bands',()=>{
+ const x={...cfg,priorDirection:0};delete x.reversalBps;
+ assert.deepEqual(labelPath(x,base()).events,{settleUp:0,touch:0,sustainedCrossing:0,reversal:null});
+ assert.equal(labelPath({...x,priorDirection:undefined},base()).events.reversal,null);
+ const r=simulatePathRisk(x,{sigmaBpsPerSqrtSec:12,paths:1500});
+ assert.equal(r.probabilities.reversal,null);
+ assert.deepEqual(r.settlementPriceIntervals.map(i=>i.nominalCoverage),[.5,.8,.9,.95]);
+ for(let n=1;n<4;n++){
+  assert.ok(r.settlementPriceIntervals[n].lower<r.settlementPriceIntervals[n-1].lower);
+  assert.ok(r.settlementPriceIntervals[n].upper>r.settlementPriceIntervals[n-1].upper);
+ }
+ assert.ok(r.settlementPriceIntervals[2].upper-r.settlementPriceIntervals[2].lower<r.cone.at(-1).upper-r.cone.at(-1).lower);
+});
+test('unattested exchange-proxy trial data cannot count as a prospective score',()=>{
+ assert.deepEqual(evaluatePathChronological([],{scope:'EXCHANGE_PROXY'}),{scope:'EXCHANGE_PROXY',status:'NOT_EVALUATED',reason:'DURABLE_LEDGER_VALIDATION_NOT_CONNECTED'});
 });
