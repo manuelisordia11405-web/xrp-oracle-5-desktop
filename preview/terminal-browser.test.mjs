@@ -11,7 +11,7 @@ assert.ok(js,'terminal inline script should exist');
 const epoch=1800000000000;
 function run(handler=async()=>{throw Error('fixture has no response');},{enableFixtureLive=true}={}) {
  let now=epoch;
- const elements=new Map();
+ const elements=new Map(), callbacks=new Map();let seq=0;
  function node(){
   const o={textContent:'',style:{},children:[],value:'',attrs:{},setAttribute(k,v){o.attrs[k]=String(v)},replaceChildren(){o.children=[]},append(...c){o.children.push(...c)},prepend(c){o.children.unshift(c)}};
   Object.defineProperty(o,'lastChild',{get:()=>({remove:()=>o.children.pop()})});return o;
@@ -19,12 +19,12 @@ function run(handler=async()=>{throw Error('fixture has no response');},{enableF
  class Clock extends Date {constructor(...x){super(...(x.length?x:[now]));} static now(){return now;}}
  const el=id=>{if(!elements.has(id))elements.set(id,node());return elements.get(id);};
  const sandbox=vm.createContext({Date:Clock,Intl,AbortSignal,console,
-  document:{getElementById:el,createElement:node,createElementNS:node},setInterval(){return 1},clearInterval(){},setTimeout,clearTimeout,AbortController,
+  document:{getElementById:el,createElement:node,createElementNS:node},setInterval(cb,delay){callbacks.set(++seq,{cb,delay});return seq},clearInterval(id){callbacks.delete(id)},setTimeout,clearTimeout,AbortController,
   fetch:async (url,opts)=>handler(url,opts,now)});
  const evaluate=s=>vm.runInContext(s,sandbox);
  // Activate the explicitly disabled live path only inside this networkless fixture.
  evaluate(enableFixtureLive?js.replace(/LIVE_SPOT_ENABLED\s*=\s*false/,'LIVE_SPOT_ENABLED=true'):js);
- return {el, get:id=>el(id).textContent, evaluate, clock:v=>{now=v;}, render:()=>evaluate('render()'),
+ return {el, get:id=>el(id).textContent, evaluate, clock:v=>{now=v;}, tick:delay=>[...callbacks.values()].filter(x=>x.delay===delay).forEach(x=>x.cb()), render:()=>evaluate('render()'),
    live:()=>evaluate("mode='live';poll()"), click:id=>el(id).onclick()};
 }
 const goodCandles=(n,step=60)=>Array.from({length:6},(_,i)=>[n/1000-step*(i+1),.7,.9,.75,.75-i*.005,400]);
@@ -104,4 +104,16 @@ test('future source events and crossed or unsorted books cannot appear healthy',
  await x.live();assert.equal(x.get('price'),'—');assert.match(x.get('feed'),/STALE|OFFLINE/);
  assert.match(x.get('bookStatus'),/unavailable|stale|invalid/i);
  assert.equal(x.get('buy'),'Buy 67%');
+});
+
+test('demo timer changes chart, price, executed pressure and resting liquidity; OFF clears the display',()=>{
+ const x=run(undefined,{enableFixtureLive:false});x.click('demo');
+ const tiles=['price','buy','bdepth','clock'];
+ const initial=tiles.map(x.get), candles=JSON.stringify(x.el('plot').children);
+ x.clock(epoch+12000);x.tick(12000);x.tick(1000);
+ const later=tiles.map(x.get);
+ for(let i=0;i<tiles.length;i++)assert.notEqual(later[i],initial[i],tiles[i]);
+ assert.notEqual(JSON.stringify(x.el('plot').children),candles);
+ x.click('off');x.clock(epoch+24000);x.tick(12000);x.tick(1000);
+ assert.equal(x.get('feed'),'OFFLINE');assert.equal(x.get('price'),'—');assert.equal(x.get('clock'),'—');
 });
