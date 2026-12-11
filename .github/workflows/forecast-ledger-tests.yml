@@ -1,6 +1,14 @@
 name: Forecast ledger tests
 on:
   workflow_dispatch:
+  push:
+    branches:
+      - research/server-forecast-ledger
+    paths:
+      - '.github/workflows/forecast-ledger-tests.yml'
+      - 'research/forecast-*.mjs'
+      - 'research/forecast-ledger-migrations/**'
+      - 'research/wrangler.forecast-ledger.jsonc'
 permissions:
   contents: read
 jobs:
