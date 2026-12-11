@@ -1,0 +1,86 @@
+{
+  "scope": "retrospective Coinbase exchange-price proxy; not prospective, not Oracle, not Kalshi",
+  "source": "https://api.exchange.coinbase.com/products/XRP-USD/candles",
+  "utc_start_inclusive": "2026-11-29T00:00:00Z",
+  "utc_split": "2026-12-03T00:00:00Z",
+  "utc_end_exclusive": "2026-12-11T00:00:00Z",
+  "cutoff_rule": "Only candles whose end <= checkpoint; assumes candles available at their end, ingestion lag unknown",
+  "tie_rule": "Outcome ties excluded, comparator ties map UP; all 15 candles required",
+  "bars_expected": 17280,
+  "bars_received": 17280,
+  "canonical_candle_sha256": "f9313ef9d9d23e072806947b59588ce4665cab3393e2b420a7f57e9c25fef95e",
+  "train": {
+    "expected": 384,
+    "complete_untied": 381,
+    "missing_rounds": 0,
+    "excluded_ties": 3
+  },
+  "holdout": {
+    "expected": 768,
+    "complete_untied": 759,
+    "missing_rounds": 0,
+    "excluded_ties": 9
+  },
+  "holdout_scores": {
+    "1": {
+      "empirical_train": {
+        "n": 759,
+        "correct": 411,
+        "accuracy": 0.541501976284585,
+        "brier": 0.24950080589147802
+      },
+      "target_side": {
+        "n": 759,
+        "correct": 710,
+        "accuracy": 0.9354413702239789,
+        "brier": 0.06455862977602109
+      },
+      "three_minute_momentum": {
+        "n": 759,
+        "correct": 486,
+        "accuracy": 0.6403162055335968,
+        "brier": 0.35968379446640314
+      }
+    },
+    "3": {
+      "empirical_train": {
+        "n": 759,
+        "correct": 411,
+        "accuracy": 0.541501976284585,
+        "brier": 0.24950080589147802
+      },
+      "target_side": {
+        "n": 759,
+        "correct": 657,
+        "accuracy": 0.8656126482213439,
+        "brier": 0.13438735177865613
+      },
+      "three_minute_momentum": {
+        "n": 759,
+        "correct": 495,
+        "accuracy": 0.6521739130434783,
+        "brier": 0.34782608695652173
+      }
+    },
+    "5": {
+      "empirical_train": {
+        "n": 759,
+        "correct": 411,
+        "accuracy": 0.541501976284585,
+        "brier": 0.24950080589147802
+      },
+      "target_side": {
+        "n": 759,
+        "correct": 607,
+        "accuracy": 0.7997364953886693,
+        "brier": 0.2002635046113307
+      },
+      "three_minute_momentum": {
+        "n": 759,
+        "correct": 506,
+        "accuracy": 0.6666666666666666,
+        "brier": 0.3333333333333333
+      }
+    }
+  }
+}
