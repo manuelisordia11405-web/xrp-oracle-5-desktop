@@ -26,6 +26,8 @@ test('fresh inputs serialize, stale and future inputs fail closed',()=>{
   assert.equal(s.probUp,null);assert.equal(s.warning,null);
  }
  assert.equal(make({forecast:{...forecast,atMs:nowMs+1}}).probUp,null);
+ assert.equal(make({forecast:{...forecast,probUp:null}}).warning,null);
+ assert.equal(make({forecast:{...forecast,version:null}}).warning,null);
  const held=make({forecast:{...forecast,noSignal:true,reason:'guarded'}});
  assert.equal(held.warning,null);assert.ok(held.reasons.includes('guarded'));
 });
