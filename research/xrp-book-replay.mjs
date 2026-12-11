@@ -36,7 +36,7 @@ export async function replayBookTape(chunks,{cutoffMs,product='XRP-USD',depth=5,
   let tape;
   try{tape=await unpackBookTape(chunk.body,chunk.sha256);}catch{return unavailable('ARCHIVE_INTEGRITY_FAILURE')}
   if(tape.previousDigest!==prior||!Array.isArray(tape.rows)||!tape.rows.length||typeof tape.stream!=='string'||!tape.stream||
-    typeof tape.venue!=='string'||!['coinbase','coinbase-exchange'].includes(tape.venue.toLowerCase())||
+    typeof tape.venue!=='string'||!['coinbase','coinbase-exchange','coinbase_exchange'].includes(tape.venue.toLowerCase())||
     stream!==null&&tape.stream!==stream)return unavailable('CHAIN_OR_STREAM_MISMATCH');
   prior=chunk.sha256;stream=tape.stream;
   for(const r of tape.rows){
