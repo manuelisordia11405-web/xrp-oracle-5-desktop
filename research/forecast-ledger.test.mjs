@@ -1,6 +1,6 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import { buildSnapshot, appendSnapshot, scoreLedger, ledgerSchema } from './forecast-ledger.mjs';
+import { buildSnapshot, appendSnapshot, scoreLedger as scoreWithReceipts, checkpointReceipt, ledgerSchema } from './forecast-ledger.mjs';
 const closeMs=1800000000000, target=.6, horizon=3, nowMs=closeMs-180000;
 const contract={id:'EXAMPLE-1',scope:'exchange_proxy',closeMs,target};
 const quote={price:.58,atMs:nowMs-1000,flowAtMs:nowMs-1000,connected:true,buy:.25,sell:.75};
@@ -69,4 +69,21 @@ test('signed lead distinguishes early, late, simultaneous, false alarms and miss
  assert.equal(f(make(),{...event,moveMs:null}).falseAlarms,1);
  assert.equal(f(make({forecast:{...forecast,warning:null}}),event).missed,1);
  assert.equal(f(make(),{...event,complete:false}).n,0);
+});
+
+const scoreLedger=(rows,outcomes,events)=>scoreWithReceipts(rows,outcomes,events,rows.map(r=>checkpointReceipt(r,r.observedMs)));
+test("missing, duplicate, mismatched, late and malformed receipts are unscored",()=>{
+ const row=make(),valid=checkpointReceipt(row,row.observedMs);
+ assert.equal(scoreWithReceipts([row],[result],[],[valid]).groups.exchange_proxy[3].scored,1);
+ for(const evidence of [[],[valid,valid],[{...valid,rowJson:JSON.stringify({...row,target:1})}],
+   [{...valid,committedMs:row.dueMs+1}],[{checkpointKey:row.key}]]){
+   const report=scoreWithReceipts([row],[result],[],evidence);
+   assert.equal(report.groups.exchange_proxy[3].scored,0);
+   assert.equal(report.excluded.missingOrMismatchedOrLateReceipt,1);
+ }
+});
+test("a warning observed before movement but durably written after is late",()=>{
+ const row=make({nowMs:nowMs-5000,quote:{...quote,atMs:nowMs-5500,flowAtMs:nowMs-5500},forecast:{...forecast,atMs:nowMs-5500}});
+ const r=scoreWithReceipts([row],[],[{...event,moveMs:nowMs-3000}],[checkpointReceipt(row,nowMs-1000)]).exchangePriceReversals.exchange_proxy[3];
+ assert.equal(r.early,0);assert.equal(r.after,1);assert.equal(r.meanSignedLeadSeconds,-2);
 });
