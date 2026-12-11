@@ -1,31 +1,38 @@
 <!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>XRP Oracle · Live market research</title>
 <style>
-:root{color-scheme:dark;background:#100c19;color:#f1eafa;font:16px system-ui,sans-serif}body{max-width:40rem;margin:2rem auto;padding:0 1rem}h1{font-size:1.45rem}button,input{font:inherit;padding:.6rem;background:#211334;color:inherit;border:1px solid #665788;border-radius:.4rem}input{width:8.5rem}button:focus-visible,input:focus-visible{outline:2px solid #b69aff}dl{display:grid;grid-template-columns:1fr 1.3fr;gap:.65rem;padding:1rem;background:#1a1426;border:1px solid #3e3452;border-radius:.5rem}dd{margin:0;white-space:normal}.quiet{color:#c2b6d1}.status{color:#e4cdfc}
+:root{color-scheme:dark;background:#100c19;color:#f1eafa;font:16px system-ui,sans-serif}body{max-width:40rem;margin:2rem auto;padding:0 1rem}h1{font-size:1.45rem}button,input{font:inherit;padding:.6rem;background:#211334;color:inherit;border:1px solid #665788;border-radius:.4rem}input{width:8.5rem}button:focus-visible,input:focus-visible{outline:2px solid #b69aff}dl{display:grid;grid-template-columns:1fr 1.3fr;gap:.65rem;padding:1rem;background:#1a1426;border:1px solid #3e3452;border-radius:.5rem}dd{margin:0;white-space:normal}.quiet{color:#c2b6d1}.status{color:#e4cdfc}.back{color:#c8b3fb;font-size:.9rem}.snapshot{font-size:1.2rem;color:#f8f3ff;font-variant-numeric:tabular-nums}.warnings{padding:.75rem 1rem;border:1px solid #69583a;border-radius:.5rem;background:#231d21}.warnings[data-level="HELD"]{border-color:#edbb68}.warnings[data-level="CONFIRMED"]{border-color:#71dfb7}.warnings ul{margin:.5rem 0 0;padding-left:1.1rem}.warnings li{padding:.15rem 0}@media(max-width:380px){dl{grid-template-columns:1fr;gap:.3rem}dt{margin-top:.3rem}dd{margin-bottom:.4rem}button{margin-top:.4rem}}
 </style>
 <main>
-<h1>XRP Oracle · Live market research</h1>
+<a class="back" href="./">Back to Terminal</a><h1>XRP Oracle · Live detector</h1>
 <p class="quiet">Kraken XRP/USD. Personal research in this browser tab. A price side or pressure flag is not a settlement prediction.</p>
 <label for="target">Target USD</label> <input id="target" type="number" min="0" step="any" inputmode="decimal">
 <button id="start">Start live feed</button> <button id="stop" disabled>Stop</button>
-<p id="status" class="status" role="status">Off. No data requested.</p>
+<p id="status" class="status" role="status">Off. No data requested.</p><p id="headline" class="snapshot">Enter the target and start the feed.</p>
 <dl aria-label="Observed indicators">
 <dt>Last fresh trade</dt><dd id="spot">—</dd><dt>Price vs. target</dt><dd id="bias">—</dd>
 <dt>Executed volume</dt><dd id="pressure">—</dd><dt>Order book</dt><dd id="depth">—</dd>
 <dt>Closed candle direction</dt><dd id="candles">—</dd><dt>5-minute momentum</dt><dd id="momentum">—</dd>
 <dt>Early reversal flag</dt><dd id="flip">—</dd><dt>Agreement</dt><dd id="agreement">—</dd>
 </dl>
-<section aria-label="Warnings"><strong>Watch signals</strong><ul id="warnings"><li>Waiting for live data and a target.</li></ul></section>
+<section class="warnings" id="warningPanel" aria-label="Warnings"><strong>Watch signals</strong><ul id="warnings"><li>Waiting for live data and a target.</li></ul></section>
 <p class="quiet">Quote alerts flag a mismatch; they do not change the paper call. Buy/sell requires at least 10 trades per minute. A reversal flag needs two complete windows swinging between at least 60% buy and at least 60% sell, against the current price side. The tab stops on disconnect or when hidden. It does not save or score rounds.</p>
 </main>
 <script type="module">
 import {createTape} from './terminal-live-features.mjs';
-import {warnings} from './terminal-live-warnings.mjs';
-const $=id=>document.getElementById(id), tape=createTape(); let ws=null, confirmed=false;
+import {warnings,createCrossTracker} from './terminal-live-warnings.mjs';
+const $=id=>document.getElementById(id), tape=createTape(), cross=createCrossTracker(); let ws=null, confirmed=false;
 const set=(id,value)=>{$(id).textContent=value??'—';};
 function render(){
  const now=Date.now(), target=$('target').valueAsNumber, x=tape.snapshot(now,target);
- const flags=warnings({now,target,lastTrade:x.lastTrade,book:x.depth,pressure:x.pressure});
+ const reading={now,target,lastTrade:x.lastTrade,book:x.depth,pressure:x.pressure};
+ const flag=cross.observe(reading), flags=warnings(reading).filter(f=>f.code!=='QUOTE_TRADE_DIVERGENCE'||!flag);
+ if(flag)flags.unshift({detail:flag.stage==='TRADE_CONFIRMED'?`${flag.side}: fresh trade confirmed the quote cross.`:
+   flag.stage==='QUOTES_HELD'?`${flag.side}: quotes held across distinct updates; no fresh trade has confirmed the cross.`:
+   `${flag.side}: both quotes crossed. Waiting to see if it holds.`});
+ $('warningPanel').dataset.level=flag?.stage==='TRADE_CONFIRMED'?'CONFIRMED':flag?.stage==='QUOTES_HELD'?'HELD':'WATCH';
+ set('headline',x.bias?`$${x.spot.toFixed(5)} · $${Math.abs(x.delta).toFixed(5)} ${x.bias==='UP'?'above':'below'} target`:
+ x.spot!==null?`$${x.spot.toFixed(5)} · ${target>0?'at target':'enter a target'}`:ws?'Waiting for a fresh trade':'Enter the target and start the feed.');
  const items=flags.length?flags.map(f=>f.detail):[x.ready!==null&&target>0?'No warning on available data.':'Waiting for live data and a target.'];
  if($('warnings').textContent!==items.join(''))$('warnings').replaceChildren(...items.map(v=>{const el=document.createElement('li');el.textContent=v;return el}));
  set('spot',x.spot!==null?`$${x.spot.toFixed(5)} · ${((now-x.spotEvent)/1000).toFixed(1)}s old`:null);
@@ -40,7 +47,7 @@ function render(){
  if(confirmed&&ws)set('status',x.spot!==null?'Kraken connected · fresh trade':'Kraken connected · waiting for a fresh trade');
 }
 function stop(message='Off. No data requested.'){
- const prior=ws;ws=null;confirmed=false;prior?.close();tape.reset();set('status',message);
+ const prior=ws;ws=null;confirmed=false;prior?.close();tape.reset();cross.reset();set('status',message);
  $('start').disabled=false;$('stop').disabled=true;render();
 }
 $('start').onclick=()=>{
@@ -69,6 +76,6 @@ $('start').onclick=()=>{
 };
 $('stop').onclick=()=>stop();
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&ws)stop('Paused while the tab is hidden.');});
-$('target').oninput=render;setInterval(render,1000);
+$('target').oninput=render;setInterval(render,250);
 </script>
 </html>
