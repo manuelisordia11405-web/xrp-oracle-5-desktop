@@ -15,3 +15,10 @@ test("gaps, missing anchors and oversize packets never look complete",async()=>{
  assert.equal((await packBookTape(frames.slice(1),opt)).status,"MISSING_BOOK_ANCHOR");
  assert.equal((await packBookTape(frames,{...opt,maxBytes:3})).status,"COMPRESSED_SIZE_CAP");
 });
+
+test("capture buffer mutation during gzip cannot change the stored count",async()=>{
+ const live=frames.map(r=>({...r}));
+ const p=packBookTape(live,opt);live.push({...live[1],seq:9});live[0].raw="different";
+ const x=await p, y=await unpackBookTape(x.body,x.sha256);
+ assert.equal(x.rows,2);assert.equal(x.lastSeq,8);assert.deepEqual(y.rows,frames);
+});
