@@ -18,7 +18,7 @@ node --check research/forecast-worker.mjs
 node --test research/forecast-*.test.mjs
 ```
 
-The branch includes a standalone, read-only CI workflow; it does not deploy. Run the same commands locally or in another isolated verification environment if the GitHub UI does not offer a manual dispatch from a non-default branch.
+The standalone, read-only CI workflow runs on matching pushes to the research branch only; it does not deploy. GitHub may not offer a manual dispatch when the workflow is absent from the default branch. Run the same commands locally to verify a specific checkout.
 
 Verify duplicates, stale data, late invocation, failed/partial feed, missing target, and incomplete price-path handling. Check that official matching uses exact market identity and that exchange-only blocks cannot accidentally count as Kalshi settlements. Distinguish experimental scores from calibrated probabilities. To attribute an early warning, compare the warning time with first observable movement from continuous-enough exchange observations, and report unavailable timing separately; a warning triggered after the move is not early.
 
