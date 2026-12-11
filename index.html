@@ -303,7 +303,8 @@ function v152Score(x,r,live,t,meta){
 }
 function v151UI(o,x,r,live){
  const message=v151Display(x,r,live,false);
- const score=v152Score(x,r,live,now(),state);const summary=score?'UP '+score.up+'% · DOWN '+score.down+'%':'—';put('v15State',message,'big warn');put('v15Prob',summary);put('v15Brains','Experimental uncalibrated model scores, not verified win probabilities.');if($('v152Up'))put('v152Up',score?score.up+'%':'—');if($('v152Down'))put('v152Down',score?score.down+'%':'—');
+ // Keep raw scores in the paper journal, never show them beside a NO SIGNAL guard.
+ const score=message.startsWith("RESEARCH ONLY") ? v152Score(x,r,live,now(),state) : null;const summary=score?'UP '+score.up+'% · DOWN '+score.down+'%':'—';put('v15State',message,'big warn');put('v15Prob',summary);put('v15Brains','Experimental uncalibrated model scores, not verified win probabilities.');if($('v152Up'))put('v152Up',score?score.up+'%':'—');if($('v152Down'))put('v152Down',score?score.down+'%':'—');
  if($('v151Status'))put('v151Status',message,'big warn');
  if($('v151Count'))put('v151Count',v151Journal.length+' diagnostic snapshots · '+(v151Storage?'stored on this device':'storage unavailable; export now'));
 }
