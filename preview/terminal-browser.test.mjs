@@ -88,7 +88,7 @@ test('in-flight live receipt cannot overwrite synthetic mode',async()=>{
  const pending=[];
  const x=run((url,opts,n)=>new Promise(resolve=>pending.push(()=>resolve(response(good(url,opts,n))))));
  const live=x.live();x.click('demo');pending.forEach(fn=>fn());await live;
- assert.equal(x.get('feed'),'SYNTHETIC DEMO');assert.equal(x.get('cb'),'—');assert.notEqual(x.get('price'),'$0.7500');
+ assert.equal(x.get('feed'),'SYNTHETIC DEMO');assert.equal(x.get('cb'),'Not connected · no sample');assert.notEqual(x.get('price'),'$0.7500');
  assert.match(x.get('flowStatus'),/Synthetic/);blankProbabilities(html);
 });
 
