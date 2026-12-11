@@ -1,0 +1,20 @@
+{
+  "name": "xrp-oracle-paper-ledger",
+  "main": "forecast-worker.mjs",
+  "compatibility_date": "2026-12-11",
+  "workers_dev": false,
+  "preview_urls": false,
+  "triggers": {
+    "crons": [
+      "* * * * *"
+    ]
+  },
+  "d1_databases": [
+    {
+      "binding": "LEDGER",
+      "database_name": "xrp-oracle-paper-ledger",
+      "database_id": "00000000-0000-0000-0000-000000000000",
+      "migrations_dir": "forecast-ledger-migrations"
+    }
+  ]
+}
