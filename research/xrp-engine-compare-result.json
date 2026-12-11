@@ -1,0 +1,2213 @@
+{
+  "scope": "Retrospective Coinbase XRP/USD opening-vs-closing spot proxy; not Oracle, not Kalshi, not prospective.",
+  "full_oracle": "Unavailable: required pre-cutoff trade, book, and contextual inputs not present in candles; no proxy substituted for parity.",
+  "source": "https://api.exchange.coinbase.com/products/XRP-USD/candles",
+  "boundaries_utc": [
+    "2026-11-29T00:00:00Z",
+    "2026-12-01T00:00:00Z",
+    "2026-12-03T00:00:00Z",
+    "2026-12-11T00:00:00Z"
+  ],
+  "bars_received": 17280,
+  "bars_expected": 17280,
+  "canonical_candle_sha256": "f9313ef9d9d23e072806947b59588ce4665cab3393e2b420a7f57e9c25fef95e",
+  "model": "fixed features; training-only scaling and L2 logistic, subsequent Platt-style calibration, held-out testing; all variants matched by horizon, two boundary rounds excluded per partition.",
+  "features": "strike=log(checkpoint close / first candle open); indicator-only=1,3,5-minute returns, trailing mean candle range, trailing5/previous5 volume ratio; combined=all six. No order-book or pressure proxy.",
+  "cutoff": "assumes complete candles become available at end; actual ingestion latency unknown.",
+  "wrong_target_subset": "diagnostic conditional on realized label; not a live selector or estimate of overall accuracy.",
+  "horizons": {
+    "5": {
+      "train": {
+        "expected": 192,
+        "included": 189,
+        "NO_SIGNAL": 0,
+        "exclusions": {
+          "missing_candle": 0,
+          "tie": 1,
+          "missing_feature": 0,
+          "purged": 2
+        }
+      },
+      "calibration": {
+        "expected": 192,
+        "included": 188,
+        "NO_SIGNAL": 0,
+        "exclusions": {
+          "missing_candle": 0,
+          "tie": 2,
+          "missing_feature": 0,
+          "purged": 2
+        }
+      },
+      "holdout": {
+        "expected": 768,
+        "included": 757,
+        "NO_SIGNAL": 0,
+        "exclusions": {
+          "missing_candle": 0,
+          "tie": 9,
+          "missing_feature": 0,
+          "purged": 2
+        }
+      },
+      "engines": {
+        "strike_only": {
+          "all": {
+            "n": 757,
+            "correct": 606,
+            "accuracy": 0.8005284015852048,
+            "brier": 0.136740824640961,
+            "log_loss": 0.4218268569132563,
+            "calibration": [
+              {
+                "range": [
+                  0.0,
+                  0.1
+                ],
+                "n": 214,
+                "mean_probability": 0.023723705519988935,
+                "observed_up": 0.06074766355140187
+              },
+              {
+                "range": [
+                  0.1,
+                  0.2
+                ],
+                "n": 58,
+                "mean_probability": 0.1475434227042762,
+                "observed_up": 0.1724137931034483
+              },
+              {
+                "range": [
+                  0.2,
+                  0.3
+                ],
+                "n": 37,
+                "mean_probability": 0.2446179406903423,
+                "observed_up": 0.24324324324324326
+              },
+              {
+                "range": [
+                  0.3,
+                  0.4
+                ],
+                "n": 32,
+                "mean_probability": 0.348125670233995,
+                "observed_up": 0.4375
+              },
+              {
+                "range": [
+                  0.4,
+                  0.5
+                ],
+                "n": 45,
+                "mean_probability": 0.4423117747164726,
+                "observed_up": 0.4
+              },
+              {
+                "range": [
+                  0.5,
+                  0.6
+                ],
+                "n": 30,
+                "mean_probability": 0.5449216906018208,
+                "observed_up": 0.4666666666666667
+              },
+              {
+                "range": [
+                  0.6,
+                  0.7
+                ],
+                "n": 41,
+                "mean_probability": 0.6463863539376553,
+                "observed_up": 0.4878048780487805
+              },
+              {
+                "range": [
+                  0.7,
+                  0.8
+                ],
+                "n": 39,
+                "mean_probability": 0.7524718279434618,
+                "observed_up": 0.5641025641025641
+              },
+              {
+                "range": [
+                  0.8,
+                  0.9
+                ],
+                "n": 56,
+                "mean_probability": 0.856114694637969,
+                "observed_up": 0.7142857142857143
+              },
+              {
+                "range": [
+                  0.9,
+                  1.0
+                ],
+                "n": 205,
+                "mean_probability": 0.9778742537199326,
+                "observed_up": 0.9170731707317074
+              }
+            ]
+          },
+          "wrong_target_subset": {
+            "n": 150,
+            "correct": 5,
+            "accuracy": 0.03333333333333333,
+            "brier": 0.5663068629660947,
+            "log_loss": 1.611464845822887,
+            "calibration": [
+              {
+                "range": [
+                  0.0,
+                  0.1
+                ],
+                "n": 13,
+                "mean_probability": 0.049585095757947645,
+                "observed_up": 1.0
+              },
+              {
+                "range": [
+                  0.1,
+                  0.2
+                ],
+                "n": 10,
+                "mean_probability": 0.15089612842965883,
+                "observed_up": 1.0
+              },
+              {
+                "range": [
+                  0.2,
+                  0.3
+                ],
+                "n": 9,
+                "mean_probability": 0.2535724793489217,
+                "observed_up": 1.0
+              },
+              {
+                "range": [
+                  0.3,
+                  0.4
+                ],
+                "n": 14,
+                "mean_probability": 0.3443894467510913,
+                "observed_up": 1.0
+              },
+              {
+                "range": [
+                  0.4,
+                  0.5
+                ],
+                "n": 18,
+                "mean_probability": 0.4410387552168121,
+                "observed_up": 1.0
+              },
+              {
+                "range": [
+                  0.5,
+                  0.6
+                ],
+                "n": 15,
+                "mean_probability": 0.5430098724512415,
+                "observed_up": 0.3333333333333333
+              },
+              {
+                "range": [
+                  0.6,
+                  0.7
+                ],
+                "n": 21,
+                "mean_probability": 0.6391163941547782,
+                "observed_up": 0.0
+              },
+              {
+                "range": [
+                  0.7,
+                  0.8
+                ],
+                "n": 17,
+                "mean_probability": 0.7492128658027116,
+                "observed_up": 0.0
+              },
+              {
+                "range": [
+                  0.8,
+                  0.9
+                ],
+                "n": 16,
+                "mean_probability": 0.8576936710625731,
+                "observed_up": 0.0
+              },
+              {
+                "range": [
+                  0.9,
+                  1.0
+                ],
+                "n": 17,
+                "mean_probability": 0.9405813160894025,
+                "observed_up": 0.0
+              }
+            ]
+          }
+        },
+        "candle_indicators_only": {
+          "all": {
+            "n": 757,
+            "correct": 538,
+            "accuracy": 0.7107001321003963,
+            "brier": 0.19267229917940876,
+            "log_loss": 0.5701572339101508,
+            "calibration": [
+              {
+                "range": [
+                  0.0,
+                  0.1
+                ],
+                "n": 61,
+                "mean_probability": 0.046151638591636526,
+                "observed_up": 0.09836065573770492
+              },
+              {
+                "range": [
+                  0.1,
+                  0.2
+                ],
+                "n": 46,
+                "mean_probability": 0.1499593432599214,
+                "observed_up": 0.17391304347826086
+              },
+              {
+                "range": [
+                  0.2,
+                  0.3
+                ],
+                "n": 74,
+                "mean_probability": 0.25136415928936173,
+                "observed_up": 0.24324324324324326
+              },
+              {
+                "range": [
+                  0.3,
+                  0.4
+                ],
+                "n": 85,
+                "mean_probability": 0.35400781668777465,
+                "observed_up": 0.27058823529411763
+              },
+              {
+                "range": [
+                  0.4,
+                  0.5
+                ],
+                "n": 86,
+                "mean_probability": 0.44658339633673316,
+                "observed_up": 0.3023255813953488
+              },
+              {
+                "range": [
+                  0.5,
+                  0.6
+                ],
+                "n": 94,
+                "mean_probability": 0.5508835835448149,
+                "observed_up": 0.4574468085106383
+              },
+              {
+                "range": [
+                  0.6,
+                  0.7
+                ],
+                "n": 91,
+                "mean_probability": 0.6515190313470239,
+                "observed_up": 0.5824175824175825
+              },
+              {
+                "range": [
+                  0.7,
+                  0.8
+                ],
+                "n": 74,
+                "mean_probability": 0.7493176603111718,
+                "observed_up": 0.581081081081081
+              },
+              {
+                "range": [
+                  0.8,
+                  0.9
+                ],
+                "n": 61,
+                "mean_probability": 0.8520055834124549,
+                "observed_up": 0.8360655737704918
+              },
+              {
+                "range": [
+                  0.9,
+                  1.0
+                ],
+                "n": 85,
+                "mean_probability": 0.9565746830406722,
+                "observed_up": 0.9058823529411765
+              }
+            ]
+          },
+          "wrong_target_subset": {
+            "n": 150,
+            "correct": 66,
+            "accuracy": 0.44,
+            "brier": 0.32784600115771617,
+            "log_loss": 0.8986499060768748,
+            "calibration": [
+              {
+                "range": [
+                  0.0,
+                  0.1
+                ],
+                "n": 5,
+                "mean_probability": 0.05583681111046601,
+                "observed_up": 0.4
+              },
+              {
+                "range": [
+                  0.1,
+                  0.2
+                ],
+                "n": 7,
+                "mean_probability": 0.1493474673288957,
+                "observed_up": 0.5714285714285714
+              },
+              {
+                "range": [
+                  0.2,
+                  0.3
+                ],
+                "n": 11,
+                "mean_probability": 0.24593549371881632,
+                "observed_up": 0.7272727272727273
+              },
+              {
+                "range": [
+                  0.3,
+                  0.4
+                ],
+                "n": 15,
+                "mean_probability": 0.363346836004239,
+                "observed_up": 0.4666666666666667
+              },
+              {
+                "range": [
+                  0.4,
+                  0.5
+                ],
+                "n": 21,
+                "mean_probability": 0.44711699686068,
+                "observed_up": 0.47619047619047616
+              },
+              {
+                "range": [
+                  0.5,
+                  0.6
+                ],
+                "n": 26,
+                "mean_probability": 0.5571520238848671,
+                "observed_up": 0.4230769230769231
+              },
+              {
+                "range": [
+                  0.6,
+                  0.7
+                ],
+                "n": 34,
+                "mean_probability": 0.6523913898693534,
+                "observed_up": 0.4411764705882353
+              },
+              {
+                "range": [
+                  0.7,
+                  0.8
+                ],
+                "n": 17,
+                "mean_probability": 0.7446283704852662,
+                "observed_up": 0.4117647058823529
+              },
+              {
+                "range": [
+                  0.8,
+                  0.9
+                ],
+                "n": 10,
+                "mean_probability": 0.8522173731472481,
+                "observed_up": 0.4
+              },
+              {
+                "range": [
+                  0.9,
+                  1.0
+                ],
+                "n": 4,
+                "mean_probability": 0.9401799051035213,
+                "observed_up": 0.25
+              }
+            ]
+          }
+        },
+        "combined": {
+          "all": {
+            "n": 757,
+            "correct": 617,
+            "accuracy": 0.8150594451783355,
+            "brier": 0.13342803385478214,
+            "log_loss": 0.4161583668655466,
+            "calibration": [
+              {
+                "range": [
+                  0.0,
+                  0.1
+                ],
+                "n": 221,
+                "mean_probability": 0.027869349676425802,
+                "observed_up": 0.058823529411764705
+              },
+              {
+                "range": [
+                  0.1,
+                  0.2
+                ],
+                "n": 57,
+                "mean_probability": 0.15071461539862255,
+                "observed_up": 0.24561403508771928
+              },
+              {
+                "range": [
+                  0.2,
+                  0.3
+                ],
+                "n": 37,
+                "mean_probability": 0.2544586296971934,
+                "observed_up": 0.16216216216216217
+              },
+              {
+                "range": [
+                  0.3,
+                  0.4
+                ],
+                "n": 43,
+                "mean_probability": 0.34440074261096554,
+                "observed_up": 0.4418604651162791
+              },
+              {
+                "range": [
+                  0.4,
+                  0.5
+                ],
+                "n": 39,
+                "mean_probability": 0.4508297080211183,
+                "observed_up": 0.3076923076923077
+              },
+              {
+                "range": [
+                  0.5,
+                  0.6
+                ],
+                "n": 35,
+                "mean_probability": 0.5458841058193263,
+                "observed_up": 0.6
+              },
+              {
+                "range": [
+                  0.6,
+                  0.7
+                ],
+                "n": 39,
+                "mean_probability": 0.6551137757129935,
+                "observed_up": 0.5128205128205128
+              },
+              {
+                "range": [
+                  0.7,
+                  0.8
+                ],
+                "n": 34,
+                "mean_probability": 0.7587130293586448,
+                "observed_up": 0.6764705882352942
+              },
+              {
+                "range": [
+                  0.8,
+                  0.9
+                ],
+                "n": 70,
+                "mean_probability": 0.8483859512004953,
+                "observed_up": 0.6714285714285714
+              },
+              {
+                "range": [
+                  0.9,
+                  1.0
+                ],
+                "n": 182,
+                "mean_probability": 0.9796656797500162,
+                "observed_up": 0.9505494505494505
+              }
+            ]
+          },
+          "wrong_target_subset": {
+            "n": 150,
+            "correct": 30,
+            "accuracy": 0.2,
+            "brier": 0.5143815705193332,
+            "log_loss": 1.4926092257340537,
+            "calibration": [
+              {
+                "range": [
+                  0.0,
+                  0.1
+                ],
+                "n": 14,
+                "mean_probability": 0.06037496148762049,
+                "observed_up": 0.9285714285714286
+              },
+              {
+                "range": [
+                  0.1,
+                  0.2
+                ],
+                "n": 16,
+                "mean_probability": 0.14909803443222888,
+                "observed_up": 0.875
+              },
+              {
+                "range": [
+                  0.2,
+                  0.3
+                ],
+                "n": 8,
+                "mean_probability": 0.25536784977301646,
+                "observed_up": 0.75
+              },
+              {
+                "range": [
+                  0.3,
+                  0.4
+                ],
+                "n": 18,
+                "mean_probability": 0.3501605139468056,
+                "observed_up": 0.7777777777777778
+              },
+              {
+                "range": [
+                  0.4,
+                  0.5
+                ],
+                "n": 15,
+                "mean_probability": 0.46133455725203304,
+                "observed_up": 0.5333333333333333
+              },
+              {
+                "range": [
+                  0.5,
+                  0.6
+                ],
+                "n": 17,
+                "mean_probability": 0.545985090852102,
+                "observed_up": 0.47058823529411764
+              },
+              {
+                "range": [
+                  0.6,
+                  0.7
+                ],
+                "n": 19,
+                "mean_probability": 0.6543235760868792,
+                "observed_up": 0.2631578947368421
+              },
+              {
+                "range": [
+                  0.7,
+                  0.8
+                ],
+                "n": 12,
+                "mean_probability": 0.756746265731573,
+                "observed_up": 0.08333333333333333
+              },
+              {
+                "range": [
+                  0.8,
+                  0.9
+                ],
+                "n": 22,
+                "mean_probability": 0.8448651579478459,
+                "observed_up": 0.0
+              },
+              {
+                "range": [
+                  0.9,
+                  1.0
+                ],
+                "n": 9,
+                "mean_probability": 0.9621108578373607,
+                "observed_up": 0.0
+              }
+            ]
+          }
+        },
+        "hard_target_side": {
+          "all": {
+            "n": 757,
+            "correct": 607,
+            "accuracy": 0.8018494055482166,
+            "brier": 0.19815059445178335,
+            "log_loss": 5.4751032594310205,
+            "calibration": [
+              {
+                "range": [
+                  0.0,
+                  0.1
+                ],
+                "n": 397,
+                "mean_probability": 0.0,
+                "observed_up": 0.17380352644836272
+              },
+              {
+                "range": [
+                  0.9,
+                  1.0
+                ],
+                "n": 360,
+                "mean_probability": 1.0,
+                "observed_up": 0.775
+              }
+            ]
+          },
+          "wrong_target_subset": {
+            "n": 150,
+            "correct": 0,
+            "accuracy": 0.0,
+            "brier": 1.0,
+            "log_loss": 27.631021115928547,
+            "calibration": [
+              {
+                "range": [
+                  0.0,
+                  0.1
+                ],
+                "n": 69,
+                "mean_probability": 0.0,
+                "observed_up": 1.0
+              },
+              {
+                "range": [
+                  0.9,
+                  1.0
+                ],
+                "n": 81,
+                "mean_probability": 1.0,
+                "observed_up": 0.0
+              }
+            ]
+          }
+        },
+        "empirical_train": {
+          "all": {
+            "n": 757,
+            "correct": 409,
+            "accuracy": 0.5402906208718626,
+            "brier": 0.24911659376298267,
+            "log_loss": 0.6913800034844145,
+            "calibration": [
+              {
+                "range": [
+                  0.4,
+                  0.5
+                ],
+                "n": 757,
+                "mean_probability": 0.486910994764398,
+                "observed_up": 0.45970937912813736
+              }
+            ]
+          },
+          "wrong_target_subset": {
+            "n": 150,
+            "correct": 81,
+            "accuracy": 0.54,
+            "brier": 0.24912420163920945,
+            "log_loss": 0.6913952227140233,
+            "calibration": [
+              {
+                "range": [
+                  0.4,
+                  0.5
+                ],
+                "n": 150,
+                "mean_probability": 0.4869109947643979,
+                "observed_up": 0.46
+              }
+            ]
+          }
+        }
+      }
+    },
+    "3": {
+      "train": {
+        "expected": 192,
+        "included": 189,
+        "NO_SIGNAL": 0,
+        "exclusions": {
+          "missing_candle": 0,
+          "tie": 1,
+          "missing_feature": 0,
+          "purged": 2
+        }
+      },
+      "calibration": {
+        "expected": 192,
+        "included": 188,
+        "NO_SIGNAL": 0,
+        "exclusions": {
+          "missing_candle": 0,
+          "tie": 2,
+          "missing_feature": 0,
+          "purged": 2
+        }
+      },
+      "holdout": {
+        "expected": 768,
+        "included": 757,
+        "NO_SIGNAL": 0,
+        "exclusions": {
+          "missing_candle": 0,
+          "tie": 9,
+          "missing_feature": 0,
+          "purged": 2
+        }
+      },
+      "engines": {
+        "strike_only": {
+          "all": {
+            "n": 757,
+            "correct": 655,
+            "accuracy": 0.8652575957727873,
+            "brier": 0.09813014952817842,
+            "log_loss": 0.3310299811616103,
+            "calibration": [
+              {
+                "range": [
+                  0.0,
+                  0.1
+                ],
+                "n": 298,
+                "mean_probability": 0.01749734706678534,
+                "observed_up": 0.053691275167785234
+              },
+              {
+                "range": [
+                  0.1,
+                  0.2
+                ],
+                "n": 47,
+                "mean_probability": 0.14357220723632963,
+                "observed_up": 0.2127659574468085
+              },
+              {
+                "range": [
+                  0.2,
+                  0.3
+                ],
+                "n": 25,
+                "mean_probability": 0.24707046159257254,
+                "observed_up": 0.28
+              },
+              {
+                "range": [
+                  0.3,
+                  0.4
+                ],
+                "n": 15,
+                "mean_probability": 0.33552791844338375,
+                "observed_up": 0.5333333333333333
+              },
+              {
+                "range": [
+                  0.4,
+                  0.5
+                ],
+                "n": 18,
+                "mean_probability": 0.4357057486756197,
+                "observed_up": 0.3888888888888889
+              },
+              {
+                "range": [
+                  0.5,
+                  0.6
+                ],
+                "n": 24,
+                "mean_probability": 0.5467605111788824,
+                "observed_up": 0.4166666666666667
+              },
+              {
+                "range": [
+                  0.6,
+                  0.7
+                ],
+                "n": 17,
+                "mean_probability": 0.646137653977664,
+                "observed_up": 0.7058823529411765
+              },
+              {
+                "range": [
+                  0.7,
+                  0.8
+                ],
+                "n": 34,
+                "mean_probability": 0.7532631410362736,
+                "observed_up": 0.6764705882352942
+              },
+              {
+                "range": [
+                  0.8,
+                  0.9
+                ],
+                "n": 30,
+                "mean_probability": 0.8532088153786169,
+                "observed_up": 0.6333333333333333
+              },
+              {
+                "range": [
+                  0.9,
+                  1.0
+                ],
+                "n": 249,
+                "mean_probability": 0.9864552348540211,
+                "observed_up": 0.9477911646586346
+              }
+            ]
+          },
+          "wrong_target_subset": {
+            "n": 102,
+            "correct": 0,
+            "accuracy": 0.0,
+            "brier": 0.6259166155146924,
+            "log_loss": 1.985587418505059,
+            "calibration": [
+              {
+                "range": [
+                  0.0,
+                  0.1
+                ],
+                "n": 16,
+                "mean_probability": 0.047548157193071795,
+                "observed_up": 1.0
+              },
+              {
+                "range": [
+                  0.1,
+                  0.2
+                ],
+                "n": 10,
+                "mean_probability": 0.13714855405130905,
+                "observed_up": 1.0
+              },
+              {
+                "range": [
+                  0.2,
+                  0.3
+                ],
+                "n": 7,
+                "mean_probability": 0.24507859672097246,
+                "observed_up": 1.0
+              },
+              {
+                "range": [
+                  0.3,
+                  0.4
+                ],
+                "n": 8,
+                "mean_probability": 0.3334780171504374,
+                "observed_up": 1.0
+              },
+              {
+                "range": [
+                  0.4,
+                  0.5
+                ],
+                "n": 7,
+                "mean_probability": 0.44509533338920587,
+                "observed_up": 1.0
+              },
+              {
+                "range": [
+                  0.5,
+                  0.6
+                ],
+                "n": 14,
+                "mean_probability": 0.5448589133863698,
+                "observed_up": 0.0
+              },
+              {
+                "range": [
+                  0.6,
+                  0.7
+                ],
+                "n": 5,
+                "mean_probability": 0.6413886697662857,
+                "observed_up": 0.0
+              },
+              {
+                "range": [
+                  0.7,
+                  0.8
+                ],
+                "n": 11,
+                "mean_probability": 0.7464209819608091,
+                "observed_up": 0.0
+              },
+              {
+                "range": [
+                  0.8,
+                  0.9
+                ],
+                "n": 11,
+                "mean_probability": 0.8335786052630367,
+                "observed_up": 0.0
+              },
+              {
+                "range": [
+                  0.9,
+                  1.0
+                ],
+                "n": 13,
+                "mean_probability": 0.9656990575647045,
+                "observed_up": 0.0
+              }
+            ]
+          }
+        },
+        "candle_indicators_only": {
+          "all": {
+            "n": 757,
+            "correct": 526,
+            "accuracy": 0.6948480845442536,
+            "brier": 0.198684543383541,
+            "log_loss": 0.5976585607140477,
+            "calibration": [
+              {
+                "range": [
+                  0.0,
+                  0.1
+                ],
+                "n": 80,
+                "mean_probability": 0.04053687468246238,
+                "observed_up": 0.1875
+              },
+              {
+                "range": [
+                  0.1,
+                  0.2
+                ],
+                "n": 84,
+                "mean_probability": 0.15468792518167274,
+                "observed_up": 0.23809523809523808
+              },
+              {
+                "range": [
+                  0.2,
+                  0.3
+                ],
+                "n": 88,
+                "mean_probability": 0.24718273775865943,
+                "observed_up": 0.22727272727272727
+              },
+              {
+                "range": [
+                  0.3,
+                  0.4
+                ],
+                "n": 76,
+                "mean_probability": 0.3571940149783153,
+                "observed_up": 0.32894736842105265
+              },
+              {
+                "range": [
+                  0.4,
+                  0.5
+                ],
+                "n": 90,
+                "mean_probability": 0.44772356781092587,
+                "observed_up": 0.4444444444444444
+              },
+              {
+                "range": [
+                  0.5,
+                  0.6
+                ],
+                "n": 96,
+                "mean_probability": 0.5484778482494854,
+                "observed_up": 0.46875
+              },
+              {
+                "range": [
+                  0.6,
+                  0.7
+                ],
+                "n": 90,
+                "mean_probability": 0.6476735554960169,
+                "observed_up": 0.6666666666666666
+              },
+              {
+                "range": [
+                  0.7,
+                  0.8
+                ],
+                "n": 60,
+                "mean_probability": 0.7464218286493718,
+                "observed_up": 0.6833333333333333
+              },
+              {
+                "range": [
+                  0.8,
+                  0.9
+                ],
+                "n": 48,
+                "mean_probability": 0.8464146083414542,
+                "observed_up": 0.8541666666666666
+              },
+              {
+                "range": [
+                  0.9,
+                  1.0
+                ],
+                "n": 45,
+                "mean_probability": 0.9570827159357344,
+                "observed_up": 0.9111111111111111
+              }
+            ]
+          },
+          "wrong_target_subset": {
+            "n": 102,
+            "correct": 49,
+            "accuracy": 0.4803921568627451,
+            "brier": 0.3126604225655085,
+            "log_loss": 0.8651489217463674,
+            "calibration": [
+              {
+                "range": [
+                  0.0,
+                  0.1
+                ],
+                "n": 2,
+                "mean_probability": 0.051119933338672124,
+                "observed_up": 0.5
+              },
+              {
+                "range": [
+                  0.1,
+                  0.2
+                ],
+                "n": 13,
+                "mean_probability": 0.15086167065313516,
+                "observed_up": 0.5384615384615384
+              },
+              {
+                "range": [
+                  0.2,
+                  0.3
+                ],
+                "n": 6,
+                "mean_probability": 0.23798415858178712,
+                "observed_up": 0.6666666666666666
+              },
+              {
+                "range": [
+                  0.3,
+                  0.4
+                ],
+                "n": 11,
+                "mean_probability": 0.3519676027047545,
+                "observed_up": 0.2727272727272727
+              },
+              {
+                "range": [
+                  0.4,
+                  0.5
+                ],
+                "n": 23,
+                "mean_probability": 0.45047188085041706,
+                "observed_up": 0.5217391304347826
+              },
+              {
+                "range": [
+                  0.5,
+                  0.6
+                ],
+                "n": 17,
+                "mean_probability": 0.5505860752363804,
+                "observed_up": 0.5294117647058824
+              },
+              {
+                "range": [
+                  0.6,
+                  0.7
+                ],
+                "n": 13,
+                "mean_probability": 0.6491085525082271,
+                "observed_up": 0.6153846153846154
+              },
+              {
+                "range": [
+                  0.7,
+                  0.8
+                ],
+                "n": 13,
+                "mean_probability": 0.7327757666990983,
+                "observed_up": 0.23076923076923078
+              },
+              {
+                "range": [
+                  0.8,
+                  0.9
+                ],
+                "n": 3,
+                "mean_probability": 0.8332192161219801,
+                "observed_up": 0.3333333333333333
+              },
+              {
+                "range": [
+                  0.9,
+                  1.0
+                ],
+                "n": 1,
+                "mean_probability": 0.9710803929419342,
+                "observed_up": 0.0
+              }
+            ]
+          }
+        },
+        "combined": {
+          "all": {
+            "n": 757,
+            "correct": 653,
+            "accuracy": 0.8626155878467635,
+            "brier": 0.09923029539396562,
+            "log_loss": 0.3355914727654351,
+            "calibration": [
+              {
+                "range": [
+                  0.0,
+                  0.1
+                ],
+                "n": 309,
+                "mean_probability": 0.0181885088325796,
+                "observed_up": 0.05825242718446602
+              },
+              {
+                "range": [
+                  0.1,
+                  0.2
+                ],
+                "n": 47,
+                "mean_probability": 0.14141340860922577,
+                "observed_up": 0.2127659574468085
+              },
+              {
+                "range": [
+                  0.2,
+                  0.3
+                ],
+                "n": 31,
+                "mean_probability": 0.2500816685051083,
+                "observed_up": 0.41935483870967744
+              },
+              {
+                "range": [
+                  0.3,
+                  0.4
+                ],
+                "n": 18,
+                "mean_probability": 0.35008589333054646,
+                "observed_up": 0.5555555555555556
+              },
+              {
+                "range": [
+                  0.4,
+                  0.5
+                ],
+                "n": 28,
+                "mean_probability": 0.4476765427074264,
+                "observed_up": 0.4642857142857143
+              },
+              {
+                "range": [
+                  0.5,
+                  0.6
+                ],
+                "n": 16,
+                "mean_probability": 0.5485479560931765,
+                "observed_up": 0.75
+              },
+              {
+                "range": [
+                  0.6,
+                  0.7
+                ],
+                "n": 27,
+                "mean_probability": 0.6538756662419604,
+                "observed_up": 0.48148148148148145
+              },
+              {
+                "range": [
+                  0.7,
+                  0.8
+                ],
+                "n": 26,
+                "mean_probability": 0.7554815217495937,
+                "observed_up": 0.7307692307692307
+              },
+              {
+                "range": [
+                  0.8,
+                  0.9
+                ],
+                "n": 27,
+                "mean_probability": 0.8522952720444176,
+                "observed_up": 0.7777777777777778
+              },
+              {
+                "range": [
+                  0.9,
+                  1.0
+                ],
+                "n": 228,
+                "mean_probability": 0.9837649536193992,
+                "observed_up": 0.9605263157894737
+              }
+            ]
+          },
+          "wrong_target_subset": {
+            "n": 102,
+            "correct": 20,
+            "accuracy": 0.19607843137254902,
+            "brier": 0.5609442501349742,
+            "log_loss": 1.8420186089894293,
+            "calibration": [
+              {
+                "range": [
+                  0.0,
+                  0.1
+                ],
+                "n": 18,
+                "mean_probability": 0.03947754295013221,
+                "observed_up": 1.0
+              },
+              {
+                "range": [
+                  0.1,
+                  0.2
+                ],
+                "n": 11,
+                "mean_probability": 0.12763774830217248,
+                "observed_up": 0.9090909090909091
+              },
+              {
+                "range": [
+                  0.2,
+                  0.3
+                ],
+                "n": 11,
+                "mean_probability": 0.2509534400631568,
+                "observed_up": 0.6363636363636364
+              },
+              {
+                "range": [
+                  0.3,
+                  0.4
+                ],
+                "n": 5,
+                "mean_probability": 0.3632191796796158,
+                "observed_up": 0.6
+              },
+              {
+                "range": [
+                  0.4,
+                  0.5
+                ],
+                "n": 13,
+                "mean_probability": 0.44538237336345815,
+                "observed_up": 0.38461538461538464
+              },
+              {
+                "range": [
+                  0.5,
+                  0.6
+                ],
+                "n": 9,
+                "mean_probability": 0.5543567224940156,
+                "observed_up": 0.5555555555555556
+              },
+              {
+                "range": [
+                  0.6,
+                  0.7
+                ],
+                "n": 14,
+                "mean_probability": 0.6517238671945487,
+                "observed_up": 0.0
+              },
+              {
+                "range": [
+                  0.7,
+                  0.8
+                ],
+                "n": 6,
+                "mean_probability": 0.7464160444563248,
+                "observed_up": 0.0
+              },
+              {
+                "range": [
+                  0.8,
+                  0.9
+                ],
+                "n": 6,
+                "mean_probability": 0.8376824475819108,
+                "observed_up": 0.0
+              },
+              {
+                "range": [
+                  0.9,
+                  1.0
+                ],
+                "n": 9,
+                "mean_probability": 0.9679629949387755,
+                "observed_up": 0.0
+              }
+            ]
+          }
+        },
+        "hard_target_side": {
+          "all": {
+            "n": 757,
+            "correct": 655,
+            "accuracy": 0.8652575957727873,
+            "brier": 0.13474240422721268,
+            "log_loss": 3.723070216413094,
+            "calibration": [
+              {
+                "range": [
+                  0.0,
+                  0.1
+                ],
+                "n": 403,
+                "mean_probability": 0.0,
+                "observed_up": 0.11910669975186104
+              },
+              {
+                "range": [
+                  0.9,
+                  1.0
+                ],
+                "n": 354,
+                "mean_probability": 1.0,
+                "observed_up": 0.847457627118644
+              }
+            ]
+          },
+          "wrong_target_subset": {
+            "n": 102,
+            "correct": 0,
+            "accuracy": 0.0,
+            "brier": 1.0,
+            "log_loss": 27.63102111592855,
+            "calibration": [
+              {
+                "range": [
+                  0.0,
+                  0.1
+                ],
+                "n": 48,
+                "mean_probability": 0.0,
+                "observed_up": 1.0
+              },
+              {
+                "range": [
+                  0.9,
+                  1.0
+                ],
+                "n": 54,
+                "mean_probability": 1.0,
+                "observed_up": 0.0
+              }
+            ]
+          }
+        },
+        "empirical_train": {
+          "all": {
+            "n": 757,
+            "correct": 409,
+            "accuracy": 0.5402906208718626,
+            "brier": 0.24911659376298267,
+            "log_loss": 0.6913800034844145,
+            "calibration": [
+              {
+                "range": [
+                  0.4,
+                  0.5
+                ],
+                "n": 757,
+                "mean_probability": 0.486910994764398,
+                "observed_up": 0.45970937912813736
+              }
+            ]
+          },
+          "wrong_target_subset": {
+            "n": 102,
+            "correct": 54,
+            "accuracy": 0.5294117647058824,
+            "brier": 0.24940138057361044,
+            "log_loss": 0.6919497072665597,
+            "calibration": [
+              {
+                "range": [
+                  0.4,
+                  0.5
+                ],
+                "n": 102,
+                "mean_probability": 0.4869109947643979,
+                "observed_up": 0.47058823529411764
+              }
+            ]
+          }
+        }
+      }
+    },
+    "1": {
+      "train": {
+        "expected": 192,
+        "included": 189,
+        "NO_SIGNAL": 0,
+        "exclusions": {
+          "missing_candle": 0,
+          "tie": 1,
+          "missing_feature": 0,
+          "purged": 2
+        }
+      },
+      "calibration": {
+        "expected": 192,
+        "included": 188,
+        "NO_SIGNAL": 0,
+        "exclusions": {
+          "missing_candle": 0,
+          "tie": 2,
+          "missing_feature": 0,
+          "purged": 2
+        }
+      },
+      "holdout": {
+        "expected": 768,
+        "included": 757,
+        "NO_SIGNAL": 0,
+        "exclusions": {
+          "missing_candle": 0,
+          "tie": 9,
+          "missing_feature": 0,
+          "purged": 2
+        }
+      },
+      "engines": {
+        "strike_only": {
+          "all": {
+            "n": 757,
+            "correct": 709,
+            "accuracy": 0.9365918097754293,
+            "brier": 0.04383425613338927,
+            "log_loss": 0.15704405484564957,
+            "calibration": [
+              {
+                "range": [
+                  0.0,
+                  0.1
+                ],
+                "n": 336,
+                "mean_probability": 0.009135994621423116,
+                "observed_up": 0.008928571428571428
+              },
+              {
+                "range": [
+                  0.1,
+                  0.2
+                ],
+                "n": 26,
+                "mean_probability": 0.13014581501205713,
+                "observed_up": 0.11538461538461539
+              },
+              {
+                "range": [
+                  0.2,
+                  0.3
+                ],
+                "n": 16,
+                "mean_probability": 0.2556228919257144,
+                "observed_up": 0.125
+              },
+              {
+                "range": [
+                  0.3,
+                  0.4
+                ],
+                "n": 19,
+                "mean_probability": 0.34914832520480943,
+                "observed_up": 0.5789473684210527
+              },
+              {
+                "range": [
+                  0.4,
+                  0.5
+                ],
+                "n": 8,
+                "mean_probability": 0.4460911340876353,
+                "observed_up": 0.375
+              },
+              {
+                "range": [
+                  0.5,
+                  0.6
+                ],
+                "n": 14,
+                "mean_probability": 0.5404030652855903,
+                "observed_up": 0.5
+              },
+              {
+                "range": [
+                  0.6,
+                  0.7
+                ],
+                "n": 10,
+                "mean_probability": 0.6541499472730372,
+                "observed_up": 0.4
+              },
+              {
+                "range": [
+                  0.7,
+                  0.8
+                ],
+                "n": 13,
+                "mean_probability": 0.751142871232672,
+                "observed_up": 0.6923076923076923
+              },
+              {
+                "range": [
+                  0.8,
+                  0.9
+                ],
+                "n": 21,
+                "mean_probability": 0.847576752088271,
+                "observed_up": 0.8095238095238095
+              },
+              {
+                "range": [
+                  0.9,
+                  1.0
+                ],
+                "n": 294,
+                "mean_probability": 0.9913575127353004,
+                "observed_up": 0.9829931972789115
+              }
+            ]
+          },
+          "wrong_target_subset": {
+            "n": 48,
+            "correct": 0,
+            "accuracy": 0.0,
+            "brier": 0.5538639275752933,
+            "log_loss": 1.831822276557915,
+            "calibration": [
+              {
+                "range": [
+                  0.0,
+                  0.1
+                ],
+                "n": 3,
+                "mean_probability": 0.0037893536105291933,
+                "observed_up": 1.0
+              },
+              {
+                "range": [
+                  0.1,
+                  0.2
+                ],
+                "n": 3,
+                "mean_probability": 0.13628667759886895,
+                "observed_up": 1.0
+              },
+              {
+                "range": [
+                  0.2,
+                  0.3
+                ],
+                "n": 2,
+                "mean_probability": 0.21047745654691963,
+                "observed_up": 1.0
+              },
+              {
+                "range": [
+                  0.3,
+                  0.4
+                ],
+                "n": 11,
+                "mean_probability": 0.3559982816940528,
+                "observed_up": 1.0
+              },
+              {
+                "range": [
+                  0.4,
+                  0.5
+                ],
+                "n": 3,
+                "mean_probability": 0.4493900798536194,
+                "observed_up": 1.0
+              },
+              {
+                "range": [
+                  0.5,
+                  0.6
+                ],
+                "n": 7,
+                "mean_probability": 0.5404087123448411,
+                "observed_up": 0.0
+              },
+              {
+                "range": [
+                  0.6,
+                  0.7
+                ],
+                "n": 6,
+                "mean_probability": 0.6725587810362876,
+                "observed_up": 0.0
+              },
+              {
+                "range": [
+                  0.7,
+                  0.8
+                ],
+                "n": 4,
+                "mean_probability": 0.7544775234174698,
+                "observed_up": 0.0
+              },
+              {
+                "range": [
+                  0.8,
+                  0.9
+                ],
+                "n": 4,
+                "mean_probability": 0.8693807164511146,
+                "observed_up": 0.0
+              },
+              {
+                "range": [
+                  0.9,
+                  1.0
+                ],
+                "n": 5,
+                "mean_probability": 0.9560751389327169,
+                "observed_up": 0.0
+              }
+            ]
+          }
+        },
+        "candle_indicators_only": {
+          "all": {
+            "n": 757,
+            "correct": 531,
+            "accuracy": 0.7014531043593131,
+            "brier": 0.21197857326510922,
+            "log_loss": 0.7014619659041834,
+            "calibration": [
+              {
+                "range": [
+                  0.0,
+                  0.1
+                ],
+                "n": 165,
+                "mean_probability": 0.03860596654717694,
+                "observed_up": 0.24242424242424243
+              },
+              {
+                "range": [
+                  0.1,
+                  0.2
+                ],
+                "n": 104,
+                "mean_probability": 0.1538134996102439,
+                "observed_up": 0.23076923076923078
+              },
+              {
+                "range": [
+                  0.2,
+                  0.3
+                ],
+                "n": 70,
+                "mean_probability": 0.24684322515610355,
+                "observed_up": 0.2714285714285714
+              },
+              {
+                "range": [
+                  0.3,
+                  0.4
+                ],
+                "n": 72,
+                "mean_probability": 0.3428867066938922,
+                "observed_up": 0.4305555555555556
+              },
+              {
+                "range": [
+                  0.4,
+                  0.5
+                ],
+                "n": 70,
+                "mean_probability": 0.4524439901207746,
+                "observed_up": 0.5
+              },
+              {
+                "range": [
+                  0.5,
+                  0.6
+                ],
+                "n": 64,
+                "mean_probability": 0.547811325755607,
+                "observed_up": 0.59375
+              },
+              {
+                "range": [
+                  0.6,
+                  0.7
+                ],
+                "n": 59,
+                "mean_probability": 0.6474789399627265,
+                "observed_up": 0.711864406779661
+              },
+              {
+                "range": [
+                  0.7,
+                  0.8
+                ],
+                "n": 57,
+                "mean_probability": 0.74834964172425,
+                "observed_up": 0.631578947368421
+              },
+              {
+                "range": [
+                  0.8,
+                  0.9
+                ],
+                "n": 56,
+                "mean_probability": 0.8472690406612161,
+                "observed_up": 0.8571428571428571
+              },
+              {
+                "range": [
+                  0.9,
+                  1.0
+                ],
+                "n": 40,
+                "mean_probability": 0.9477238526962928,
+                "observed_up": 0.875
+              }
+            ]
+          },
+          "wrong_target_subset": {
+            "n": 48,
+            "correct": 24,
+            "accuracy": 0.5,
+            "brier": 0.33800111293371393,
+            "log_loss": 1.0827449184481541,
+            "calibration": [
+              {
+                "range": [
+                  0.0,
+                  0.1
+                ],
+                "n": 7,
+                "mean_probability": 0.04771551689459757,
+                "observed_up": 0.5714285714285714
+              },
+              {
+                "range": [
+                  0.1,
+                  0.2
+                ],
+                "n": 9,
+                "mean_probability": 0.14747365469295104,
+                "observed_up": 0.4444444444444444
+              },
+              {
+                "range": [
+                  0.2,
+                  0.3
+                ],
+                "n": 3,
+                "mean_probability": 0.23723396195744226,
+                "observed_up": 0.3333333333333333
+              },
+              {
+                "range": [
+                  0.3,
+                  0.4
+                ],
+                "n": 6,
+                "mean_probability": 0.3217044939947498,
+                "observed_up": 0.3333333333333333
+              },
+              {
+                "range": [
+                  0.4,
+                  0.5
+                ],
+                "n": 7,
+                "mean_probability": 0.4464493808477497,
+                "observed_up": 0.5714285714285714
+              },
+              {
+                "range": [
+                  0.5,
+                  0.6
+                ],
+                "n": 8,
+                "mean_probability": 0.5542456793404229,
+                "observed_up": 0.375
+              },
+              {
+                "range": [
+                  0.6,
+                  0.7
+                ],
+                "n": 2,
+                "mean_probability": 0.6463350353299133,
+                "observed_up": 0.5
+              },
+              {
+                "range": [
+                  0.7,
+                  0.8
+                ],
+                "n": 3,
+                "mean_probability": 0.7458372998934669,
+                "observed_up": 1.0
+              },
+              {
+                "range": [
+                  0.8,
+                  0.9
+                ],
+                "n": 2,
+                "mean_probability": 0.8594896012631239,
+                "observed_up": 0.0
+              },
+              {
+                "range": [
+                  0.9,
+                  1.0
+                ],
+                "n": 1,
+                "mean_probability": 0.9659776561039568,
+                "observed_up": 0.0
+              }
+            ]
+          }
+        },
+        "combined": {
+          "all": {
+            "n": 757,
+            "correct": 701,
+            "accuracy": 0.9260237780713342,
+            "brier": 0.05456894740156929,
+            "log_loss": 0.2129165438245767,
+            "calibration": [
+              {
+                "range": [
+                  0.0,
+                  0.1
+                ],
+                "n": 358,
+                "mean_probability": 0.00974416967964492,
+                "observed_up": 0.0335195530726257
+              },
+              {
+                "range": [
+                  0.1,
+                  0.2
+                ],
+                "n": 19,
+                "mean_probability": 0.14755172603464445,
+                "observed_up": 0.21052631578947367
+              },
+              {
+                "range": [
+                  0.2,
+                  0.3
+                ],
+                "n": 16,
+                "mean_probability": 0.24173479730922748,
+                "observed_up": 0.3125
+              },
+              {
+                "range": [
+                  0.3,
+                  0.4
+                ],
+                "n": 13,
+                "mean_probability": 0.3374612242185642,
+                "observed_up": 0.46153846153846156
+              },
+              {
+                "range": [
+                  0.4,
+                  0.5
+                ],
+                "n": 9,
+                "mean_probability": 0.4585877638270613,
+                "observed_up": 0.4444444444444444
+              },
+              {
+                "range": [
+                  0.5,
+                  0.6
+                ],
+                "n": 12,
+                "mean_probability": 0.5676644746708362,
+                "observed_up": 0.5
+              },
+              {
+                "range": [
+                  0.6,
+                  0.7
+                ],
+                "n": 15,
+                "mean_probability": 0.6556352630081655,
+                "observed_up": 0.7333333333333333
+              },
+              {
+                "range": [
+                  0.7,
+                  0.8
+                ],
+                "n": 18,
+                "mean_probability": 0.7453876192579468,
+                "observed_up": 0.5
+              },
+              {
+                "range": [
+                  0.8,
+                  0.9
+                ],
+                "n": 19,
+                "mean_probability": 0.8589947180013353,
+                "observed_up": 0.9473684210526315
+              },
+              {
+                "range": [
+                  0.9,
+                  1.0
+                ],
+                "n": 278,
+                "mean_probability": 0.98946290950309,
+                "observed_up": 0.9820143884892086
+              }
+            ]
+          },
+          "wrong_target_subset": {
+            "n": 48,
+            "correct": 15,
+            "accuracy": 0.3125,
+            "brier": 0.49656272817567393,
+            "log_loss": 2.0861244505937386,
+            "calibration": [
+              {
+                "range": [
+                  0.0,
+                  0.1
+                ],
+                "n": 10,
+                "mean_probability": 0.028565373188470612,
+                "observed_up": 0.9
+              },
+              {
+                "range": [
+                  0.1,
+                  0.2
+                ],
+                "n": 4,
+                "mean_probability": 0.16360568218162908,
+                "observed_up": 0.25
+              },
+              {
+                "range": [
+                  0.2,
+                  0.3
+                ],
+                "n": 5,
+                "mean_probability": 0.25582287035796447,
+                "observed_up": 0.8
+              },
+              {
+                "range": [
+                  0.3,
+                  0.4
+                ],
+                "n": 8,
+                "mean_probability": 0.33122085082472696,
+                "observed_up": 0.375
+              },
+              {
+                "range": [
+                  0.4,
+                  0.5
+                ],
+                "n": 2,
+                "mean_probability": 0.4705549592622609,
+                "observed_up": 0.5
+              },
+              {
+                "range": [
+                  0.5,
+                  0.6
+                ],
+                "n": 3,
+                "mean_probability": 0.5628682170755169,
+                "observed_up": 0.3333333333333333
+              },
+              {
+                "range": [
+                  0.6,
+                  0.7
+                ],
+                "n": 5,
+                "mean_probability": 0.6609343149638104,
+                "observed_up": 0.4
+              },
+              {
+                "range": [
+                  0.7,
+                  0.8
+                ],
+                "n": 6,
+                "mean_probability": 0.7552450350437252,
+                "observed_up": 0.0
+              },
+              {
+                "range": [
+                  0.8,
+                  0.9
+                ],
+                "n": 1,
+                "mean_probability": 0.828870912682379,
+                "observed_up": 1.0
+              },
+              {
+                "range": [
+                  0.9,
+                  1.0
+                ],
+                "n": 4,
+                "mean_probability": 0.9738288932163188,
+                "observed_up": 0.0
+              }
+            ]
+          }
+        },
+        "hard_target_side": {
+          "all": {
+            "n": 757,
+            "correct": 709,
+            "accuracy": 0.9365918097754293,
+            "brier": 0.06340819022457067,
+            "log_loss": 1.7520330430179263,
+            "calibration": [
+              {
+                "range": [
+                  0.0,
+                  0.1
+                ],
+                "n": 405,
+                "mean_probability": 0.0,
+                "observed_up": 0.05432098765432099
+              },
+              {
+                "range": [
+                  0.9,
+                  1.0
+                ],
+                "n": 352,
+                "mean_probability": 1.0,
+                "observed_up": 0.9261363636363636
+              }
+            ]
+          },
+          "wrong_target_subset": {
+            "n": 48,
+            "correct": 0,
+            "accuracy": 0.0,
+            "brier": 1.0,
+            "log_loss": 27.631021115928547,
+            "calibration": [
+              {
+                "range": [
+                  0.0,
+                  0.1
+                ],
+                "n": 22,
+                "mean_probability": 0.0,
+                "observed_up": 1.0
+              },
+              {
+                "range": [
+                  0.9,
+                  1.0
+                ],
+                "n": 26,
+                "mean_probability": 1.0,
+                "observed_up": 0.0
+              }
+            ]
+          }
+        },
+        "empirical_train": {
+          "all": {
+            "n": 757,
+            "correct": 409,
+            "accuracy": 0.5402906208718626,
+            "brier": 0.24911659376298267,
+            "log_loss": 0.6913800034844145,
+            "calibration": [
+              {
+                "range": [
+                  0.4,
+                  0.5
+                ],
+                "n": 757,
+                "mean_probability": 0.486910994764398,
+                "observed_up": 0.45970937912813736
+              }
+            ]
+          },
+          "wrong_target_subset": {
+            "n": 48,
+            "correct": 26,
+            "accuracy": 0.5416666666666666,
+            "brier": 0.24908057162175745,
+            "log_loss": 0.6913079427381611,
+            "calibration": [
+              {
+                "range": [
+                  0.4,
+                  0.5
+                ],
+                "n": 48,
+                "mean_probability": 0.4869109947643979,
+                "observed_up": 0.4583333333333333
+              }
+            ]
+          }
+        }
+      }
+    }
+  }
+}
