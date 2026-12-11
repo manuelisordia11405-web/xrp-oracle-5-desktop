@@ -1,0 +1,37 @@
+name: XRP one-round off-device paper pilot
+
+# Only an intentional edit to this workflow on this exact research branch can launch it.
+# No scheduled run, no live deployment, and no write token.
+on:
+  push:
+    branches: ['research/server-forecast-ledger']
+    paths: ['.github/workflows/xrp-offdevice-pilot.yml']
+
+permissions:
+  contents: read
+
+concurrency:
+  group: xrp-one-round-offdevice-paper-pilot
+  cancel-in-progress: false
+
+jobs:
+  paper-pilot:
+    if: github.repository == 'manuelisordia11405-web/xrp-oracle-5-desktop' && github.ref == 'refs/heads/research/server-forecast-ledger'
+    runs-on: ubuntu-latest
+    timeout-minutes: 33
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Verify deterministic pilot fixtures
+        run: node --test research/xrp-offdevice-pilot.test.mjs
+      - name: Record a prospective Coinbase proxy round (paper only)
+        run: node research/xrp-offdevice-pilot.mjs
+      - name: Retain the non-secret pilot evidence
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: xrp-offdevice-paper-pilot
+          path: paper-pilot-output/
+          if-no-files-found: warn
+          retention-days: 14
