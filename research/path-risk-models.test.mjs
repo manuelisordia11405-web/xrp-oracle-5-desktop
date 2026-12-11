@@ -1,6 +1,6 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {EVENTS,baselineProbabilities,evaluatePathChronological,labelPath,labelWitnessedPath,simulatePathRisk,warningLead} from './path-risk-models.mjs';
+import {EVENTS,analyticSyntheticBaselines,baselineProbabilities,evaluatePathChronological,labelPath,labelWitnessedPath,simulatePathRisk,warningLead} from './path-risk-models.mjs';
 const cfg={spot:100,strike:101,priorDirection:1,reversalBps:30,horizonSec:60,confirmSec:3};
 const base=()=>Array(60).fill(100.2);
 test('transient touch, sustained cross, average settlement and adverse reversal are distinct',()=>{
@@ -65,4 +65,17 @@ test('neutral or omitted reversal trend preserves other labels and settlement av
 });
 test('unattested exchange-proxy trial data cannot count as a prospective score',()=>{
  assert.deepEqual(evaluatePathChronological([],{scope:'EXCHANGE_PROXY'}),{scope:'EXCHANGE_PROXY',status:'NOT_EVALUATED',reason:'DURABLE_LEDGER_VALIDATION_NOT_CONNECTED'});
+});
+
+test('non-Monte-Carlo references use exact discrete average variance and keep touch ceiling separate',()=>{
+ const cfg60={...cfg,spot:100,strike:101};
+ const r=analyticSyntheticBaselines(cfg60,{scope:'SYNTHETIC',sigmaPricePerSqrtSec:1/Math.sqrt(60),trainEmpiricalSustained:.2,trainEmpiricalReversal:.3});
+ assert.ok(Math.abs(r.touchContinuousCeiling-.317310508)<2e-7);
+ assert.ok(Math.abs(r.settlementAverageVariance-(60*61*121/(6*3600))/60)<1e-12);
+ assert.ok(r.probabilities.settleUp<.05);
+ assert.equal(r.probabilities.touch,undefined);
+ assert.deepEqual([r.probabilities.sustainedCrossing,r.probabilities.reversal],[.2,.3]);
+ assert.throws(()=>analyticSyntheticBaselines(cfg60,{scope:'EXCHANGE_PROXY'}),/not been validated/);
+ const neutral=analyticSyntheticBaselines({...cfg60,priorDirection:null},{scope:'SYNTHETIC',sigmaPricePerSqrtSec:1,trainEmpiricalSustained:.2});
+ assert.equal(neutral.probabilities.reversal,null);
 });
