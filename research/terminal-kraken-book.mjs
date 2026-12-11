@@ -7,16 +7,20 @@ export function crc32(s){
   }
   return (c^0xffffffff)>>>0;
 }
+let nativeSource=false;
+JSON.parse('1.000',(_key,value,context)=>{nativeSource=context?.source==='1.000';return value;});
 export function losslessJSONSupported(){
-  let source=null;
-  JSON.parse('1.000',(_key,value,context)=>{source=context?.source;return value;});
-  return source==='1.000';
+  try{return parseKrakenBook('{"price":1.000,"qty":0.0200}').qty==='0.0200';}catch{return false;}
 }
 const numeric = /^\d+(?:\.\d+)?$/;
 const digits = (s)=>s.replace('.','').replace(/^0+/,'');
 const sortSide = (m,dir)=>[...m.values()].sort((a,b)=>dir*(+a.price- +b.price)).slice(0,10);
-export function parseKrakenBook(raw) {
-  return JSON.parse(raw,(key,value,context)=>key==='price'||key==='qty'?context?.source??value:value);
+export function parseKrakenBook(raw,{forceFallback=false}={}) {
+  if(nativeSource&&!forceFallback)return JSON.parse(raw,(key,value,context)=>key==='price'||key==='qty'?context?.source??value:value);
+  const token=/("(?:[^"\\]|\\.)*")(\s*:\s*)(-?(?:0|[1-9]\d*)(?:\.\d+)?(?:[eE][+-]?\d+)?)|"(?:[^"\\]|\\.)*"/g;
+  const exact=raw.replace(token,(matched,key,sep,value)=>
+    key==='"price"'||key==='"qty"'?key+sep+JSON.stringify(value):matched);
+  return JSON.parse(exact);
 }
 export function bookChecksum(asks,bids) {
   return crc32([...asks,...bids].map(({price,qty})=>digits(price)+digits(qty)).join(''));
