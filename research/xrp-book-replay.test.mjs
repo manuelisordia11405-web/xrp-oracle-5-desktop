@@ -39,3 +39,9 @@ test('invalid depth and chain or duplicate archived chunk rejected',async()=>{
  const c=await pack([snap(1,0,[['0.82','4']]),beat(2)],null);
  assert.equal((await replayBookTape([c],opts)).reason,'CROSSED_OR_EMPTY_BOOK');
 });
+
+test('accepts actual Coinbase Exchange collector venue and stream metadata',async()=>{
+ const a=await packBookTape([snap(),delta(),beat()],{venue:'coinbase_exchange',stream:'XRP-USD'});
+ const r=await replayBookTape([a],opts);
+ assert.equal(r.status,'REPLAYED_LOCAL_TAPE');assert.equal(r.upstreamVerified,false);
+});
