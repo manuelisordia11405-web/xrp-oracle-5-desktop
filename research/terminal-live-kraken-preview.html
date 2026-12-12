@@ -13,12 +13,14 @@
 <dt>Last fresh trade</dt><dd id="spot">—</dd><dt>Price vs. target</dt><dd id="bias">—</dd>
 <dt>Executed volume</dt><dd id="pressure">—</dd><dt>Order book</dt><dd id="depth">—</dd>
 <dt>Closed candle direction</dt><dd id="candles">—</dd><dt>5-minute momentum</dt><dd id="momentum">—</dd>
+<dt>Footprint absorption</dt><dd id="absorption">—</dd>
 <dt>Early reversal flag</dt><dd id="flip">—</dd><dt>Agreement</dt><dd id="agreement">—</dd>
 </dl>
 <section class="warnings" id="warningPanel" aria-label="Warnings"><strong>Watch signals</strong><ul id="warnings"><li>Waiting for live data and a target.</li></ul></section>
-<p class="quiet">Quote alerts flag a mismatch; they do not change the paper call. Buy/sell requires at least 10 trades per minute. A reversal flag needs two complete windows swinging between at least 60% buy and at least 60% sell, against the current price side. The tab stops on disconnect or when hidden. It does not save or score rounds.</p>
+<p class="quiet">Quote alerts flag a mismatch; they do not change the paper call. Buy/sell requires at least 10 trades per minute. A reversal flag needs two complete windows swinging between at least 60% buy and at least 60% sell, against the current price side. Absorption uses executed trade volume near the prior five-minute high or low. It is an experimental warning, not a confirmed reversal or settlement call. The tab stops on disconnect or when hidden. It does not save or score rounds.</p>
 </main>
 <script type="module">
+import {absorptionText} from './terminal-absorption.mjs';
 import {createTape} from './terminal-live-features.mjs';
 import {warnings,createCrossTracker} from './terminal-live-warnings.mjs';
 const $=id=>document.getElementById(id), tape=createTape(), cross=createCrossTracker(); let ws=null, confirmed=false;
@@ -27,6 +29,7 @@ function render(){
  const now=Date.now(), target=$('target').valueAsNumber, x=tape.snapshot(now,target);
  const reading={now,target,lastTrade:x.lastTrade,book:x.depth,pressure:x.pressure};
  const flag=cross.observe(reading), flags=warnings(reading).filter(f=>f.code!=='QUOTE_TRADE_DIVERGENCE'||!flag);
+ if(x.absorption.signal)flags.push({detail:absorptionText(x.absorption)});
  if(flag)flags.unshift({detail:flag.stage==='TRADE_CONFIRMED'?`${flag.side}: fresh trade confirmed the quote cross.`:
    flag.stage==='QUOTES_HELD'?`${flag.side}: quotes held across distinct updates; no fresh trade has confirmed the cross.`:
    `${flag.side}: both quotes crossed. Waiting to see if it holds.`});
@@ -43,6 +46,7 @@ function render(){
   !x.checksum?'Checksum unsupported by this browser':null);
  set('candles',x.candleDirection); set('momentum',x.momentum===null?null:`${x.momentum.toFixed(3)}%`);
  set('flip',x.flip?`${x.flip} · unvalidated pressure shift`:x.pressure?.buyPct!=null?'No eligible flip':null);
+ set('absorption',absorptionText(x.absorption));
  set('agreement',x.bias?x.agreement:null);
  if(confirmed&&ws)set('status',x.spot!==null?'Kraken connected · fresh trade':'Kraken connected · waiting for a fresh trade');
 }

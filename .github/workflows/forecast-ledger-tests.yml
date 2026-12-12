@@ -16,6 +16,8 @@ on:
       - 'research/score-forecast-ledger.mjs'
       - 'research/oracle-*.mjs'
       - 'research/reversal-events*.mjs'
+      - 'research/terminal-*.mjs'
+      - 'research/terminal-live-kraken-preview.html'
       - 'research/xrp-history-*.py'
       - 'research/forecast-ledger-migrations/**'
       - 'research/wrangler.forecast-ledger.jsonc'

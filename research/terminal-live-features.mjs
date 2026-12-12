@@ -1,5 +1,6 @@
 // Personal, browser-session market observations. No account, order, or settlement endpoints.
 import {KrakenL2,parseKrakenBook,losslessJSONSupported} from './terminal-kraken-book.mjs';
+import {observeAbsorption} from './terminal-absorption.mjs';
 export function createTape({checksum=losslessJSONSupported()}={}){
  const levels=new KrakenL2();
  let ready=null, book=null, ticks=new Map();
@@ -53,7 +54,8 @@ export function createTape({checksum=losslessJSONSupported()}={}){
   const candleDirection=three.every(Boolean)?(three[0].close<three[1].close&&three[1].close<three[2].close?'UP':
     three[0].close>three[1].close&&three[1].close>three[2].close?'DOWN':null):null;
   const momentum=bins.every(Boolean)?(bins.at(-1).close/bins[0].open-1)*100:null;
-  return {spot,lastTrade:last??null,spotEvent:spot!==null?last.event:null,bias,delta,depth,pressure:current,candleDirection,momentum,flip,
+  const absorption=observeAbsorption(all,now,ready);
+  return {absorption,spot,lastTrade:last??null,spotEvent:spot!==null?last.event:null,bias,delta,depth,pressure:current,candleDirection,momentum,flip,
    agreement:bias&&current?.side===bias&&candleDirection===bias?'ALIGNED':'PRICE ONLY',ready,bins,checksum};
  }
  return {ingest,snapshot,reset};
