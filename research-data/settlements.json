@@ -2,9 +2,9 @@
   "schema": 1,
   "source": "https://external-api.kalshi.com/trade-api/v2/markets",
   "series": "KXXRP15M",
-  "collected_at": "2026-12-12T20:43:10.902Z",
-  "sample_count": 961,
-  "latest_close": "2026-12-12T20:30:00.000Z",
+  "collected_at": "2026-12-12T22:18:44.716Z",
+  "sample_count": 968,
+  "latest_close": "2026-12-12T22:15:00.000Z",
   "rejected_in_batch": 0,
   "pagination_complete": true,
   "scope": "Recent finalized outcomes only; retained maximum 10000; no forecast, accuracy, or profit claims",
@@ -7695,6 +7695,62 @@
       "settlement_ts": "2026-12-12T20:30:05.470Z",
       "result": "yes",
       "floor_strike": 0.7817,
+      "strike_type": "greater_or_equal"
+    },
+    {
+      "ticker": "KXXRP15M-26DEC121545-45",
+      "close_time": "2026-12-12T20:45:00.000Z",
+      "settlement_ts": "2026-12-12T20:45:05.463Z",
+      "result": "no",
+      "floor_strike": 0.7817,
+      "strike_type": "greater_or_equal"
+    },
+    {
+      "ticker": "KXXRP15M-26DEC121600-00",
+      "close_time": "2026-12-12T21:00:00.000Z",
+      "settlement_ts": "2026-12-12T21:00:05.461Z",
+      "result": "no",
+      "floor_strike": 0.7816,
+      "strike_type": "greater_or_equal"
+    },
+    {
+      "ticker": "KXXRP15M-26DEC121615-15",
+      "close_time": "2026-12-12T21:15:00.000Z",
+      "settlement_ts": "2026-12-12T21:15:05.437Z",
+      "result": "no",
+      "floor_strike": 0.7809,
+      "strike_type": "greater_or_equal"
+    },
+    {
+      "ticker": "KXXRP15M-26DEC121630-30",
+      "close_time": "2026-12-12T21:30:00.000Z",
+      "settlement_ts": "2026-12-12T21:30:05.454Z",
+      "result": "yes",
+      "floor_strike": 0.7804,
+      "strike_type": "greater_or_equal"
+    },
+    {
+      "ticker": "KXXRP15M-26DEC121645-45",
+      "close_time": "2026-12-12T21:45:00.000Z",
+      "settlement_ts": "2026-12-12T21:45:05.501Z",
+      "result": "yes",
+      "floor_strike": 0.781,
+      "strike_type": "greater_or_equal"
+    },
+    {
+      "ticker": "KXXRP15M-26DEC121700-00",
+      "close_time": "2026-12-12T22:00:00.000Z",
+      "settlement_ts": "2026-12-12T22:00:05.394Z",
+      "result": "no",
+      "floor_strike": 0.7837,
+      "strike_type": "greater_or_equal"
+    },
+    {
+      "ticker": "KXXRP15M-26DEC121715-15",
+      "close_time": "2026-12-12T22:15:00.000Z",
+      "settlement_ts": "2026-12-12T22:15:05.384Z",
+      "result": "yes",
+      "floor_strike": 0.7819,
       "strike_type": "greater_or_equal"
     }
   ]
