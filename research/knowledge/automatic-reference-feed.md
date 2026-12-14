@@ -1,0 +1,9 @@
+# Automatic XRP reference feed — preview only
+
+The existing owner-private dashboard now displays the current **Coin Metrics Community XRP/USD reference rate**. It is a read-only, noncommercial informational display, neither an exchange last trade nor the Kalshi settlement benchmark. The design and production site were not changed. See [source terms and access](https://kb.talostrading.com/coinmetrics/packages/coin-metrics-community-data), [CC BY-NC 4.0](https://creativecommons.org/licenses/by-nc/4.0/), [source permissions](permissions-review.md), and [dashboard blueprint](xrp-dashboard-technical-blueprint.md).
+
+The direct browser request uses the public community asset-metrics endpoint and selects XRP, ReferenceRateUSD, 1-second frequency, newest record. No key, storage, relay, sharing of results in the research repo, or connection to indicators, forecasts, scoring, or contracts. The website requests no faster than every five seconds in the foreground, masks an invalid or over-12-second observation, and backs off on rate limiting. The number shown is formatted for display and attributed.
+
+Verification: four live endpoint checks returned HTTP 200, distinct timestamps and observation age of 0.75–1.12 seconds at receipt. The browser advanced its displayed timestamp from 03:59:36 to 03:59:41 UTC without input, while the manual spot and buy/sell tiles remained empty. Code tests rejected stale, future-dated, wrong-asset, malformed and multi-row replies. These are transport and UI checks, not uptime certification or predictive evidence.
+
+Unresolved: Gemini remains a candidate for a true trade stream, but hosted/settlement-linked scope and fees are unverified. Other reference feeds do not give qualified executed XRP/USD trades, aggressor side, or official settlement labels. No automatic candle/pressure inputs, false-breakout or reversal validation, or prospective scoring was activated.
