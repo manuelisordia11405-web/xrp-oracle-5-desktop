@@ -1,7 +1,16 @@
 // Offline replay. Input: bounded captures from terminal-rolling-replay-fetch.py.
 // This scores against published official results but never reconstructs that index.
 import {readFileSync} from 'node:fs';
+import {checkDataRights} from './knowledge/data-rights-gate.mjs';
 import {compareReadings,estimateRolling60,VENUES} from './terminal-rolling-settlement.mjs';
+const rightsFile=process.env.XRP_RIGHTS_REQUEST;
+const rights=checkDataRights({
+ policy:JSON.parse(readFileSync(new URL('./knowledge/data-rights-policy.json',import.meta.url),'utf8')),
+ catalog:JSON.parse(readFileSync(new URL('./knowledge/data-permissions.json',import.meta.url),'utf8')),
+ request:rightsFile?JSON.parse(readFileSync(rightsFile,'utf8')):null,
+ expectedSources:['kalshi','coinbase','kraken','bitstamp'],expectedActions:['backtest','validate']
+});
+if(!rights.allowed){console.error(rights.reason);process.exit(3);}
 const input=JSON.parse(readFileSync(process.argv[2],'utf8'));
 const tally={}, rows=[];
 for(const x of input.rows){

@@ -1,0 +1,7 @@
+{
+  "schemaVersion": 1,
+  "updatedOnUtc": "2026-12-14",
+  "marketResearchFrozen": true,
+  "reason": "Project-specific source and output rights are not documented. No collection, replay, model development/validation, market-data publication, or Oracle integration through guarded research entrypoints.",
+  "approvedUses": []
+}

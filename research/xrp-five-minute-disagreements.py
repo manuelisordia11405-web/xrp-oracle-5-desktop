@@ -1,5 +1,8 @@
 #!/usr/bin/env python3
 """Five-minute paired disagreements in the previously frozen XRP proxy experiment."""
+
+from data_rights_guard import require_data_rights
+require_data_rights(['coinbase'], ['collect', 'backtest'])
 from collections import defaultdict
 from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime,timezone

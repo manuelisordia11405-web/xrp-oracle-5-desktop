@@ -1,5 +1,8 @@
 #!/usr/bin/env python3
 """Retrospective Coinbase XRP-USD candle proxy, not the Oracle or Kalshi."""
+
+from data_rights_guard import require_data_rights
+require_data_rights(['coinbase'], ['collect', 'backtest'])
 from datetime import datetime,timezone
 from concurrent.futures import ThreadPoolExecutor
 import hashlib,json,math,subprocess,sys

@@ -2,6 +2,9 @@
 """Retrospective Coinbase XRP-USD engine comparison, paper research only.
 Run from research/: python3 xrp-engine-compare.py
 """
+
+from data_rights_guard import require_data_rights
+require_data_rights(['coinbase'], ['collect', 'model', 'validate'])
 from datetime import datetime, timezone
 from concurrent.futures import ThreadPoolExecutor
 from importlib.util import spec_from_file_location,module_from_spec

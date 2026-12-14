@@ -1,5 +1,8 @@
 #!/usr/bin/env python3
 # Public, read-only historical fetch; writes JSON only to stdout. Keep raw captures local.
+
+from data_rights_guard import require_data_rights
+require_data_rights(['kalshi', 'coinbase', 'kraken', 'bitstamp'], ['collect', 'cache', 'backtest'])
 from decimal import Decimal as D
 from datetime import datetime
 from concurrent.futures import ThreadPoolExecutor,as_completed

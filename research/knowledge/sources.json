@@ -944,5 +944,82 @@
     "provides": "See december-source-review.md for what the project actually obtained; no copied market-data inputs in this register",
     "investigated_or_used": "Project provenance review; no implied integration or out-of-sample skill",
     "limitations": "Check source-specific rights and exact underlying market before use; no new validation or entitlement inferred"
+  },
+  {
+    "id": "forecast-ex",
+    "name": "ForecastEx historical CSV",
+    "url": "https://forecastex.com/data",
+    "role": "alternate source screened for permissions",
+    "independence": "Separate product; preserve original venue rights",
+    "access": "See product-specific permissions register",
+    "provides": "A candidate dataset, product or method reference; see rights entry",
+    "investigated_or_used": "Rights and documentation review only",
+    "limitations": "Not a replacement for the official contract index"
+  },
+  {
+    "id": "polymarket-us",
+    "name": "Polymarket US app / exchange data program",
+    "url": "https://docs.polymarket.us/data-guide/overview",
+    "role": "alternate source screened for permissions",
+    "independence": "Separate product; preserve original venue rights",
+    "access": "See product-specific permissions register",
+    "provides": "A candidate dataset, product or method reference; see rights entry",
+    "investigated_or_used": "Rights and documentation review only",
+    "limitations": "Not a replacement for the official contract index"
+  },
+  {
+    "id": "xrpl-native",
+    "name": "Native XRPL public ledger history",
+    "url": "https://xrpl.org/docs/concepts/networks-and-servers/ledger-history",
+    "role": "alternate source screened for permissions",
+    "independence": "Separate product; preserve original venue rights",
+    "access": "See product-specific permissions register",
+    "provides": "A candidate dataset, product or method reference; see rights entry",
+    "investigated_or_used": "Rights and documentation review only",
+    "limitations": "Not a replacement for the official contract index"
+  },
+  {
+    "id": "kaiko-explorer",
+    "name": "Kaiko Index Explorer CSV",
+    "url": "https://www.kaiko.com/news/kaiko-launches-its-index-explorer",
+    "role": "alternate source screened for permissions",
+    "independence": "Separate product; preserve original venue rights",
+    "access": "See product-specific permissions register",
+    "provides": "A candidate dataset, product or method reference; see rights entry",
+    "investigated_or_used": "Rights and documentation review only",
+    "limitations": "Not a replacement for the official contract index"
+  },
+  {
+    "id": "mostly-right-rules",
+    "name": "MostlyRight: Kalshi Settlement Rules and Sources 2026",
+    "url": "https://mostlyright.md/datasets/kalshi-settlement-rules-and-sources-2026",
+    "role": "alternate source screened for permissions",
+    "independence": "Separate product; preserve original venue rights",
+    "access": "See product-specific permissions register",
+    "provides": "A candidate dataset, product or method reference; see rights entry",
+    "investigated_or_used": "Rights and documentation review only",
+    "limitations": "Not a replacement for the official contract index"
+  },
+  {
+    "id": "massive",
+    "name": "Massive / Polygon market-data plans",
+    "url": "https://massive.com/legal/market-data-terms-of-service",
+    "role": "alternate source screened for permissions",
+    "independence": "Separate product; preserve original venue rights",
+    "access": "See product-specific permissions register",
+    "provides": "A candidate dataset, product or method reference; see rights entry",
+    "investigated_or_used": "Rights and documentation review only",
+    "limitations": "Not a replacement for the official contract index"
+  },
+  {
+    "id": "cryptostruct",
+    "name": "CryptoStruct crypto market-data archive",
+    "url": "https://cryptostruct.com/",
+    "role": "alternate source screened for permissions",
+    "independence": "Separate product; preserve original venue rights",
+    "access": "See product-specific permissions register",
+    "provides": "A candidate dataset, product or method reference; see rights entry",
+    "investigated_or_used": "Rights and documentation review only",
+    "limitations": "Not a replacement for the official contract index"
   }
 ]

@@ -4,6 +4,9 @@ This is the project's durable research record. It lives on the research branch, 
 
 | File | Purpose |
 |---|---|
+| [permissions-review.md](permissions-review.md) | Mandatory data admission rule, provider matrix and free alternatives |
+| [solutions-register.md](solutions-register.md) | Each obstacle, evidence, options and verified resolution state |
+| [archive-refresh-pause.md](archive-refresh-pause.md) | Verified archive-only workflow pause, consumers and restoration |
 | [sources.json](sources.json) | Source catalog: what each source supplies, what was used and what remains missing, independence, access and limitations |
 | [experiments.json](experiments.json) | Stable experiment IDs, evidence lane, results and denominators, status, related sources, and re-run materials |
 | [retrospective.md](retrospective.md) | Timeline, previous decisions, mistakes, repeated research and implementation versus validation |

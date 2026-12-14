@@ -1,5 +1,8 @@
 #!/usr/bin/env python3
 """Close-only candle diagnostic for Dec 10 UTC, separate from 60s trade replay."""
+
+from data_rights_guard import require_data_rights
+require_data_rights(['kalshi', 'coinbase', 'bitstamp'], ['collect', 'backtest'])
 import json
 import subprocess
 from datetime import UTC, datetime

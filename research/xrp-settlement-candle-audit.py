@@ -1,3 +1,6 @@
+
+from data_rights_guard import require_data_rights
+require_data_rights(['kalshi', 'coinbase', 'bitstamp'], ['collect', 'backtest'])
 import subprocess
 import datetime as d, json
 from tempfile import TemporaryDirectory

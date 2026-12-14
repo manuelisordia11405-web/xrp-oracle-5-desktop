@@ -1,5 +1,8 @@
 #!/usr/bin/env python3
 """Bounded noncommercial research recorder. Price reference only, no forecasts/trades."""
+
+from data_rights_guard import require_data_rights
+require_data_rights(['coinmetrics-community'], ['collect', 'cache'])
 import datetime as dt
 import json
 import os

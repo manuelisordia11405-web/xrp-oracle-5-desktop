@@ -1,3 +1,6 @@
+
+from data_rights_guard import require_data_rights
+require_data_rights(['kraken'], ['collect', 'cache', 'backtest'])
 import csv, hashlib, io, json, zipfile
 import subprocess, re
 URL = 'https://assets.kraken.com/marketing/institutions/Kraken_OHLCVT_2026Q3.zip'
