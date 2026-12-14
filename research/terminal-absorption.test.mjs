@@ -50,8 +50,8 @@ test('malformed and late data reset the complete-history gate',()=>{
 });
 
 test('GitHub research preview renders the absorption flag separately and clears it on stop',async()=>{
-  const [{readFile},{runInNewContext},warningModule,{proximityText}]=await Promise.all([
-    import('node:fs/promises'),import('node:vm'),import('./terminal-live-warnings.mjs'),import('./terminal-settlement-boundary.mjs')]);
+  const [{readFile},{runInNewContext},warningModule,{proximityText},feeds,comparison]=await Promise.all([
+    import('node:fs/promises'),import('node:vm'),import('./terminal-live-warnings.mjs'),import('./terminal-settlement-boundary.mjs'),import('./terminal-rolling-feeds.mjs'),import('./terminal-rolling-settlement.mjs')]);
   const html=await readFile(new URL('./terminal-live-kraken-preview.html',import.meta.url),'utf8');
   const fields=new Map([...html.matchAll(/\bid="([^"]+)"/g)].map(([,id])=>[id,{
     textContent:'',dataset:{},valueAsNumber:id==='target'?.775:NaN,
@@ -61,7 +61,7 @@ test('GitHub research preview renders the absorption flag separately and clears 
   const document={getElementById:id=>fields.get(id),createElement:()=>({textContent:''}),addEventListener(){}};
   const {t}=fixture();
   let refresh;
-  runInNewContext(script,{...warningModule,absorptionText,proximityText,createTape:()=>t,document,Date:{now:()=>n},
+  runInNewContext(script,{...warningModule,...feeds,...comparison,clearTimeout,absorptionText,proximityText,createTape:()=>t,document,Date:{now:()=>n},
     setInterval(fn){refresh=fn;}});
   refresh();
   assert.match(fields.get('absorption').textContent,/Watch UP:.*selling/);
@@ -71,7 +71,7 @@ test('GitHub research preview renders the absorption flag separately and clears 
   fields.get('target').oninput();
   assert.match(fields.get('targetRisk').textContent,/TOO CLOSE TO CALL/);
   assert.equal(fields.get('targetRisk').hidden,false);
-  assert.equal(fields.get('agreement').textContent,'No settlement call near target');
+  assert.equal(fields.get('agreement').textContent,'Warning active · no settlement call');
   fields.get('target').valueAsNumber=.7900;
   fields.get('target').oninput();
   assert.doesNotMatch(fields.get('targetRisk').textContent,/TOO CLOSE TO CALL/);

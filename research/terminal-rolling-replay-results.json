@@ -1,0 +1,952 @@
+{
+  "source": "https://api.elections.kalshi.com/trade-api/v2/markets?series_ticker=KXXRP15M&min_close_ts=1797191100&max_close_ts=1797212700&limit=100",
+  "sha256": "c51455b51210487d60dd90eb035490ff1b3c089b08de3320045c8e122bf1288d",
+  "errors": [],
+  "tally": {
+    "0": {
+      "rounds": 25,
+      "coverage": {
+        "1": 4,
+        "2": 16,
+        "3": 5
+      },
+      "eligibleRounds": 21,
+      "proxyMatched": 20,
+      "priceMatched": 18,
+      "priceAvailable": 21,
+      "proxyMatchedOnPriceCohort": 20,
+      "priceTies": 1,
+      "proxyTies": 0,
+      "near": 2,
+      "spotConflict": 1,
+      "candleConflict": 13,
+      "venueSplit": 1,
+      "anyWarning": 14,
+      "wrongNotWarned": 1,
+      "candles": {
+        "Coinbase": {
+          "nonflat": 20,
+          "flat": 5,
+          "missing": 0,
+          "disagreed": 17
+        },
+        "Kraken": {
+          "nonflat": 24,
+          "flat": 1,
+          "missing": 0,
+          "disagreed": 17
+        },
+        "Bitstamp": {
+          "nonflat": 18,
+          "flat": 5,
+          "missing": 2,
+          "disagreed": 13
+        }
+      }
+    },
+    "60": {
+      "rounds": 25,
+      "coverage": {
+        "1": 3,
+        "2": 16,
+        "3": 6
+      },
+      "eligibleRounds": 22,
+      "proxyMatched": 22,
+      "priceMatched": 20,
+      "priceAvailable": 22,
+      "proxyMatchedOnPriceCohort": 22,
+      "priceTies": 0,
+      "proxyTies": 0,
+      "near": 1,
+      "spotConflict": 2,
+      "candleConflict": 10,
+      "venueSplit": 1,
+      "anyWarning": 11,
+      "wrongNotWarned": 0,
+      "candles": {
+        "Coinbase": {
+          "nonflat": 22,
+          "flat": 3,
+          "missing": 0,
+          "disagreed": 8
+        },
+        "Kraken": {
+          "nonflat": 23,
+          "flat": 2,
+          "missing": 0,
+          "disagreed": 12
+        },
+        "Bitstamp": {
+          "nonflat": 20,
+          "flat": 3,
+          "missing": 2,
+          "disagreed": 6
+        }
+      }
+    }
+  },
+  "rows": [
+    {
+      "ticker": "KXXRP15M-26DEC131445-45",
+      "lead": 0,
+      "target": 0.7888,
+      "officialTruth": "UP",
+      "eligible": [
+        "Coinbase",
+        "Kraken"
+      ],
+      "estimate": 0.789762,
+      "spot": 0.78983,
+      "spotVenue": "Kraken",
+      "candle": "UP",
+      "warnings": [],
+      "match": true
+    },
+    {
+      "ticker": "KXXRP15M-26DEC131445-45",
+      "lead": 60,
+      "target": 0.7888,
+      "officialTruth": "UP",
+      "eligible": [
+        "Coinbase",
+        "Kraken"
+      ],
+      "estimate": 0.7897363333,
+      "spot": 0.78961,
+      "spotVenue": "Kraken",
+      "candle": "DOWN",
+      "warnings": [
+        "CANDLE_AVERAGE_CONFLICT"
+      ],
+      "match": true
+    },
+    {
+      "ticker": "KXXRP15M-26DEC131500-00",
+      "lead": 0,
+      "target": 0.7897,
+      "officialTruth": "DOWN",
+      "eligible": [
+        "Coinbase",
+        "Kraken"
+      ],
+      "estimate": 0.7890055833,
+      "spot": 0.7891,
+      "spotVenue": "Kraken",
+      "candle": "UP",
+      "warnings": [
+        "CANDLE_AVERAGE_CONFLICT"
+      ],
+      "match": true
+    },
+    {
+      "ticker": "KXXRP15M-26DEC131500-00",
+      "lead": 60,
+      "target": 0.7897,
+      "officialTruth": "DOWN",
+      "eligible": [
+        "Coinbase",
+        "Bitstamp"
+      ],
+      "estimate": 0.7891608333,
+      "spot": 0.789,
+      "spotVenue": "Kraken",
+      "candle": "DOWN",
+      "warnings": [],
+      "match": true
+    },
+    {
+      "ticker": "KXXRP15M-26DEC131515-15",
+      "lead": 0,
+      "target": 0.789,
+      "officialTruth": "DOWN",
+      "eligible": [
+        "Coinbase"
+      ],
+      "estimate": null
+    },
+    {
+      "ticker": "KXXRP15M-26DEC131515-15",
+      "lead": 60,
+      "target": 0.789,
+      "officialTruth": "DOWN",
+      "eligible": [
+        "Coinbase",
+        "Kraken"
+      ],
+      "estimate": 0.7881550833,
+      "spot": 0.7881,
+      "spotVenue": "Coinbase",
+      "candle": "UP",
+      "warnings": [
+        "CANDLE_AVERAGE_CONFLICT"
+      ],
+      "match": true
+    },
+    {
+      "ticker": "KXXRP15M-26DEC131530-30",
+      "lead": 0,
+      "target": 0.7886,
+      "officialTruth": "UP",
+      "eligible": [
+        "Coinbase",
+        "Kraken"
+      ],
+      "estimate": 0.7901324167,
+      "spot": 0.78989,
+      "spotVenue": "Kraken",
+      "candle": "DOWN",
+      "warnings": [
+        "CANDLE_AVERAGE_CONFLICT"
+      ],
+      "match": true
+    },
+    {
+      "ticker": "KXXRP15M-26DEC131530-30",
+      "lead": 60,
+      "target": 0.7886,
+      "officialTruth": "UP",
+      "eligible": [
+        "Coinbase",
+        "Kraken"
+      ],
+      "estimate": 0.7903420833,
+      "spot": 0.7903,
+      "spotVenue": "Coinbase",
+      "candle": "UP",
+      "warnings": [],
+      "match": true
+    },
+    {
+      "ticker": "KXXRP15M-26DEC131545-45",
+      "lead": 0,
+      "target": 0.7902,
+      "officialTruth": "UP",
+      "eligible": [
+        "Coinbase",
+        "Kraken",
+        "Bitstamp"
+      ],
+      "estimate": 0.7910111667,
+      "spot": 0.79071,
+      "spotVenue": "Kraken",
+      "candle": "DOWN",
+      "warnings": [
+        "CANDLE_AVERAGE_CONFLICT"
+      ],
+      "match": true
+    },
+    {
+      "ticker": "KXXRP15M-26DEC131545-45",
+      "lead": 60,
+      "target": 0.7902,
+      "officialTruth": "UP",
+      "eligible": [
+        "Coinbase",
+        "Kraken"
+      ],
+      "estimate": 0.79110125,
+      "spot": 0.79116,
+      "spotVenue": "Kraken",
+      "candle": "DOWN",
+      "warnings": [
+        "CANDLE_AVERAGE_CONFLICT"
+      ],
+      "match": true
+    },
+    {
+      "ticker": "KXXRP15M-26DEC131600-00",
+      "lead": 0,
+      "target": 0.791,
+      "officialTruth": "DOWN",
+      "eligible": [
+        "Coinbase",
+        "Kraken",
+        "Bitstamp"
+      ],
+      "estimate": 0.7906016667,
+      "spot": 0.7901,
+      "spotVenue": "Coinbase",
+      "candle": "DOWN",
+      "warnings": [],
+      "match": true
+    },
+    {
+      "ticker": "KXXRP15M-26DEC131600-00",
+      "lead": 60,
+      "target": 0.791,
+      "officialTruth": "DOWN",
+      "eligible": [
+        "Coinbase",
+        "Kraken"
+      ],
+      "estimate": 0.7909860833,
+      "spot": 0.79089,
+      "spotVenue": "Kraken",
+      "candle": "DOWN",
+      "warnings": [
+        "NEAR_TARGET",
+        "VENUE_SPLIT"
+      ],
+      "match": true
+    },
+    {
+      "ticker": "KXXRP15M-26DEC131615-15",
+      "lead": 0,
+      "target": 0.7906,
+      "officialTruth": "UP",
+      "eligible": [
+        "Coinbase",
+        "Kraken"
+      ],
+      "estimate": 0.79152425,
+      "spot": 0.79167,
+      "spotVenue": "Kraken",
+      "candle": "UP",
+      "warnings": [],
+      "match": true
+    },
+    {
+      "ticker": "KXXRP15M-26DEC131615-15",
+      "lead": 60,
+      "target": 0.7906,
+      "officialTruth": "UP",
+      "eligible": [
+        "Coinbase",
+        "Kraken"
+      ],
+      "estimate": 0.7913531667,
+      "spot": 0.79151,
+      "spotVenue": "Kraken",
+      "candle": "UP",
+      "warnings": [],
+      "match": true
+    },
+    {
+      "ticker": "KXXRP15M-26DEC131630-30",
+      "lead": 0,
+      "target": 0.7914,
+      "officialTruth": "DOWN",
+      "eligible": [
+        "Coinbase",
+        "Kraken"
+      ],
+      "estimate": 0.7899748333,
+      "spot": 0.78993,
+      "spotVenue": "Kraken",
+      "candle": "DOWN",
+      "warnings": [],
+      "match": true
+    },
+    {
+      "ticker": "KXXRP15M-26DEC131630-30",
+      "lead": 60,
+      "target": 0.7914,
+      "officialTruth": "DOWN",
+      "eligible": [
+        "Coinbase",
+        "Kraken"
+      ],
+      "estimate": 0.7897449167,
+      "spot": 0.78993,
+      "spotVenue": "Kraken",
+      "candle": "DOWN",
+      "warnings": [],
+      "match": true
+    },
+    {
+      "ticker": "KXXRP15M-26DEC131645-45",
+      "lead": 0,
+      "target": 0.79,
+      "officialTruth": "DOWN",
+      "eligible": [
+        "Coinbase",
+        "Kraken"
+      ],
+      "estimate": 0.7898491667,
+      "spot": 0.78991,
+      "spotVenue": "Kraken",
+      "candle": "UP",
+      "warnings": [
+        "CANDLE_AVERAGE_CONFLICT"
+      ],
+      "match": true
+    },
+    {
+      "ticker": "KXXRP15M-26DEC131645-45",
+      "lead": 60,
+      "target": 0.79,
+      "officialTruth": "DOWN",
+      "eligible": [
+        "Coinbase",
+        "Kraken"
+      ],
+      "estimate": 0.7898860833,
+      "spot": 0.7898,
+      "spotVenue": "Coinbase",
+      "candle": "FLAT",
+      "warnings": [],
+      "match": true
+    },
+    {
+      "ticker": "KXXRP15M-26DEC131700-00",
+      "lead": 0,
+      "target": 0.7899,
+      "officialTruth": "DOWN",
+      "eligible": [
+        "Coinbase",
+        "Kraken"
+      ],
+      "estimate": 0.7885699167,
+      "spot": 0.78865,
+      "spotVenue": "Kraken",
+      "candle": "UP",
+      "warnings": [
+        "CANDLE_AVERAGE_CONFLICT"
+      ],
+      "match": true
+    },
+    {
+      "ticker": "KXXRP15M-26DEC131700-00",
+      "lead": 60,
+      "target": 0.7899,
+      "officialTruth": "DOWN",
+      "eligible": [
+        "Coinbase",
+        "Kraken"
+      ],
+      "estimate": 0.78851375,
+      "spot": 0.7886,
+      "spotVenue": "Bitstamp",
+      "candle": "DOWN",
+      "warnings": [],
+      "match": true
+    },
+    {
+      "ticker": "KXXRP15M-26DEC131715-15",
+      "lead": 0,
+      "target": 0.7885,
+      "officialTruth": "DOWN",
+      "eligible": [
+        "Coinbase",
+        "Bitstamp"
+      ],
+      "estimate": 0.7856534167,
+      "spot": 0.7859,
+      "spotVenue": "Coinbase",
+      "candle": "DOWN",
+      "warnings": [],
+      "match": true
+    },
+    {
+      "ticker": "KXXRP15M-26DEC131715-15",
+      "lead": 60,
+      "target": 0.7885,
+      "officialTruth": "DOWN",
+      "eligible": [
+        "Coinbase"
+      ],
+      "estimate": null
+    },
+    {
+      "ticker": "KXXRP15M-26DEC131730-30",
+      "lead": 0,
+      "target": 0.7856,
+      "officialTruth": "DOWN",
+      "eligible": [
+        "Coinbase",
+        "Kraken"
+      ],
+      "estimate": 0.7840634167,
+      "spot": 0.7844,
+      "spotVenue": "Coinbase",
+      "candle": "UP",
+      "warnings": [
+        "CANDLE_AVERAGE_CONFLICT"
+      ],
+      "match": true
+    },
+    {
+      "ticker": "KXXRP15M-26DEC131730-30",
+      "lead": 60,
+      "target": 0.7856,
+      "officialTruth": "DOWN",
+      "eligible": [
+        "Coinbase"
+      ],
+      "estimate": null
+    },
+    {
+      "ticker": "KXXRP15M-26DEC131745-45",
+      "lead": 0,
+      "target": 0.7841,
+      "officialTruth": "UP",
+      "eligible": [
+        "Coinbase"
+      ],
+      "estimate": null
+    },
+    {
+      "ticker": "KXXRP15M-26DEC131745-45",
+      "lead": 60,
+      "target": 0.7841,
+      "officialTruth": "UP",
+      "eligible": [
+        "Coinbase",
+        "Kraken"
+      ],
+      "estimate": 0.7853565833,
+      "spot": 0.78519,
+      "spotVenue": "Kraken",
+      "candle": "DOWN",
+      "warnings": [
+        "CANDLE_AVERAGE_CONFLICT"
+      ],
+      "match": true
+    },
+    {
+      "ticker": "KXXRP15M-26DEC131800-00",
+      "lead": 0,
+      "target": 0.7852,
+      "officialTruth": "UP",
+      "eligible": [
+        "Coinbase"
+      ],
+      "estimate": null
+    },
+    {
+      "ticker": "KXXRP15M-26DEC131800-00",
+      "lead": 60,
+      "target": 0.7852,
+      "officialTruth": "UP",
+      "eligible": [
+        "Coinbase",
+        "Kraken"
+      ],
+      "estimate": 0.7867148333,
+      "spot": 0.7867,
+      "spotVenue": "Coinbase",
+      "candle": "FLAT",
+      "warnings": [],
+      "match": true
+    },
+    {
+      "ticker": "KXXRP15M-26DEC131815-15",
+      "lead": 0,
+      "target": 0.7864,
+      "officialTruth": "UP",
+      "eligible": [
+        "Coinbase",
+        "Kraken"
+      ],
+      "estimate": 0.7871300833,
+      "spot": 0.78713,
+      "spotVenue": "Kraken",
+      "candle": "UP",
+      "warnings": [],
+      "match": true
+    },
+    {
+      "ticker": "KXXRP15M-26DEC131815-15",
+      "lead": 60,
+      "target": 0.7864,
+      "officialTruth": "UP",
+      "eligible": [
+        "Coinbase",
+        "Kraken",
+        "Bitstamp"
+      ],
+      "estimate": 0.7875775,
+      "spot": 0.78727,
+      "spotVenue": "Kraken",
+      "candle": "DOWN",
+      "warnings": [
+        "CANDLE_AVERAGE_CONFLICT"
+      ],
+      "match": true
+    },
+    {
+      "ticker": "KXXRP15M-26DEC131830-30",
+      "lead": 0,
+      "target": 0.7871,
+      "officialTruth": "DOWN",
+      "eligible": [
+        "Coinbase",
+        "Kraken",
+        "Bitstamp"
+      ],
+      "estimate": 0.7865428333,
+      "spot": 0.7867,
+      "spotVenue": "Bitstamp",
+      "candle": "UP",
+      "warnings": [
+        "CANDLE_AVERAGE_CONFLICT"
+      ],
+      "match": true
+    },
+    {
+      "ticker": "KXXRP15M-26DEC131830-30",
+      "lead": 60,
+      "target": 0.7871,
+      "officialTruth": "DOWN",
+      "eligible": [
+        "Coinbase",
+        "Kraken",
+        "Bitstamp"
+      ],
+      "estimate": 0.7862423333,
+      "spot": 0.78613,
+      "spotVenue": "Kraken",
+      "candle": "DOWN",
+      "warnings": [],
+      "match": true
+    },
+    {
+      "ticker": "KXXRP15M-26DEC131845-45",
+      "lead": 0,
+      "target": 0.7865,
+      "officialTruth": "DOWN",
+      "eligible": [
+        "Coinbase",
+        "Kraken"
+      ],
+      "estimate": 0.7854186667,
+      "spot": 0.78544,
+      "spotVenue": "Kraken",
+      "candle": "UP",
+      "warnings": [
+        "CANDLE_AVERAGE_CONFLICT"
+      ],
+      "match": true
+    },
+    {
+      "ticker": "KXXRP15M-26DEC131845-45",
+      "lead": 60,
+      "target": 0.7865,
+      "officialTruth": "DOWN",
+      "eligible": [
+        "Coinbase"
+      ],
+      "estimate": null
+    },
+    {
+      "ticker": "KXXRP15M-26DEC131900-00",
+      "lead": 0,
+      "target": 0.7853,
+      "officialTruth": "UP",
+      "eligible": [
+        "Coinbase",
+        "Kraken",
+        "Bitstamp"
+      ],
+      "estimate": 0.7855908333,
+      "spot": 0.78535,
+      "spotVenue": "Kraken",
+      "candle": "DOWN",
+      "warnings": [
+        "CANDLE_AVERAGE_CONFLICT"
+      ],
+      "match": true
+    },
+    {
+      "ticker": "KXXRP15M-26DEC131900-00",
+      "lead": 60,
+      "target": 0.7853,
+      "officialTruth": "UP",
+      "eligible": [
+        "Coinbase",
+        "Kraken"
+      ],
+      "estimate": 0.7857584167,
+      "spot": 0.78573,
+      "spotVenue": "Kraken",
+      "candle": "DOWN",
+      "warnings": [
+        "CANDLE_AVERAGE_CONFLICT"
+      ],
+      "match": true
+    },
+    {
+      "ticker": "KXXRP15M-26DEC131915-15",
+      "lead": 0,
+      "target": 0.7855,
+      "officialTruth": "UP",
+      "eligible": [
+        "Coinbase",
+        "Kraken"
+      ],
+      "estimate": 0.7874940833,
+      "spot": 0.78742,
+      "spotVenue": "Kraken",
+      "candle": "DOWN",
+      "warnings": [
+        "CANDLE_AVERAGE_CONFLICT"
+      ],
+      "match": true
+    },
+    {
+      "ticker": "KXXRP15M-26DEC131915-15",
+      "lead": 60,
+      "target": 0.7855,
+      "officialTruth": "UP",
+      "eligible": [
+        "Coinbase",
+        "Kraken",
+        "Bitstamp"
+      ],
+      "estimate": 0.7871743333,
+      "spot": 0.78759,
+      "spotVenue": "Kraken",
+      "candle": "UP",
+      "warnings": [],
+      "match": true
+    },
+    {
+      "ticker": "KXXRP15M-26DEC131930-30",
+      "lead": 0,
+      "target": 0.7874,
+      "officialTruth": "UP",
+      "eligible": [
+        "Coinbase",
+        "Bitstamp"
+      ],
+      "estimate": 0.79100525,
+      "spot": 0.79049,
+      "spotVenue": "Kraken",
+      "candle": "DOWN",
+      "warnings": [
+        "CANDLE_AVERAGE_CONFLICT"
+      ],
+      "match": true
+    },
+    {
+      "ticker": "KXXRP15M-26DEC131930-30",
+      "lead": 60,
+      "target": 0.7874,
+      "officialTruth": "UP",
+      "eligible": [
+        "Coinbase",
+        "Kraken",
+        "Bitstamp"
+      ],
+      "estimate": 0.7916335,
+      "spot": 0.79118,
+      "spotVenue": "Kraken",
+      "candle": "DOWN",
+      "warnings": [
+        "CANDLE_AVERAGE_CONFLICT"
+      ],
+      "match": true
+    },
+    {
+      "ticker": "KXXRP15M-26DEC131945-45",
+      "lead": 0,
+      "target": 0.7909,
+      "officialTruth": "DOWN",
+      "eligible": [
+        "Coinbase",
+        "Kraken"
+      ],
+      "estimate": 0.7879125,
+      "spot": 0.78808,
+      "spotVenue": "Kraken",
+      "candle": "UP",
+      "warnings": [
+        "CANDLE_AVERAGE_CONFLICT"
+      ],
+      "match": true
+    },
+    {
+      "ticker": "KXXRP15M-26DEC131945-45",
+      "lead": 60,
+      "target": 0.7909,
+      "officialTruth": "DOWN",
+      "eligible": [
+        "Coinbase",
+        "Kraken"
+      ],
+      "estimate": 0.7881076667,
+      "spot": 0.78801,
+      "spotVenue": "Kraken",
+      "candle": "UP",
+      "warnings": [
+        "CANDLE_AVERAGE_CONFLICT"
+      ],
+      "match": true
+    },
+    {
+      "ticker": "KXXRP15M-26DEC132000-00",
+      "lead": 0,
+      "target": 0.7879,
+      "officialTruth": "DOWN",
+      "eligible": [
+        "Coinbase",
+        "Kraken",
+        "Bitstamp"
+      ],
+      "estimate": 0.7878063333,
+      "spot": 0.7879,
+      "spotVenue": "Coinbase",
+      "candle": "DOWN",
+      "warnings": [
+        "NEAR_TARGET"
+      ],
+      "match": true
+    },
+    {
+      "ticker": "KXXRP15M-26DEC132000-00",
+      "lead": 60,
+      "target": 0.7879,
+      "officialTruth": "DOWN",
+      "eligible": [
+        "Coinbase",
+        "Kraken"
+      ],
+      "estimate": 0.78760825,
+      "spot": 0.7875,
+      "spotVenue": "Kraken",
+      "candle": "DOWN",
+      "warnings": [],
+      "match": true
+    },
+    {
+      "ticker": "KXXRP15M-26DEC132015-15",
+      "lead": 0,
+      "target": 0.7878,
+      "officialTruth": "DOWN",
+      "eligible": [
+        "Coinbase"
+      ],
+      "estimate": null
+    },
+    {
+      "ticker": "KXXRP15M-26DEC132015-15",
+      "lead": 60,
+      "target": 0.7878,
+      "officialTruth": "DOWN",
+      "eligible": [
+        "Coinbase",
+        "Bitstamp"
+      ],
+      "estimate": 0.7852525833,
+      "spot": 0.7853,
+      "spotVenue": "Kraken",
+      "candle": "DOWN",
+      "warnings": [],
+      "match": true
+    },
+    {
+      "ticker": "KXXRP15M-26DEC132030-30",
+      "lead": 0,
+      "target": 0.7855,
+      "officialTruth": "UP",
+      "eligible": [
+        "Coinbase",
+        "Bitstamp"
+      ],
+      "estimate": 0.7853668333,
+      "spot": 0.7853,
+      "spotVenue": "Kraken",
+      "candle": "FLAT",
+      "warnings": [],
+      "match": false
+    },
+    {
+      "ticker": "KXXRP15M-26DEC132030-30",
+      "lead": 60,
+      "target": 0.7855,
+      "officialTruth": "UP",
+      "eligible": [
+        "Coinbase",
+        "Kraken",
+        "Bitstamp"
+      ],
+      "estimate": 0.7856001667,
+      "spot": 0.78538,
+      "spotVenue": "Kraken",
+      "candle": "DOWN",
+      "warnings": [
+        "TRADE_AVERAGE_CONFLICT",
+        "CANDLE_AVERAGE_CONFLICT"
+      ],
+      "match": true
+    },
+    {
+      "ticker": "KXXRP15M-26DEC132045-45",
+      "lead": 0,
+      "target": 0.7855,
+      "officialTruth": "UP",
+      "eligible": [
+        "Coinbase",
+        "Kraken"
+      ],
+      "estimate": 0.7855070833,
+      "spot": 0.78524,
+      "spotVenue": "Kraken",
+      "candle": "DOWN",
+      "warnings": [
+        "NEAR_TARGET",
+        "TRADE_AVERAGE_CONFLICT",
+        "CANDLE_AVERAGE_CONFLICT",
+        "VENUE_SPLIT"
+      ],
+      "match": true
+    },
+    {
+      "ticker": "KXXRP15M-26DEC132045-45",
+      "lead": 60,
+      "target": 0.7855,
+      "officialTruth": "UP",
+      "eligible": [
+        "Coinbase",
+        "Kraken",
+        "Bitstamp"
+      ],
+      "estimate": 0.7856091667,
+      "spot": 0.78544,
+      "spotVenue": "Kraken",
+      "candle": "DOWN",
+      "warnings": [
+        "TRADE_AVERAGE_CONFLICT",
+        "CANDLE_AVERAGE_CONFLICT"
+      ],
+      "match": true
+    }
+  ],
+  "separateFinalCandleOHLC": {
+    "windowStart": "2026-12-10T00:00:00Z",
+    "windowEnd": "2026-12-11T00:00:00Z",
+    "archivedRounds": 88,
+    "candleResults": {
+      "Coinbase": {
+        "eligible": 88,
+        "nonflat": 79,
+        "flat": 9,
+        "disagreed": 45,
+        "missing": 0
+      },
+      "Bitstamp": {
+        "eligible": 85,
+        "nonflat": 79,
+        "flat": 6,
+        "disagreed": 38,
+        "missing": 3
+      }
+    },
+    "sources": [
+      "https://api.exchange.coinbase.com/products/XRP-USD/candles?granularity=60&start=2026-12-10T00:00:00Z&end=2026-12-10T03:59:00Z",
+      "https://api.exchange.coinbase.com/products/XRP-USD/candles?granularity=60&start=2026-12-10T04:00:00Z&end=2026-12-10T07:59:00Z",
+      "https://api.exchange.coinbase.com/products/XRP-USD/candles?granularity=60&start=2026-12-10T08:00:00Z&end=2026-12-10T11:59:00Z",
+      "https://api.exchange.coinbase.com/products/XRP-USD/candles?granularity=60&start=2026-12-10T12:00:00Z&end=2026-12-10T15:59:00Z",
+      "https://api.exchange.coinbase.com/products/XRP-USD/candles?granularity=60&start=2026-12-10T16:00:00Z&end=2026-12-10T19:59:00Z",
+      "https://api.exchange.coinbase.com/products/XRP-USD/candles?granularity=60&start=2026-12-10T20:00:00Z&end=2026-12-10T23:59:00Z",
+      "https://www.bitstamp.net/api/v2/ohlc/xrpusd/?step=60&limit=240&start=1796860800&end=1796875140",
+      "https://www.bitstamp.net/api/v2/ohlc/xrpusd/?step=60&limit=240&start=1796875200&end=1796889540",
+      "https://www.bitstamp.net/api/v2/ohlc/xrpusd/?step=60&limit=240&start=1796889600&end=1796903940",
+      "https://www.bitstamp.net/api/v2/ohlc/xrpusd/?step=60&limit=240&start=1796904000&end=1796918340",
+      "https://www.bitstamp.net/api/v2/ohlc/xrpusd/?step=60&limit=240&start=1796918400&end=1796932740",
+      "https://www.bitstamp.net/api/v2/ohlc/xrpusd/?step=60&limit=240&start=1796932800&end=1796947140"
+    ]
+  },
+  "scope": "Retrospective event-time spot-proxy comparison against finalized Kalshi results; no official index samples or prospective forecasts."
+}

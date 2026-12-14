@@ -18,6 +18,7 @@ on:
       - 'research/oracle-*.mjs'
       - 'research/reversal-events*.mjs'
       - 'research/terminal-*.mjs'
+      - 'research/terminal-*.py'
       - 'research/terminal-live-kraken-preview.html'
       - 'research/xrp-history-*.py'
       - 'research/forecast-ledger-migrations/**'
