@@ -21,3 +21,11 @@ test('incomplete or thin windows cannot produce a reversal flag',()=>{
  const x=t.snapshot(n,.7733);
  assert.equal(x.bias,'DOWN');assert.equal(x.pressure,null);assert.equal(x.flip,null);
 });
+test('fresh price equal to target warns without declaring an exchange settlement; reset clears warning',()=>{
+ const tape=createTape(); tape.ingest(ack,n-2000); ingest(tape,10,n-1000,.7855,'buy');
+ let x=tape.snapshot(n,.7855);
+ assert.equal(x.bias,null); assert.equal(x.proximity.status,'TOO_CLOSE');
+ assert.equal(tape.snapshot(n,.79).proximity.status,'LIMITED_CONTEXT');
+ assert.equal(tape.snapshot(n+16000,.7855).proximity.status,'UNAVAILABLE');
+ tape.reset(); assert.equal(tape.snapshot(n,.7855).proximity.status,'UNAVAILABLE');
+});

@@ -1,4 +1,5 @@
 // XRP paper study. The caller must verify official outcome records independently.
+import {comparePublishedSettlement} from './terminal-settlement-boundary.mjs';
 export const LEADS=[10,5,3,1];
 const side=n=>Number.isFinite(n)?(n>0?'UP':n<0?'DOWN':null):null;
 const directional=x=>x==='UP'||x==='DOWN';
@@ -26,6 +27,11 @@ export function scorePaper({calls,verifiedOutcomes}){
   if(!o||o.sourceKind!=='OFFICIAL_VERIFIED'||typeof o.sourceRef!=='string'||!o.sourceRef||
      !/^KXXRP15M-[A-Z0-9-]+$/.test(o.marketId??'')||!Number.isSafeInteger(o.closeMs)||
      !Number.isSafeInteger(o.verifiedMs)||o.verifiedMs<o.closeMs||!directional(o.outcome)||!exactDecimal(o.target))continue;
+  // A supplied official rounded value is an additional consistency check, not a result proxy.
+  if(Object.hasOwn(o,'officialSettlementValue')&&
+     comparePublishedSettlement(o.target,o.officialSettlementValue)!==o.outcome){
+   conflicted.add(o.marketId);continue;
+  }
   if(resolved.has(o.marketId)&&JSON.stringify(resolved.get(o.marketId))!==JSON.stringify(o))conflicted.add(o.marketId);
   else resolved.set(o.marketId,o);
  }

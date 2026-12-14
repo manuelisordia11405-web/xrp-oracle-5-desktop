@@ -1,5 +1,6 @@
 // Personal, browser-session market observations. No account, order, or settlement endpoints.
 import {KrakenL2,parseKrakenBook,losslessJSONSupported} from './terminal-kraken-book.mjs';
+import {assessTargetProximity} from './terminal-settlement-boundary.mjs';
 import {observeAbsorption} from './terminal-absorption.mjs';
 export function createTape({checksum=losslessJSONSupported()}={}){
  const levels=new KrakenL2();
@@ -55,7 +56,11 @@ export function createTape({checksum=losslessJSONSupported()}={}){
     three[0].close>three[1].close&&three[1].close>three[2].close?'DOWN':null):null;
   const momentum=bins.every(Boolean)?(bins.at(-1).close/bins[0].open-1)*100:null;
   const absorption=observeAbsorption(all,now,ready);
-  return {absorption,spot,lastTrade:last??null,spotEvent:spot!==null?last.event:null,bias,delta,depth,pressure:current,candleDirection,momentum,flip,
+  const minute=all.filter(q=>q.event>=now-60000&&q.event<=now);
+  const proximity=assessTargetProximity({target,spot,now,spotMs:last?.event,minute:{
+   covered:ready!==null&&ready<=now-60000,count:minute.length,
+   low:minute.reduce((p,q)=>Math.min(p,q.price),Infinity),high:minute.reduce((p,q)=>Math.max(p,q.price),-Infinity)}});
+  return {absorption,proximity,spot,lastTrade:last??null,spotEvent:spot!==null?last.event:null,bias,delta,depth,pressure:current,candleDirection,momentum,flip,
    agreement:bias&&current?.side===bias&&candleDirection===bias?'ALIGNED':'PRICE ONLY',ready,bins,checksum};
  }
  return {ingest,snapshot,reset};

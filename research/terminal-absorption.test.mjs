@@ -50,8 +50,8 @@ test('malformed and late data reset the complete-history gate',()=>{
 });
 
 test('GitHub research preview renders the absorption flag separately and clears it on stop',async()=>{
-  const [{readFile},{runInNewContext},warningModule]=await Promise.all([
-    import('node:fs/promises'),import('node:vm'),import('./terminal-live-warnings.mjs')]);
+  const [{readFile},{runInNewContext},warningModule,{proximityText}]=await Promise.all([
+    import('node:fs/promises'),import('node:vm'),import('./terminal-live-warnings.mjs'),import('./terminal-settlement-boundary.mjs')]);
   const html=await readFile(new URL('./terminal-live-kraken-preview.html',import.meta.url),'utf8');
   const fields=new Map([...html.matchAll(/\bid="([^"]+)"/g)].map(([,id])=>[id,{
     textContent:'',dataset:{},valueAsNumber:id==='target'?.775:NaN,
@@ -61,13 +61,22 @@ test('GitHub research preview renders the absorption flag separately and clears 
   const document={getElementById:id=>fields.get(id),createElement:()=>({textContent:''}),addEventListener(){}};
   const {t}=fixture();
   let refresh;
-  runInNewContext(script,{...warningModule,absorptionText,createTape:()=>t,document,Date:{now:()=>n},
+  runInNewContext(script,{...warningModule,absorptionText,proximityText,createTape:()=>t,document,Date:{now:()=>n},
     setInterval(fn){refresh=fn;}});
   refresh();
   assert.match(fields.get('absorption').textContent,/Watch UP:.*selling/);
   assert.match(fields.get('warnings').textContent,/Watch UP:.*selling/);
   assert.match(fields.get('bias').textContent,/DOWN/);
+  fields.get('target').valueAsNumber=t.snapshot(n,.775).spot;
+  fields.get('target').oninput();
+  assert.match(fields.get('targetRisk').textContent,/TOO CLOSE TO CALL/);
+  assert.equal(fields.get('targetRisk').hidden,false);
+  assert.equal(fields.get('agreement').textContent,'No settlement call near target');
+  fields.get('target').valueAsNumber=.7900;
+  fields.get('target').oninput();
+  assert.doesNotMatch(fields.get('targetRisk').textContent,/TOO CLOSE TO CALL/);
   fields.get('stop').onclick();
+  assert.equal(fields.get('targetRisk').hidden,true);
   assert.match(fields.get('absorption').textContent,/Waiting for five complete/);
   assert.doesNotMatch(fields.get('warnings').textContent,/Watch UP/);
 });

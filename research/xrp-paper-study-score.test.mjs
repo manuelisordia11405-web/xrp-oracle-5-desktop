@@ -32,3 +32,11 @@ test('strong pressure flip maps to the opposite target side; freeze required to 
  assert.equal(paperDiagnostics(x).reversalChallenge,'DOWN');
  assert.equal(scorePaper({calls:[x],verifiedOutcomes:[official]}).horizons[3].metrics.reversal.correct,0);
 });
+test('optional published official value verifies a tie but never relabels a conflicting record',()=>{
+ for (const [value,outcome,expected] of [['0.7683','UP',1],['0.7683','DOWN',0],['0.7684','DOWN',0],['0.7682','DOWN',1],['0.76829','DOWN',0]]) {
+  const record={...official,officialSettlementValue:value,outcome};
+  assert.equal(scorePaper({calls:[row(1)],verifiedOutcomes:[record]}).independentlyVerifiedUniqueRounds,expected);
+ }
+ const contradiction={...official,officialSettlementValue:'0.7683',outcome:'DOWN'};
+ assert.equal(scorePaper({calls:[row(1)],verifiedOutcomes:[official,contradiction]}).independentlyVerifiedUniqueRounds,0);
+});

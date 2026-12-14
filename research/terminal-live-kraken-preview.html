@@ -1,11 +1,11 @@
 <!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>XRP Oracle · Live market research</title>
 <style>
-:root{color-scheme:dark;background:#100c19;color:#f1eafa;font:16px system-ui,sans-serif}body{max-width:40rem;margin:2rem auto;padding:0 1rem}h1{font-size:1.45rem}button,input{font:inherit;padding:.6rem;background:#211334;color:inherit;border:1px solid #665788;border-radius:.4rem}input{width:8.5rem}button:focus-visible,input:focus-visible{outline:2px solid #b69aff}dl{display:grid;grid-template-columns:1fr 1.3fr;gap:.65rem;padding:1rem;background:#1a1426;border:1px solid #3e3452;border-radius:.5rem}dd{margin:0;white-space:normal}.quiet{color:#c2b6d1}.status{color:#e4cdfc}.back{color:#c8b3fb;font-size:.9rem}.snapshot{font-size:1.2rem;color:#f8f3ff;font-variant-numeric:tabular-nums}.warnings{padding:.75rem 1rem;border:1px solid #69583a;border-radius:.5rem;background:#231d21}.warnings[data-level="HELD"]{border-color:#edbb68}.warnings[data-level="CONFIRMED"]{border-color:#71dfb7}.warnings ul{margin:.5rem 0 0;padding-left:1.1rem}.warnings li{padding:.15rem 0}@media(max-width:380px){dl{grid-template-columns:1fr;gap:.3rem}dt{margin-top:.3rem}dd{margin-bottom:.4rem}button{margin-top:.4rem}}
+:root{color-scheme:dark;background:#100c19;color:#f1eafa;font:16px system-ui,sans-serif}body{max-width:40rem;margin:2rem auto;padding:0 1rem}h1{font-size:1.45rem}button,input{font:inherit;padding:.6rem;background:#211334;color:inherit;border:1px solid #665788;border-radius:.4rem}input{width:8.5rem}button:focus-visible,input:focus-visible{outline:2px solid #b69aff}dl{display:grid;grid-template-columns:1fr 1.3fr;gap:.65rem;padding:1rem;background:#1a1426;border:1px solid #3e3452;border-radius:.5rem}dd{margin:0;white-space:normal}.quiet{color:#c2b6d1}.status{color:#e4cdfc}.back{color:#c8b3fb;font-size:.9rem}.snapshot{font-size:1.2rem;color:#f8f3ff;font-variant-numeric:tabular-nums}.warnings{padding:.75rem 1rem;border:1px solid #69583a;border-radius:.5rem;background:#231d21}#targetRisk[data-state="TOO_CLOSE"]{border-color:#edbb68;color:#ffe4af;font-weight:650}.warnings[data-level="HELD"]{border-color:#edbb68}.warnings[data-level="CONFIRMED"]{border-color:#71dfb7}.warnings ul{margin:.5rem 0 0;padding-left:1.1rem}.warnings li{padding:.15rem 0}@media(max-width:380px){dl{grid-template-columns:1fr;gap:.3rem}dt{margin-top:.3rem}dd{margin-bottom:.4rem}button{margin-top:.4rem}}
 </style>
 <main>
 <a class="back" href="./">Back to Terminal</a><h1>XRP Oracle · Live detector</h1>
-<p class="quiet">Kraken XRP/USD. Personal research in this browser tab. A price side or pressure flag is not a settlement prediction.</p>
+<p class="quiet">Kraken XRP/USD. Personal research in this browser tab. A price side or pressure flag is not a settlement prediction. For this Kalshi series, an official tie settles UP; Kraken trades are not the official index.</p>
 <label for="target">Target USD</label> <input id="target" type="number" min="0" step="any" inputmode="decimal">
 <button id="start">Start live feed</button> <button id="stop" disabled>Stop</button>
 <p id="status" class="status" role="status">Off. No data requested.</p><p id="headline" class="snapshot">Enter the target and start the feed.</p>
@@ -16,17 +16,23 @@
 <dt>Footprint absorption</dt><dd id="absorption">—</dd>
 <dt>Early reversal flag</dt><dd id="flip">—</dd><dt>Agreement</dt><dd id="agreement">—</dd>
 </dl>
+<p class="warnings" id="targetRisk" aria-live="polite" hidden></p>
 <section class="warnings" id="warningPanel" aria-label="Warnings"><strong>Watch signals</strong><ul id="warnings"><li>Waiting for live data and a target.</li></ul></section>
 <p class="quiet">Quote alerts flag a mismatch; they do not change the paper call. Buy/sell requires at least 10 trades per minute. A reversal flag needs two complete windows swinging between at least 60% buy and at least 60% sell, against the current price side. Absorption uses executed trade volume near the prior five-minute high or low. It is an experimental warning, not a confirmed reversal or settlement call. The tab stops on disconnect or when hidden. It does not save or score rounds.</p>
 </main>
 <script type="module">
 import {absorptionText} from './terminal-absorption.mjs';
+import {proximityText} from './terminal-settlement-boundary.mjs';
 import {createTape} from './terminal-live-features.mjs';
 import {warnings,createCrossTracker} from './terminal-live-warnings.mjs';
 const $=id=>document.getElementById(id), tape=createTape(), cross=createCrossTracker(); let ws=null, confirmed=false;
 const set=(id,value)=>{$(id).textContent=value??'—';};
 function render(){
  const now=Date.now(), target=$('target').valueAsNumber, x=tape.snapshot(now,target);
+ const risk=$('targetRisk'), riskText=proximityText(x.proximity);
+ risk.hidden=x.proximity.status==='UNAVAILABLE';
+ risk.dataset.state=x.proximity.status;
+ if(risk.textContent!==riskText)risk.textContent=riskText;
  const reading={now,target,lastTrade:x.lastTrade,book:x.depth,pressure:x.pressure};
  const flag=cross.observe(reading), flags=warnings(reading).filter(f=>f.code!=='QUOTE_TRADE_DIVERGENCE'||!flag);
  if(x.absorption.signal)flags.push({detail:absorptionText(x.absorption)});
@@ -47,7 +53,7 @@ function render(){
  set('candles',x.candleDirection); set('momentum',x.momentum===null?null:`${x.momentum.toFixed(3)}%`);
  set('flip',x.flip?`${x.flip} · unvalidated pressure shift`:x.pressure?.buyPct!=null?'No eligible flip':null);
  set('absorption',absorptionText(x.absorption));
- set('agreement',x.bias?x.agreement:null);
+ set('agreement',x.proximity.status==='TOO_CLOSE'?'No settlement call near target':x.bias?x.agreement:null);
  if(confirmed&&ws)set('status',x.spot!==null?'Kraken connected · fresh trade':'Kraken connected · waiting for a fresh trade');
 }
 function stop(message='Off. No data requested.'){
