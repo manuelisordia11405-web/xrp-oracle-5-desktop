@@ -1,3 +1,5 @@
+> **Current research record:** [XRP Oracle research database](research/knowledge/README.md). This older project record is retained for chronology, not as the current evidence register.
+
 # XRP Oracle — master project record
 
 Last reviewed: December 9, 2026, 7:18 PM Arizona (MST).

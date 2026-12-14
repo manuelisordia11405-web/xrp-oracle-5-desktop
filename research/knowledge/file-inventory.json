@@ -1,0 +1,167 @@
+[
+  {
+    "repository": "xrp-oracle-5-desktop",
+    "branch": "main",
+    "sha": "837d2e77f6a69d6b09ef7f82b168dade8a3e2377",
+    "url": "https://github.com/manuelisordia11405-web/xrp-oracle-5-desktop/tree/837d2e77f6a69d6b09ef7f82b168dade8a3e2377",
+    "subject": "Refresh historical XRP settlement archive",
+    "totalCommitsAcrossRefs": 421,
+    "earliestReachableCommitDate": "2026-11-15",
+    "uniqueHistoricPaths": 203,
+    "headPaths": 21
+  },
+  {
+    "repository": "xrp-oracle-5-desktop",
+    "branch": "preview/mobile-terminal-refresh",
+    "sha": "f69f180bb9a787f6d9b5e1ba47b5295d087821d2",
+    "url": "https://github.com/manuelisordia11405-web/xrp-oracle-5-desktop/tree/f69f180bb9a787f6d9b5e1ba47b5295d087821d2",
+    "subject": "Add isolated mobile Terminal redesign preserving legacy diagnostic logic and research safeguards",
+    "totalCommitsAcrossRefs": 421,
+    "earliestReachableCommitDate": "2026-11-15",
+    "uniqueHistoricPaths": 203,
+    "headPaths": 21
+  },
+  {
+    "repository": "xrp-oracle-5-desktop",
+    "branch": "preview/xrp-oracle-terminal",
+    "sha": "49aaaf74682031d600f986260aed67447a3f11ab",
+    "url": "https://github.com/manuelisordia11405-web/xrp-oracle-5-desktop/tree/49aaaf74682031d600f986260aed67447a3f11ab",
+    "subject": "Separate developing and confirmed market structures in the preview",
+    "totalCommitsAcrossRefs": 421,
+    "earliestReachableCommitDate": "2026-11-15",
+    "uniqueHistoricPaths": 203,
+    "headPaths": 31
+  },
+  {
+    "repository": "xrp-oracle-5-desktop",
+    "branch": "research-settlement-archive",
+    "sha": "da73df0c93dcba495bb7f4f6d4c17d2cb2557f50",
+    "url": "https://github.com/manuelisordia11405-web/xrp-oracle-5-desktop/tree/da73df0c93dcba495bb7f4f6d4c17d2cb2557f50",
+    "subject": "Show archive freshness and counts without displaying live predictions",
+    "totalCommitsAcrossRefs": 421,
+    "earliestReachableCommitDate": "2026-11-15",
+    "uniqueHistoricPaths": 203,
+    "headPaths": 18
+  },
+  {
+    "repository": "xrp-oracle-5-desktop",
+    "branch": "research-v13-safety",
+    "sha": "5a725f438700c30c721820e0de5335fac0d020af",
+    "url": "https://github.com/manuelisordia11405-web/xrp-oracle-5-desktop/tree/5a725f438700c30c721820e0de5335fac0d020af",
+    "subject": "Label legacy dashboard and link to separate research status",
+    "totalCommitsAcrossRefs": 421,
+    "earliestReachableCommitDate": "2026-11-15",
+    "uniqueHistoricPaths": 203,
+    "headPaths": 16
+  },
+  {
+    "repository": "xrp-oracle-5-desktop",
+    "branch": "research-v15-1-diagnostics",
+    "sha": "b563a5fb315473ef7edb9430e461ebc674ea61ab",
+    "url": "https://github.com/manuelisordia11405-web/xrp-oracle-5-desktop/tree/b563a5fb315473ef7edb9430e461ebc674ea61ab",
+    "subject": "V15.1: fail closed on unverified forecasts and record local diagnostic snapshots",
+    "totalCommitsAcrossRefs": 421,
+    "earliestReachableCommitDate": "2026-11-15",
+    "uniqueHistoricPaths": 203,
+    "headPaths": 18
+  },
+  {
+    "repository": "xrp-oracle-5-desktop",
+    "branch": "research/independent-15m-benchmark",
+    "sha": "e27cd0a6643c29aa30ea28d6a2ea7a70e5a74e07",
+    "url": "https://github.com/manuelisordia11405-web/xrp-oracle-5-desktop/tree/e27cd0a6643c29aa30ea28d6a2ea7a70e5a74e07",
+    "subject": "Add independent 15-minute historical research benchmark",
+    "totalCommitsAcrossRefs": 421,
+    "earliestReachableCommitDate": "2026-11-15",
+    "uniqueHistoricPaths": 203,
+    "headPaths": 20
+  },
+  {
+    "repository": "xrp-oracle-5-desktop",
+    "branch": "research/manual-paper-ledger",
+    "sha": "31c2719119dd2ad9e25b942c3627c4686356eed4",
+    "url": "https://github.com/manuelisordia11405-web/xrp-oracle-5-desktop/tree/31c2719119dd2ad9e25b942c3627c4686356eed4",
+    "subject": "Add private immutable paper checkpoints with separate reported outcomes and baseline scoring",
+    "totalCommitsAcrossRefs": 421,
+    "earliestReachableCommitDate": "2026-11-15",
+    "uniqueHistoricPaths": 203,
+    "headPaths": 119
+  },
+  {
+    "repository": "xrp-oracle-5-desktop",
+    "branch": "research/mobile-reversal-safety",
+    "sha": "00040e217d5f533df8e19915cf6560a91d831df3",
+    "url": "https://github.com/manuelisordia11405-web/xrp-oracle-5-desktop/tree/00040e217d5f533df8e19915cf6560a91d831df3",
+    "subject": "Fail closed on disconnected reversal diagnostics and improve mobile panel readability",
+    "totalCommitsAcrossRefs": 421,
+    "earliestReachableCommitDate": "2026-11-15",
+    "uniqueHistoricPaths": 203,
+    "headPaths": 20
+  },
+  {
+    "repository": "xrp-oracle-5-desktop",
+    "branch": "research/server-forecast-ledger",
+    "sha": "3ffad3d7793fab4187f882cdff6963790636ebaf",
+    "url": "https://github.com/manuelisordia11405-web/xrp-oracle-5-desktop/tree/3ffad3d7793fab4187f882cdff6963790636ebaf",
+    "subject": "Add research-only 60-second XRP spot settlement proxy and real replay",
+    "totalCommitsAcrossRefs": 421,
+    "earliestReachableCommitDate": "2026-11-15",
+    "uniqueHistoricPaths": 203,
+    "headPaths": 154
+  },
+  {
+    "repository": "xrp-oracle-5-desktop",
+    "branch": "research/v16-independent-feed",
+    "sha": "bc72c8ddc847af49509a727b7a10cfc685898578",
+    "url": "https://github.com/manuelisordia11405-web/xrp-oracle-5-desktop/tree/bc72c8ddc847af49509a727b7a10cfc685898578",
+    "subject": "Add V16 independent exchange rollover paper research lab; preserve V15.2",
+    "totalCommitsAcrossRefs": 421,
+    "earliestReachableCommitDate": "2026-11-15",
+    "uniqueHistoricPaths": 203,
+    "headPaths": 19
+  },
+  {
+    "repository": "xrp-oracle-5-desktop",
+    "branch": "research/xrp-feed-probe",
+    "sha": "fd6c3ff34d2d5665bc87e88ee9bb72dd40ec91d9",
+    "url": "https://github.com/manuelisordia11405-web/xrp-oracle-5-desktop/tree/fd6c3ff34d2d5665bc87e88ee9bb72dd40ec91d9",
+    "subject": "Record chronological XRP exchange-only pilot and source candles",
+    "totalCommitsAcrossRefs": 421,
+    "earliestReachableCommitDate": "2026-11-15",
+    "uniqueHistoricPaths": 203,
+    "headPaths": 22
+  },
+  {
+    "repository": "xrp-oracle-5-desktop",
+    "branch": "research/xrp-ten-minute-spot-proxy",
+    "sha": "d746739310abb4c20319f9c70084937893f32596",
+    "url": "https://github.com/manuelisordia11405-web/xrp-oracle-5-desktop/tree/d746739310abb4c20319f9c70084937893f32596",
+    "subject": "Document frozen cutoff, data provenance and holdout results",
+    "totalCommitsAcrossRefs": 421,
+    "earliestReachableCommitDate": "2026-11-15",
+    "uniqueHistoricPaths": 203,
+    "headPaths": 113
+  },
+  {
+    "repository": "xrp-oracle-5-desktop",
+    "branch": "v15-2-original-display",
+    "sha": "40b0df587ef4c4fc06817af15db8d78f2fd45b34",
+    "url": "https://github.com/manuelisordia11405-web/xrp-oracle-5-desktop/tree/40b0df587ef4c4fc06817af15db8d78f2fd45b34",
+    "subject": "V15.2 restore experimental UP/DOWN score display with freshness gate and retain diagnostics",
+    "totalCommitsAcrossRefs": 421,
+    "earliestReachableCommitDate": "2026-11-15",
+    "uniqueHistoricPaths": 203,
+    "headPaths": 19
+  },
+  {
+    "repository": "xrp-oracle-terminal",
+    "branch": "main",
+    "sha": "a984eb5f2384eaf2c8cb672855365665fb3bc839",
+    "url": "https://github.com/manuelisordia11405-web/xrp-oracle-terminal/tree/a984eb5f2384eaf2c8cb672855365665fb3bc839",
+    "subject": "Add XRP target source desk and timestamped Bitstamp prior-range check",
+    "totalCommitsAcrossRefs": 11,
+    "earliestReachableCommitDate": "2026-12-11",
+    "uniqueHistoricPaths": 16,
+    "headPaths": 16
+  }
+]

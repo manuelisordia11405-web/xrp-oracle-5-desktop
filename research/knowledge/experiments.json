@@ -1,0 +1,452 @@
+[
+  {
+    "id": "REPO-E01",
+    "topic": "V15 strike and indicator sensitivity",
+    "evidence": "synthetic fixture",
+    "status": "demonstrated software sensitivity",
+    "cohort": null,
+    "result": "524 port/fixture parity; 3m at $0.7806 vs $0.7800: 96.50 raw UP, max selling alone 96.45, seven maximum opposing inputs 96.18; WAIT held",
+    "limitations": "No production export parity, probability calibration or market skill established",
+    "evidenceLinks": [
+      "https://github.com/manuelisordia11405-web/xrp-oracle-5-desktop/blob/3ffad3d7793fab4187f882cdff6963790636ebaf/research/FORECAST_LEDGER_EXPERIMENTS.md",
+      "https://github.com/manuelisordia11405-web/xrp-oracle-5-desktop/blob/3ffad3d7793fab4187f882cdff6963790636ebaf/research/oracle-strike-audit.mjs",
+      "https://github.com/manuelisordia11405-web/xrp-oracle-5-desktop/blob/3ffad3d7793fab4187f882cdff6963790636ebaf/research/oracle-v15-diagnostic-replay.test.mjs"
+    ]
+  },
+  {
+    "id": "REPO-E02",
+    "topic": "Coinbase short tape and pressure feasibility",
+    "evidence": "live input probe",
+    "status": "bounded feasibility",
+    "cohort": null,
+    "result": "Not duplicated here. The pinned legacy record is retained in place; reuse/publication requires a source-rights check.",
+    "limitations": "Does not establish continuity, order execution, spoofing, lead, signed flow edge, or a Kalshi result",
+    "evidenceLinks": [
+      "https://github.com/manuelisordia11405-web/xrp-oracle-5-desktop/blob/3ffad3d7793fab4187f882cdff6963790636ebaf/research/FORECAST_LEDGER_EXPERIMENTS.md",
+      "https://github.com/manuelisordia11405-web/xrp-oracle-5-desktop/blob/3ffad3d7793fab4187f882cdff6963790636ebaf/research/xrp-five-minute-microstructure.mjs"
+    ],
+    "rightsStatus": "hold-or-recheck"
+  },
+  {
+    "id": "REPO-E03",
+    "topic": "Coinbase chronological candle smoke",
+    "evidence": "exchange-price proxy replay",
+    "status": "small diagnostic",
+    "cohort": null,
+    "result": "Not duplicated here. The pinned legacy record is retained in place; reuse/publication requires a source-rights check.",
+    "limitations": "Exchange-price labels, one time block, no timing or performance claim",
+    "evidenceLinks": [
+      "https://github.com/manuelisordia11405-web/xrp-oracle-5-desktop/blob/3ffad3d7793fab4187f882cdff6963790636ebaf/research/FORECAST_LEDGER_EXPERIMENTS.md"
+    ],
+    "rightsStatus": "hold-or-recheck"
+  },
+  {
+    "id": "REPO-E04",
+    "topic": "Coinbase exchange-only feed pilot",
+    "evidence": "exchange-price proxy replay",
+    "status": "no predictive validation",
+    "cohort": "coinbase-dec09-pilot",
+    "result": "Not duplicated here. The pinned legacy record is retained in place; reuse/publication requires a source-rights check.",
+    "limitations": "Archived source bars from one job; Coinbase spot labels only; not official settlement",
+    "evidenceLinks": [
+      "https://github.com/manuelisordia11405-web/xrp-oracle-5-desktop/blob/fd6c3ff34d2d5665bc87e88ee9bb72dd40ec91d9/research-data/coinbase-pilot-2026-12-09.json"
+    ],
+    "rightsStatus": "hold-or-recheck"
+  },
+  {
+    "id": "REPO-E05",
+    "topic": "Coinbase historical hard price-side baseline",
+    "evidence": "exchange-price proxy replay",
+    "status": "baseline beat momentum",
+    "cohort": "coinbase-17280-f9313ef9",
+    "result": "Not duplicated here. The pinned legacy record is retained in place; reuse/publication requires a source-rights check.",
+    "limitations": "Identical underlying SHA to REPO-E06; differ in boundaries and purging; not independent replication",
+    "evidenceLinks": [
+      "https://github.com/manuelisordia11405-web/xrp-oracle-5-desktop/blob/3ffad3d7793fab4187f882cdff6963790636ebaf/research/xrp-history-baseline-result.json",
+      "https://github.com/manuelisordia11405-web/xrp-oracle-5-desktop/blob/3ffad3d7793fab4187f882cdff6963790636ebaf/research/xrp-history-baseline.py"
+    ],
+    "rightsStatus": "hold-or-recheck"
+  },
+  {
+    "id": "REPO-E06",
+    "topic": "Coinbase trained strike vs candle features",
+    "evidence": "exchange-price proxy replay",
+    "status": "no repeatable incremental gain demonstrated",
+    "cohort": "coinbase-17280-f9313ef9",
+    "result": "Not duplicated here. The pinned legacy record is retained in place; reuse/publication requires a source-rights check.",
+    "limitations": "Same underlying SHA as REPO-E05. Pairwise descriptive retrospective estimates, no full V15 order-flow parity or official label",
+    "evidenceLinks": [
+      "https://github.com/manuelisordia11405-web/xrp-oracle-5-desktop/blob/3ffad3d7793fab4187f882cdff6963790636ebaf/research/xrp-engine-compare-result.json",
+      "https://github.com/manuelisordia11405-web/xrp-oracle-5-desktop/blob/3ffad3d7793fab4187f882cdff6963790636ebaf/research/xrp-engine-compare.py",
+      "https://github.com/manuelisordia11405-web/xrp-oracle-5-desktop/blob/3ffad3d7793fab4187f882cdff6963790636ebaf/research/xrp-five-minute-disagreements.json",
+      "https://github.com/manuelisordia11405-web/xrp-oracle-5-desktop/blob/3ffad3d7793fab4187f882cdff6963790636ebaf/research/xrp-five-minute-disagreements.py"
+    ],
+    "rightsStatus": "hold-or-recheck"
+  },
+  {
+    "id": "REPO-E07",
+    "topic": "Kraken September 10-minute spot proxy",
+    "evidence": "exchange-price proxy replay",
+    "status": "combined did not improve benchmark",
+    "cohort": "kraken-xrpusd-2026q3-c68c49ab",
+    "result": "Not duplicated here. The pinned legacy record is retained in place; reuse/publication requires a source-rights check.",
+    "limitations": "1,792 incomplete; 18 ties. 500ms assumed bar lag; no official labels, probabilities, fills or deployment. Same archive family as pattern study.",
+    "evidenceLinks": [
+      "https://github.com/manuelisordia11405-web/xrp-oracle-5-desktop/blob/d746739310abb4c20319f9c70084937893f32596/research/XRP_TEN_MINUTE_SPOT_PROXY.md",
+      "https://github.com/manuelisordia11405-web/xrp-oracle-5-desktop/blob/d746739310abb4c20319f9c70084937893f32596/research/xrp-ten-minute-spot-proxy.mjs"
+    ],
+    "rightsStatus": "hold-or-recheck"
+  },
+  {
+    "id": "REPO-E08",
+    "topic": "Causal chart families and timing negative control",
+    "evidence": "synthetic fixture",
+    "status": "unverified / no synthetic edge",
+    "cohort": null,
+    "result": "Doubling, candidate-vs-confirmed lifecycle, breakout/retest/failure, OHLC morphology, triangle/wedge, triple and head-and-shoulders prototypes. On 512 IID paths developing shapes 1608/3346 (48.1%) vs momentum 1724/3346.",
+    "limitations": "No prospective XRP skill; pattern availability or confirmation often follows movement, and reusable windows are dependent.",
+    "evidenceLinks": [
+      "https://github.com/manuelisordia11405-web/xrp-oracle-5-desktop/blob/3ffad3d7793fab4187f882cdff6963790636ebaf/research/OVERNIGHT_CHART_PATTERN_RESEARCH.md",
+      "https://github.com/manuelisordia11405-web/xrp-oracle-5-desktop/blob/3ffad3d7793fab4187f882cdff6963790636ebaf/research/xrp-chart-patterns.mjs",
+      "https://github.com/manuelisordia11405-web/xrp-oracle-5-desktop/blob/3ffad3d7793fab4187f882cdff6963790636ebaf/research/xrp-chart-extended-control.mjs"
+    ]
+  },
+  {
+    "id": "REPO-E09",
+    "topic": "Native Kraken pattern benchmark",
+    "evidence": "exchange-price proxy replay framework",
+    "status": "reproducible method, separate from test counts",
+    "cohort": "kraken-xrpusd-2026q3-c68c49ab",
+    "result": "Not duplicated here. The pinned legacy record is retained in place; reuse/publication requires a source-rights check.",
+    "limitations": "Repository documentation defines method; numeric 10-minute target-side result is REPO-E07 (different task). Equal outcome claims require retained metrics/logs; raw historical archive not public in repo.",
+    "evidenceLinks": [
+      "https://github.com/manuelisordia11405-web/xrp-oracle-5-desktop/blob/3ffad3d7793fab4187f882cdff6963790636ebaf/research/XRP_CHART_HISTORY_BENCHMARK.md",
+      "https://github.com/manuelisordia11405-web/xrp-oracle-5-desktop/blob/3ffad3d7793fab4187f882cdff6963790636ebaf/research/xrp-chart-history-benchmark.mjs",
+      "https://github.com/manuelisordia11405-web/xrp-oracle-5-desktop/blob/3ffad3d7793fab4187f882cdff6963790636ebaf/research/xrp-chart-history-kraken-q3.py"
+    ],
+    "rightsStatus": "hold-or-recheck"
+  },
+  {
+    "id": "REPO-E10",
+    "topic": "Cloudflare no-feed hosted clock",
+    "evidence": "live engineering trial",
+    "status": "failed",
+    "cohort": null,
+    "result": "0/3 5/3/1 live scheduled attempt rows; no persisted trigger and no visible run events; no backfill.",
+    "limitations": "No evidence why provider trigger disappeared; not an XRP assessment. Do not automatically retry same setup.",
+    "evidenceLinks": [
+      "https://github.com/manuelisordia11405-web/xrp-oracle-5-desktop/blob/3ffad3d7793fab4187f882cdff6963790636ebaf/research/HOSTED_CLOCK_AUDIT_2026-12-11.md",
+      "https://github.com/manuelisordia11405-web/xrp-oracle-5-desktop/blob/3ffad3d7793fab4187f882cdff6963790636ebaf/research/FORECAST_LEDGER_DEPLOYMENT.md"
+    ]
+  },
+  {
+    "id": "REPO-E11",
+    "topic": "No-feed SQLite timing and restart",
+    "evidence": "synthetic engineering fixture",
+    "status": "passed locally",
+    "cohort": null,
+    "result": "Synthetic full day: 288 expected, 286 valid NO SIGNAL attempts, 1 late, 1 missing. Completed on-disk mock rounds/reopening; delayed-write correction requires post-insert ACK rather than insert-start stamp.",
+    "limitations": "No actual hosted Cron/D1 write, market receipt or prospective result. Distinguish absence from NO SIGNAL.",
+    "evidenceLinks": [
+      "https://github.com/manuelisordia11405-web/xrp-oracle-5-desktop/blob/3ffad3d7793fab4187f882cdff6963790636ebaf/research/xrp-unattended-clock.md",
+      "https://github.com/manuelisordia11405-web/xrp-oracle-5-desktop/blob/3ffad3d7793fab4187f882cdff6963790636ebaf/research/TEN_MINUTE_CLOCK_PROBE.md",
+      "https://github.com/manuelisordia11405-web/xrp-oracle-5-desktop/blob/3ffad3d7793fab4187f882cdff6963790636ebaf/research/forecast-attempt-ack.test.mjs",
+      "https://github.com/manuelisordia11405-web/xrp-oracle-5-desktop/blob/3ffad3d7793fab4187f882cdff6963790636ebaf/research/FORECAST_LEDGER_EXPERIMENTS.md"
+    ]
+  },
+  {
+    "id": "REPO-E12",
+    "topic": "Bounded GitHub Actions off-device pilot",
+    "evidence": "live engineering trial",
+    "status": "canceled before checkpoint",
+    "cohort": null,
+    "result": "Cases passed; runner entered market step but canceled before a witnessed checkpoint/outcome, zero uploaded resulting artifacts.",
+    "limitations": "GitHub Actions default-branch timeout, five-minute floor and variable queue inherently unsuitable as precise clock. Coinbase source-rights gate unresolved.",
+    "evidenceLinks": [
+      "https://github.com/manuelisordia11405-web/xrp-oracle-5-desktop/blob/3ffad3d7793fab4187f882cdff6963790636ebaf/research/FORECAST_LEDGER_DEPLOYMENT.md",
+      "https://github.com/manuelisordia11405-web/xrp-oracle-5-desktop/blob/3ffad3d7793fab4187f882cdff6963790636ebaf/research/FORECAST_LEDGER_EXPERIMENTS.md",
+      "https://github.com/manuelisordia11405-web/xrp-oracle-5-desktop/blob/3ffad3d7793fab4187f882cdff6963790636ebaf/.github/workflows/xrp-offdevice-pilot.yml"
+    ]
+  },
+  {
+    "id": "REPO-E13",
+    "topic": "Coin Metrics licensed public XRP reference trial",
+    "evidence": "live engineering trial",
+    "status": "blocked after first receipt",
+    "cohort": null,
+    "result": "One recorded eligible minute, later API blocked; recorder stopped. Private noncommercial scope and 8 MiB budget.",
+    "limitations": "No pressure/order-book feed, no official settlement or proven unattended capture. Exact future license and permission require verification.",
+    "evidenceLinks": [
+      "https://github.com/manuelisordia11405-web/xrp-oracle-5-desktop/blob/3ffad3d7793fab4187f882cdff6963790636ebaf/research/FORECAST_LEDGER_EXPERIMENTS.md",
+      "https://github.com/manuelisordia11405-web/xrp-oracle-5-desktop/blob/3ffad3d7793fab4187f882cdff6963790636ebaf/research/xrp-reference-recorder.py"
+    ]
+  },
+  {
+    "id": "REPO-E14",
+    "topic": "Tardis archived Kraken trade and depth feasibility",
+    "evidence": "real historical input probe",
+    "status": "limited feasibility",
+    "cohort": null,
+    "result": "Not duplicated here. The pinned legacy record is retained in place; reuse/publication requires a source-rights check.",
+    "limitations": "Single sample; cannot infer cancellation intent or true upper book continuity; verify Kraken top-ten checksum depth and provider receipt time before claims.",
+    "evidenceLinks": [
+      "https://github.com/manuelisordia11405-web/xrp-oracle-5-desktop/blob/3ffad3d7793fab4187f882cdff6963790636ebaf/research/HOSTED_CLOCK_AUDIT_2026-12-11.md",
+      "https://github.com/manuelisordia11405-web/xrp-oracle-5-desktop/blob/3ffad3d7793fab4187f882cdff6963790636ebaf/research/path-risk-venue.md",
+      "https://github.com/manuelisordia11405-web/xrp-oracle-5-desktop/blob/3ffad3d7793fab4187f882cdff6963790636ebaf/research/PREDAWN_PRESSURE_BASELINE_2026-12-11.md"
+    ],
+    "rightsStatus": "hold-or-recheck"
+  },
+  {
+    "id": "REPO-E15",
+    "topic": "Book archiving, correctness and gap recovery",
+    "evidence": "synthetic and bounded live input",
+    "status": "regression fixed, unattended not verified",
+    "cohort": null,
+    "result": "Not duplicated here. The pinned legacy record is retained in place; reuse/publication requires a source-rights check.",
+    "limitations": "Compressed archive completeness is not upstream completeness; permissions, storage and independent 24h proof pending.",
+    "evidenceLinks": [
+      "https://github.com/manuelisordia11405-web/xrp-oracle-5-desktop/blob/3ffad3d7793fab4187f882cdff6963790636ebaf/research/FORECAST_LEDGER_EXPERIMENTS.md",
+      "https://github.com/manuelisordia11405-web/xrp-oracle-5-desktop/blob/3ffad3d7793fab4187f882cdff6963790636ebaf/research/xrp-book-tape-archive.mjs",
+      "https://github.com/manuelisordia11405-web/xrp-oracle-5-desktop/blob/3ffad3d7793fab4187f882cdff6963790636ebaf/research/xrp-book-replay.mjs",
+      "https://github.com/manuelisordia11405-web/xrp-oracle-5-desktop/blob/3ffad3d7793fab4187f882cdff6963790636ebaf/research/xrp-rolling-archive.mjs",
+      "https://github.com/manuelisordia11405-web/xrp-oracle-5-desktop/blob/3ffad3d7793fab4187f882cdff6963790636ebaf/research/xrp-capture-recovery.mjs"
+    ],
+    "rightsStatus": "hold-or-recheck"
+  },
+  {
+    "id": "REPO-E16",
+    "topic": "Four-path stochastic model and calibration",
+    "evidence": "synthetic mathematical/fixture check",
+    "status": "research only",
+    "cohort": null,
+    "result": "Separates closing-window settlement, touch, sustained crossing and reversal events; Brownian benchmarks and deliberately under-dispersed calibration; no evidence of actual XRP accuracy.",
+    "limitations": "Dependent paths, proxy endpoint and coverage; do not call resulting experimental values calibrated official prediction probabilities.",
+    "evidenceLinks": [
+      "https://github.com/manuelisordia11405-web/xrp-oracle-5-desktop/blob/3ffad3d7793fab4187f882cdff6963790636ebaf/research/PATH_RISK_AND_SETTLEMENT_EXPERIMENTS.md",
+      "https://github.com/manuelisordia11405-web/xrp-oracle-5-desktop/blob/3ffad3d7793fab4187f882cdff6963790636ebaf/research/PATH_RISK_ACCEPTANCE_CRITERIA.md",
+      "https://github.com/manuelisordia11405-web/xrp-oracle-5-desktop/blob/3ffad3d7793fab4187f882cdff6963790636ebaf/research/path-risk-models.mjs",
+      "https://github.com/manuelisordia11405-web/xrp-oracle-5-desktop/blob/3ffad3d7793fab4187f882cdff6963790636ebaf/research/oracle-fixed-calibration.mjs"
+    ]
+  },
+  {
+    "id": "REPO-E17",
+    "topic": "Paper baseline, flow agreement and freeze rules",
+    "evidence": "software and isolated observations",
+    "status": "research only",
+    "cohort": null,
+    "result": "Not duplicated here. The pinned legacy record is retained in place; reuse/publication requires a source-rights check.",
+    "limitations": "Coverage plus user-reported outcomes cannot count as official verification. No repeatable prospective edge proved.",
+    "evidenceLinks": [
+      "https://github.com/manuelisordia11405-web/xrp-oracle-5-desktop/blob/3ffad3d7793fab4187f882cdff6963790636ebaf/research/XRP_PAPER_FOUR_HORIZONS.md",
+      "https://github.com/manuelisordia11405-web/xrp-oracle-5-desktop/blob/3ffad3d7793fab4187f882cdff6963790636ebaf/research/xrp-paper-study-score.mjs",
+      "https://github.com/manuelisordia11405-web/xrp-oracle-5-desktop/blob/3ffad3d7793fab4187f882cdff6963790636ebaf/research/xrp-paper-horizons-rule.mjs",
+      "https://github.com/manuelisordia11405-web/xrp-oracle-5-desktop/blob/3ffad3d7793fab4187f882cdff6963790636ebaf/research/xrp-paper-horizons-collector.mjs"
+    ],
+    "rightsStatus": "hold-or-recheck"
+  },
+  {
+    "id": "REPO-E18",
+    "topic": "Private detector footprint absorption and quote crosses",
+    "evidence": "browser research diagnostic",
+    "status": "prototype; no predictive outcome validation",
+    "cohort": null,
+    "result": "Not duplicated here. The pinned legacy record is retained in place; reuse/publication requires a source-rights check.",
+    "limitations": "Not spoofing detection, settlement call or fully deployed; live unsupported markets/feed quality can mask signals.",
+    "evidenceLinks": [
+      "https://github.com/manuelisordia11405-web/xrp-oracle-5-desktop/blob/3ffad3d7793fab4187f882cdff6963790636ebaf/research/TERMINAL_ABSORPTION.md",
+      "https://github.com/manuelisordia11405-web/xrp-oracle-5-desktop/blob/3ffad3d7793fab4187f882cdff6963790636ebaf/research/terminal-live-kraken-preview.html",
+      "https://github.com/manuelisordia11405-web/xrp-oracle-5-desktop/blob/3ffad3d7793fab4187f882cdff6963790636ebaf/research/terminal-absorption.mjs",
+      "https://github.com/manuelisordia11405-web/xrp-oracle-5-desktop/blob/3ffad3d7793fab4187f882cdff6963790636ebaf/research/terminal-live-warnings.mjs"
+    ],
+    "rightsStatus": "hold-or-recheck"
+  },
+  {
+    "id": "REPO-E19",
+    "topic": "Official KXXRP15M equality and nearest-4-decimal case audit",
+    "evidence": "official market metadata plus spot observations",
+    "status": "two finalized official ties verified",
+    "cohort": "kalshi-dec10-88-and-two-dec14-ties",
+    "result": "Both exact official public records finalized YES on a $0.7855 published tie. No new venue-derived measurements republished here.",
+    "limitations": "No official 60 RTI prints, unrounded averages or half-way convention. Candles are not CF index, and warning not approved for live.",
+    "evidenceLinks": [
+      "https://github.com/manuelisordia11405-web/xrp-oracle-5-desktop/blob/3ffad3d7793fab4187f882cdff6963790636ebaf/research/XRP_SETTLEMENT_BOUNDARY_2026-12-14.md",
+      "https://github.com/manuelisordia11405-web/xrp-oracle-5-desktop/blob/3ffad3d7793fab4187f882cdff6963790636ebaf/research/xrp-settlement-candle-audit.py"
+    ]
+  },
+  {
+    "id": "REPO-E20",
+    "topic": "Rolling one-minute three-venue replay prototype",
+    "evidence": "historical spot proxy versus official result",
+    "status": "short retrospective only",
+    "cohort": "kalshi-dec13-evening-25",
+    "result": "Not duplicated here. The pinned legacy record is retained in place; reuse/publication requires a source-rights check.",
+    "limitations": "Retrospective events not received-at times, trained horizon or execution. No official index observations; no public deployment.",
+    "evidenceLinks": [
+      "https://github.com/manuelisordia11405-web/xrp-oracle-5-desktop/blob/3ffad3d7793fab4187f882cdff6963790636ebaf/research/TERMINAL_ROLLING_SETTLEMENT.md",
+      "https://github.com/manuelisordia11405-web/xrp-oracle-5-desktop/blob/3ffad3d7793fab4187f882cdff6963790636ebaf/research/terminal-rolling-replay-results.json",
+      "https://github.com/manuelisordia11405-web/xrp-oracle-5-desktop/blob/3ffad3d7793fab4187f882cdff6963790636ebaf/research/terminal-rolling-replay-fetch.py",
+      "https://github.com/manuelisordia11405-web/xrp-oracle-5-desktop/blob/3ffad3d7793fab4187f882cdff6963790636ebaf/research/terminal-rolling-replay.mjs"
+    ],
+    "rightsStatus": "hold-or-recheck"
+  },
+  {
+    "id": "REPO-E21",
+    "topic": "Public Terminal price snapshot, footprint, and prior-range diagnostics",
+    "evidence": "public code / UI smoke tests",
+    "status": "implemented; not forecast accuracy",
+    "cohort": null,
+    "result": "Published Terminal price comparison and range context confirmed at the listed source pin. No predictive validation.",
+    "limitations": "Twenty references are not twenty integrated independent feeds. No exact official settlement or continuous native stream. Current-watch expiration and touch-vs-return boundary edge cases remain pending.",
+    "evidenceLinks": [
+      "https://github.com/manuelisordia11405-web/xrp-oracle-terminal/blob/a984eb5f2384eaf2c8cb672855365665fb3bc839/index.html",
+      "https://github.com/manuelisordia11405-web/xrp-oracle-terminal/blob/a984eb5f2384eaf2c8cb672855365665fb3bc839/target-range.mjs",
+      "https://github.com/manuelisordia11405-web/xrp-oracle-terminal/blob/a984eb5f2384eaf2c8cb672855365665fb3bc839/target-range.test.mjs",
+      "https://github.com/manuelisordia11405-web/xrp-oracle-terminal/blob/a984eb5f2384eaf2c8cb672855365665fb3bc839/market-sources.html",
+      "https://github.com/manuelisordia11405-web/xrp-oracle-terminal/blob/a984eb5f2384eaf2c8cb672855365665fb3bc839/footprint.mjs",
+      "https://github.com/manuelisordia11405-web/xrp-oracle-terminal/blob/a984eb5f2384eaf2c8cb672855365665fb3bc839/terminal-ledger.mjs"
+    ]
+  },
+  {
+    "id": "REPO-E22",
+    "topic": "V16 independent-feed auto rollover candidate",
+    "evidence": "synthetic engineering fixture",
+    "status": "isolated research only",
+    "cohort": null,
+    "result": "Uses independently fetched exchange spot with manual starting target and experimental proxy rollover, 15/15 synthetic check noted in project record.",
+    "limitations": "Never infer next official strike or precisely settled result from prior spot proxy. Live iPhone/forecast performance not independently verified.",
+    "evidenceLinks": [
+      "https://github.com/manuelisordia11405-web/xrp-oracle-5-desktop/blob/3ffad3d7793fab4187f882cdff6963790636ebaf/PROJECT_RECORD.md"
+    ]
+  },
+  {
+    "id": "REPO-E23",
+    "topic": "Archived V11 Colab model scorecard",
+    "evidence": "static reported notebook results",
+    "status": "not independently reproduced; did not beat baseline",
+    "cohort": "v11-notebook-saved-2026-12-09",
+    "result": "Not duplicated here. The pinned legacy record is retained in place; reuse/publication requires a source-rights check.",
+    "limitations": "Static reported archived notebook metrics, not V15.2, live or prospective. No fee/fill test, calibration proof or notebook reproduction in this repo. Reported availability total is not the current pinned 1,073-row repository archive.",
+    "evidenceLinks": [
+      "https://github.com/manuelisordia11405-web/xrp-oracle-5-desktop/blob/837d2e77f6a69d6b09ef7f82b168dade8a3e2377/research.html"
+    ],
+    "rightsStatus": "hold-or-recheck"
+  },
+  {
+    "id": "REPO-E24",
+    "topic": "Kraken 10-minute trade vs depth timing control",
+    "evidence": "single live engineering data capture",
+    "status": "partial inputs and post-cutoff write",
+    "cohort": null,
+    "result": "Not duplicated here. The pinned legacy record is retained in place; reuse/publication requires a source-rights check.",
+    "limitations": "Trade capture is not depth success or a pre-cutoff forecast receipt. No forecast, outcome or reproducible hosted clock here.",
+    "evidenceLinks": [
+      "https://github.com/manuelisordia11405-web/xrp-oracle-5-desktop/blob/3ffad3d7793fab4187f882cdff6963790636ebaf/research/KRAKEN_TEN_MINUTE_CAPTURE.md",
+      "https://github.com/manuelisordia11405-web/xrp-oracle-5-desktop/blob/3ffad3d7793fab4187f882cdff6963790636ebaf/research/xrp-kraken-10m-capture.mjs"
+    ],
+    "rightsStatus": "hold-or-recheck"
+  },
+  {
+    "id": "AUD-E01",
+    "topic": "Matched four-horizon candle close vs OHLC4",
+    "evidence": "retrospective official-outcome comparison",
+    "status": "no incremental advantage established",
+    "cohort": null,
+    "result": "The close baseline and four-candle-field midpoint were computed on matched held-out cases. New derived figures withheld.",
+    "limitations": "OHLC4 and second-level trade mean are distinct.",
+    "evidenceLinks": [
+      "latest-validation.md"
+    ],
+    "rightsStatus": "hold-or-recheck"
+  },
+  {
+    "id": "AUD-E02",
+    "topic": "Exact ten-minute baseline error characteristics",
+    "evidence": "retrospective descriptive diagnosis",
+    "status": "failure causes cataloged; not predictive validation",
+    "cohort": null,
+    "result": "Examined target proximity, source disagreement, momentum, range overlap, traps and later opposite prices. Numeric results in owner audit appendix only.",
+    "limitations": "Flags overlap; cannot choose a threshold on the failures and call it a test.",
+    "evidenceLinks": [
+      "latest-validation.md"
+    ],
+    "rightsStatus": "hold-or-recheck"
+  },
+  {
+    "id": "AUD-E03",
+    "topic": "Executed-trade 60-second estimate vs fresh spot",
+    "evidence": "retrospective official-outcome comparison",
+    "status": "no repeatable advance uplift established",
+    "cohort": null,
+    "result": "Separated exact two-venue captures, early coverage and one-minute held-out results; numeric matrices held for rights review.",
+    "limitations": "Alternative basket is not full browser basket or official CF.",
+    "evidenceLinks": [
+      "latest-validation.md"
+    ],
+    "rightsStatus": "hold-or-recheck"
+  },
+  {
+    "id": "AUD-E04",
+    "topic": "Threshold selection and NO CALL risk gate",
+    "evidence": "chronological calibration and held-out replay",
+    "status": "experimental only; not promoted",
+    "cohort": null,
+    "result": "Frozen cost and coverage rule, explicit missing/NO CALL and held-out near-target bands. New metrics withheld.",
+    "limitations": "A risk warning may withhold good calls as well as prevent errors.",
+    "evidenceLinks": [
+      "latest-validation.md"
+    ],
+    "rightsStatus": "hold-or-recheck"
+  },
+  {
+    "id": "AUD-E05",
+    "topic": "Combined indicators, failed-breakout, order flow and momentum",
+    "evidence": "paired historical ablation / shadow challenger",
+    "status": "no evidence to promote an override",
+    "cohort": null,
+    "result": "Tested individual signals and combined methods; missing/NO CALL/paired outcomes and multiplicity tracked; exact aggregate results withheld.",
+    "limitations": "Different cohorts for sparse flow and price signals; no live acceptance.",
+    "evidenceLinks": [
+      "latest-validation.md"
+    ],
+    "rightsStatus": "hold-or-recheck"
+  },
+  {
+    "id": "AUD-E06",
+    "topic": "Final-minute spot reversal diagnostic",
+    "evidence": "retrospective event-path analysis",
+    "status": "not an advance signal",
+    "cohort": null,
+    "result": "Separately counted late touches and sustained moves and compared with final official side. Numeric results withheld.",
+    "limitations": "Path can include carried sales; late crossing not proof of settlement or warning lead.",
+    "evidenceLinks": [
+      "latest-validation.md"
+    ],
+    "rightsStatus": "hold-or-recheck"
+  },
+  {
+    "id": "AUD-E07",
+    "topic": "Quote and fee sensitivity",
+    "evidence": "historical quote-proxy simulation",
+    "status": "not executable or robust profit evidence",
+    "cohort": null,
+    "result": "Modeled one direct-member taker contract per horizon, with tick-end quote, fees and slippage. Matching metrics held for rights review.",
+    "limitations": "Depth, quote age, actual fills and unknown rebates not verified.",
+    "evidenceLinks": [
+      "latest-validation.md"
+    ],
+    "rightsStatus": "hold-or-recheck"
+  },
+  {
+    "id": "AUD-E08",
+    "topic": "Web and archive scope audit",
+    "evidence": "source and deployment verification",
+    "status": "verified files and metadata only",
+    "cohort": null,
+    "result": "Pinned live Desktop 15.3/Terminal HTML to branch objects; complete visible head/file index. Archive contains finalized labels, not advance decisions.",
+    "limitations": "No user-device/browser behavior or unreachable history reconstructed.",
+    "evidenceLinks": [
+      "provenance.md"
+    ],
+    "rightsStatus": "public-documentation"
+  }
+]
