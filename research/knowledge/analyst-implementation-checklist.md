@@ -1,0 +1,20 @@
+# Research-to-implementation checklist
+
+Candidate: [Terminal Analyst and fixtures](https://github.com/manuelisordia11405-web/xrp-oracle-terminal/tree/1d7a6461973d49f834f7f193725aa5fc78d37dc7). Tested with synthetic inputs only. The research branch is not the live site. See the [research index](README.md), [solutions register](solutions-register.md) and [permissions](permissions-review.md).
+
+| Discovery / known failure | Candidate behavior | Status and limits |
+| --- | --- | --- |
+| Last spot trade, candle direction, and settlement average are different measurements | Separately label manual spot, entered 60-second proxy, and user-reported contract final; warn on opposite sides. Withhold proxy without declared complete coverage. | Research tested. Legacy live price-side display is not settlement. No official-index equivalence claimed. |
+| Exact target and displayed ties can conceal precision or rule differences | Exact target shows NO CALL for the market read. Only interpret a manually supplied official tie after exact market, published precision, closed round, and stated comparator are confirmed. | Research tested; never independently verifies settlement. |
+| Near-target calls can flip without a meaningful trend reversal | Warn within one display tick; compare fresh same-method gap readings; separate approaching from an already observed crossing. | Research tested. A display-tick caution is not a calibrated trading threshold. |
+| Stale, mismatched, or disagreeing venues can appear as current agreement | Drop stale readings, reject duplicate venue labels for independence, display conflicting inputs and missing provenance, explain newly stacked conflicts. | Research tested for manual observations; automatic feed access remains gated. |
+| Expired rounds and reused targets can present misleading current states | Pin the close and target, check matching ticker/time when supplied, reset observations on a new round and show NO CALL at expiration. | Research tested; user-entered target cannot establish the contract target. |
+| Falling seller share and price response are different measurements | Compare ordered, same-method covered windows; report weakened selling separately from actual reversals. Show pressure/momentum conflicts without converting them to forecast. | Research tested for synthetic changes; predictive lift and live coaching are unverified. |
+| A breach, return to range, or false breakout alert can be premature | Require an entered completed range plus fresh confirmation; show only an observed pattern or watch, not a settlement call. Do not port stale/equality/reactivation behavior from the legacy range module. | Manual research rule only. Live automated range repair, full pattern evaluation and market validation remain gated. |
+| Formula confidence overwhelms dissent; short replays do not establish lead time or profitability | No confidence percentages, prediction, scoring, or profitability in this panel. | Existing research models and new restricted tests remain paused; no live replacement. |
+| Disabled archive refresh can leave historical displays frozen | Preserve archive; do not treat it as a fresh feed. See [archive pause](archive-refresh-pause.md). | Workflow paused separately; no deployment dependency added. |
+| Optional spoken alerts could repeat or be unavailable | Opt-in only; suppress repeated warning signatures with cooldown; always retain visible state. | Browser integration checked; on-device iPhone audio still needs a smoke test. |
+
+## Rule admission checklist
+
+Link every new finding to its existing source and experiment (including misses and counterexamples). State whether it is a verified observation, experimental inference, developing caution, or observed event. Define acceptable inputs, coverage, timestamp, comparability, expiration and missing-data behavior. Test positive/negative, stale, contradiction, and boundary fixtures. Preserve source restrictions and require separate unseen-data validation for forecasts. Record implementation status and a reviewable commit before suggesting deployment. Do not reopen settled research without new evidence.
