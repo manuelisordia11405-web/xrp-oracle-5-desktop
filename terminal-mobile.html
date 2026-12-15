@@ -505,13 +505,133 @@ function tapeEvidence(f,old,recent,depth,covered){
  const conflict=Number.isFinite(depth)&&Math.abs(depth)>=.20&&Math.abs(f.d)>=.20&&Math.sign(f.d)!==Math.sign(depth);
  return {shift,move,conflict,book:!Number.isFinite(depth)?'Fresh book unavailable':conflict?(f.d>0?'Executed buying vs ask-heavy book':'Executed selling vs bid-heavy book'):'No strong trade/book conflict'};
 }
+// Existing panel only: bounded, session-local observations. Do not change forecast scores
+// or mix different warning rules into the existing research journal.
+let nearBook=[];
+function displayedChange(series,key){
+ if(series.length!==3)return null;
+ const lists=series.map(x=>x[key]);
+ if(lists.some(a=>a.length<5))return null;
+ const lo=Math.max(...lists.map(a=>Math.min(a[0][0],a.at(-1)[0])));
+ const hi=Math.min(...lists.map(a=>Math.max(a[0][0],a.at(-1)[0])));
+ if(!(hi>lo))return null;
+ const totals=lists.map(a=>a.reduce((s,[p,v])=>s+(p>=lo&&p<=hi?v:0),0));
+ if(!(totals[0]>0)||!totals.every(Number.isFinite))return null;
+ const d=totals.slice(1).map(v=>v/totals[0]-1);
+ return d.every(v=>v>=.30)||d.every(v=>v<=-.30)?d[1]:null;
+}
+function pressureContext(w){
+ if(w.some(x=>x.n<5||!(x.v>0)))return [];
+ const [a,b,c]=w,notes=[];
+ for(const [key,name,sign] of [['b','Buying',1],['s','Selling',-1]]){
+  const u=a[key],v=b[key],z=c[key], first=v-u,second=z-v;
+  // Equal 20s windows: actual side volume and consecutive changes, not buy share alone.
+  if(u>0&&v<=.80*u&&z<=.80*v&&sign*a.d>=.20&&sign*c.d<sign*a.d)
+   notes.push({text:name+' pressure fading across 3 windows',side:sign,type:'fading'});
+  const accel=second-first;
+  if(first*second>0&&Math.abs(accel)>=.25*Math.max(u,v)&&Math.abs(second)>=.20*v)
+   notes.push({text:name+' volume '+(second>0?'rising':'falling')+', '+(Math.abs(second)>Math.abs(first)?'speeding up':'slowing')+' ('+[u,v,z].map(n=>Math.round(n).toLocaleString()).join(' → ')+' XRP per 20s)',side:sign,type:'rate'});
+  if(Math.max(u,v)>0&&z>=2*Math.max(u,v)&&sign*c.d>=.20)
+   notes.push({text:name+' burst: '+(z/Math.max(u,v)).toFixed(1)+'× the larger prior 20s volume; not yet sustained',side:sign,type:'burst'});
+ }
+ return notes;
+}
+function rangeRejection(prior,recent){
+ if(prior.length<10||recent.length<5)return null;
+ let lo=Infinity,hi=-Infinity;
+ for(const q of prior){lo=Math.min(lo,q.p);hi=Math.max(hi,q.p);}
+ if(!(hi>lo&&lo>0))return null;
+ const pad=(lo+hi)*.0001; // 2 bps beyond the observed range.
+ let up=false,down=false;
+ for(const q of recent){if(q.p>hi+pad)up=true;if(q.p<lo-pad)down=true;}
+ if(up===down)return null;
+ const side=up?1:-1,edge=up?hi:lo;
+ const last=recent.at(-1);
+ const inside=q=>q.p>=lo&&q.p<=hi;
+ if(!inside(last))return null;
+ let first=last;
+ for(let i=recent.length-2;i>=0&&inside(recent[i]);i--)first=recent[i];
+ return last.t-first.t>=2000?{side,edge}:null;
+}
+// Display-only follow-through in the existing reversal panel. No model or journal changes.
+let reversalWatch=null;
+function candleShape(b){
+ if(!b||![b.o,b.h,b.l,b.c].every(Number.isFinite)||!(b.l>0&&b.h>=Math.max(b.o,b.c)&&b.l<=Math.min(b.o,b.c)))return null;
+ const r=b.h-b.l;
+ if(!(r>0))return null;
+ const upper=(b.h-Math.max(b.o,b.c))/r,lower=(Math.min(b.o,b.c)-b.l)/r,body=Math.abs(b.c-b.o)/r;
+ const meaningful=r/((b.h+b.l)/2)>=.0002;
+ const rejection=meaningful&&body<=.45?(upper>=.50&&lower<=.30?1:lower>=.50&&upper<=.30?-1:0):0;
+ return {upper,lower,body,rejection,extreme:rejection>0?b.h:rejection<0?b.l:null};
+}
+function reversalEvidence(x,d,changes){
+ const candle=x.candle;
+ if(!x.ready||!Number.isFinite(x.recent20)||!x.windows.every(w=>w.n>=5&&w.v>0))return null;
+ const [a,b,c]=x.windows,net=c.d,priceMove=x.recent20,trend=d.trend;
+ const evidence=pressureContext(x.windows);
+ const fade=evidence.some(q=>q.type==='fading'&&q.side===trend);
+ const shift=trend*(c.d-b.d)<=-.20;
+ const oppKey=trend>0?'s':'b',trendKey=trend>0?'b':'s';
+ const exhaustion=fade||(shift&&c[trendKey]<b[trendKey]&&c[oppKey]>b[oppKey]);
+ const diverges=Math.abs(priceMove)>=2&&Math.abs(net)>=.20&&priceMove*net<0;
+ const rejection=candle?.rejection===trend&&!!trend;
+ const r=trend>0?'Ask':'Bid',s=trend>0?'Bid':'Ask';
+ const depth=trend&&(changes.some(q=>q.startsWith(r+' liquidity up')||q.startsWith(s+' liquidity down')))?'book liquidity shifted against the prior trend':null;
+ return {candle,trend,net,priceMove,diverges,depth,
+  develops:rejection&&exhaustion&&trend*priceMove<=0,volumeRatio:b.v>0?c.v/b.v:null};
+}
+function reversalStep(w,e,x,t){
+ if(!e)return null;
+ if(w&&(t-w.started>90000||w.status==='false'&&t-w.ended>12000))return null;
+ if(w?.status==='false')return w;
+ if(!w)return e.develops?{status:'developing',side:e.trend,anchor:e.candle.extreme,started:t,stamp:x.tradeTime,held:0,next:'',ended:0}:null;
+ if(!(x.tradeTime>w.stamp))return w; // A repeated render is not new evidence.
+ const retreat=-w.side*10000*Math.log(x.price/w.anchor);
+ const sameDirection=w.side*e.net>=.20;
+ const again=w.side*e.priceMove>=2;
+ const last=x.windows[2],previous=x.windows[1],sideKey=w.side>0?'s':'b';
+ const follow=w.side*e.net<=-.20&&last[sideKey]>previous[sideKey]&&last[sideKey]>=1.20*previous[sideKey];
+ const next=retreat<=-3&&sameDirection&&again?'false':
+   w.status==='developing'&&retreat>=5&&follow&&w.side*e.priceMove<0?'corroborated':'';
+ const held=next&&w.next===next?w.held+1:next?1:0;
+ return {...w,stamp:x.tradeTime,held,next,status:held>=2?next:w.status,ended:held>=2&&next==='false'?t:0};
+}
+function liveContext(t,x,d){
+ const notes=[];
+ if(x.bookSnap){
+  const prev=nearBook.at(-1);
+  if(prev&&t-prev.t>7000)nearBook=[];
+  if(!nearBook.length||x.bookSnap.source>nearBook.at(-1).source)nearBook.push(x.bookSnap);
+  nearBook=nearBook.filter(q=>t-q.t<=8000).slice(-3);
+  if(nearBook.length===3&&nearBook[2].t-nearBook[0].t>=3500){
+   for(const [k,label] of [['bids','Bid'],['asks','Ask']]){
+    const change=displayedChange(nearBook,k);
+    if(change!==null)notes.push(label+' liquidity '+(change<0?'down ':'up ')+Math.round(Math.abs(change)*100)+'% at comparable prices');
+   }
+   if(notes.length)notes.push('Displayed orders can be canceled; not executed volume');
+  }
+ }else nearBook=[];
+ if(!x.ready)return notes;
+ const evidence=pressureContext(x.windows);
+ notes.push(...evidence.map(q=>q.text));
+ const rejection=x.rejection;
+ if(rejection)notes.push((rejection.side>0?'Upside':'Downside')+' break of recent trade range already rejected near '+money(rejection.edge));
+ return notes;
+}
 function capture(t){
   const a=state.trades.filter(q=>q.t>t-60000&&q.t<=t),f=sumFlow(a),old=sumFlow(a.filter(q=>q.t<=t-30000)),recent=sumFlow(a.filter(q=>q.t>t-30000));
   const p=state.spot,p60=priceAt(t-60000),p15=priceAt(t-15000);
   const d=flow(),depth=d.book&&state.bookReady&&t-state.bookTime<=10000?2*d.depth-1:NaN;
   const tape=tapeEvidence(f,old,recent,depth,flowCovered(t));
   const ready=state.mode==="live"&&state.wsOpen&&!!tape&&connectedSince>0&&t-connectedSince>=65000&&t-state.spotTime>=0&&t-state.spotTime<=6000&&Number.isFinite(p60)&&Number.isFinite(p15)&&p>0;
-  return {ready,price:p,trend:10000*Math.log(p/p60),recent:10000*Math.log(p/p15),oldFlow:old.d,newFlow:recent.d,flow:f.d,volume:f.v,count:f.n,depth,tape};
+  const buckets=[[],[],[]];
+  if(ready)for(const q of a)buckets[q.t<=t-40000?0:q.t<=t-20000?1:2].push(q);
+  const order=(a,b)=>a.t-b.t;
+  const bookSnap=Number.isFinite(depth)&&t-state.bookTime>=0&&t-state.bookTime<=3000?{t,source:state.bookTime,bids:d.bids,asks:d.asks}:null;
+  const minute=Math.floor(t/60000)*60000,bar=last(state.history[60]||[]);
+  const candle=bar?.t===minute&&t-minute>=5000&&t-state.spotTime<=6000&&state.spotTime>=minute&&bar.c===p?candleShape(bar):null;
+  const tradeTime=buckets[2].reduce((m,q)=>Math.max(m,q.t),0),p20=priceAt(t-20000);
+  return {ready,candle,tradeTime,recent20:10000*Math.log(p/p20),price:p,trend:10000*Math.log(p/p60),recent:10000*Math.log(p/p15),oldFlow:old.d,newFlow:recent.d,flow:f.d,volume:f.v,count:f.n,depth,tape,bookSnap,windows:buckets.map(sumFlow),rejection:ready&&buckets.every(b=>b.length>=5)?rangeRejection([...buckets[0],...buckets[1]],buckets[2].slice().sort(order)):null};
 }
 function closeOut(t){
  let changed=false;
@@ -532,16 +652,24 @@ function closeOut(t){
 const session=Date.now().toString(36)+"-"+Math.random().toString(36).slice(2);
 function refresh(){
  const t=now(),gap=lastPoll?t-lastPoll:0;lastPoll=t;
- if(state.mode!=="live"||!state.wsOpen||document.hidden||gap>12000||state.ws!==lastSocket||state.generation!==lastGen)connectedSince=0;
+ if(state.mode!=="live"||!state.wsOpen||document.hidden||gap>12000||state.ws!==lastSocket||state.generation!==lastGen){connectedSince=0;nearBook=[];reversalWatch=null;}
  lastSocket=state.ws;lastGen=state.generation;
  if(state.mode==="live"&&state.wsOpen&&!document.hidden&&!connectedSince)connectedSince=t;
  if(state.mode!=="live"||document.hidden){set("rev154State","WAIT · LIVE / VISIBLE REQUIRED");return}
  let dirty=closeOut(t);
  const x=capture(t),d=reversalDiagnostic(x),ready=d.kind!=="WAIT";
- set("rev154State",d.kind);el("rev154State").className="big "+(d.dir?"warn":"no");
+ const changes=liveContext(t,x,d),e=reversalEvidence(x,d,changes);
+ reversalWatch=reversalStep(reversalWatch,e,x,t);
+ const watch=reversalWatch,status=watch?.status,against=watch?.side>0?"DOWN":"UP";
+ const headline=status==='developing'?"DEVELOPING "+against+" REVERSAL":status==='corroborated'?"CORROBORATED "+against+" REVERSAL":status==='false'?"PRIOR "+against+" WARNING INVALIDATED":d.dir?"TRADE-FLOW WATCH":d.kind;
+ set("rev154State",headline);el("rev154State").className="big "+(watch||d.dir?"warn":"no");
  const tape=x.tape;
  set("rev154Detail",tape?"60s buy "+fmt((x.flow+1)/2)+" · sell "+fmt((1-x.flow)/2)+" · "+x.count+" trades · "+Math.round(x.volume).toLocaleString()+" XRP · "+(ready?"prior move "+bp(x.trend):"price checks not ready")+" · "+tape.move+" (buy share "+(tape.shift>=0?"+":"")+tape.shift.toFixed(1)+" pp, last 30s vs previous 30s)":"Warming up or insufficient fresh trades in both windows; no eligible diagnostic.");
- set("rev154Reason",[...d.reasons,tape?.book,ready?(d.dir?"Early warning, not a confirmed reversal":"No reversal confirmed"):null].filter(Boolean).join(" · ")||"Waiting for fresh trade evidence.");
+ const shape=x.candle,shapeNote=shape?"Open 1m: body "+fmt(shape.body)+", upper wick "+fmt(shape.upper)+", lower wick "+fmt(shape.lower):null;
+ const eventNote=status==='false'?"Price took out the rejected extreme as prior-direction trades regained control":status==='corroborated'?"Price moved away from the rejected extreme and opposing executed volume grew":status==='developing'?"Wick rejection and weakening trend-side trades; follow-through not established":null;
+ const volumeNote=e?.volumeRatio>=1.50||e?.volumeRatio<=.67?"Last 20s executed volume "+e.volumeRatio.toFixed(2)+"× the prior 20s":null;
+ const conflict=e?.diverges?"Price moved "+(e.priceMove>0?"up":"down")+" despite net aggressive "+(e.net>0?"buying":"selling"):null;
+ set("rev154Reason",[eventNote,shapeNote,conflict,volumeNote,e?.depth,tape?.book,...changes,...(watch?[]:d.reasons)].filter(Boolean).join(" · ")||"Waiting for fresh trade evidence.");
  const bucket=Math.floor(t/30000);
  if(ready&&d.trend&&bucket!==lastBucket){lastBucket=bucket;rows.push({t,session,price:x.price,trend:d.trend,priorBps:x.trend,recentBps:x.recent,flow:x.flow,oldFlow:x.oldFlow,newFlow:x.newFlow,count:x.count,volume:x.volume,depth:Number.isFinite(x.depth)?x.depth:null,dir:d.dir,kind:d.kind,reasons:d.reasons,out:{}});rows=rows.slice(-1500);dirty=true}
  const c=state.model?.cont,validContract=c&&c.target>0&&c.close>t&&c.close-t<=900000&&typeof c.ticker==="string";
