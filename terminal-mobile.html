@@ -185,7 +185,8 @@ function evaluateLab(rows,policy,fee=.02){let n=0,w=0,profit=0,cost=0,peak=0,dd=
 function choosePolicy(results){let ok=results.slice(1).filter(x=>x.n>=30&&x.profit>0);return ok.length?ok.sort((a,b)=>wilson(b.w,b.n)[0]-wilson(a.w,a.n)[0]||b.profit-a.profit)[0].name:'Precision 94'}
 
 function trend(x){return !valid(x)?'—':x>.15?'BULL':x<-.15?'BEAR':'FLAT'}
-function engineValues(o){let {a,m,f,pat,alignment,covered,corr,regime,settle,flip,edge,marketFresh,fresh,historyFresh}=o,b=last(a),v=(s,n='',c='no')=>({s,n,c}),flag=(yes,desc)=>v(yes?'Detected':'Not detected',desc,yes?'warn':'no');let rows=[];let bull=pat.bounceUp,bear=pat.bounceDn,hi=m?.pv.hi||[],lo=m?.pv.lo||[],div='None detected';if(m){let c=m.c,hi2=hi.slice(-2),lo2=lo.slice(-2),rv=i=>i>=14?rsi(c.slice(0,i+1)):NaN;if(hi2.length===2&&hi2[1].p>hi2[0].p&&rv(hi2[1].i)<rv(hi2[0].i)-3)div='Bearish divergence';if(lo2.length===2&&lo2[1].p<lo2[0].p&&rv(lo2[1].i)>rv(lo2[0].i)+3)div='Bullish divergence'}let candle='—';if(b){let range=Math.max(1e-12,b.h-b.l),body=Math.abs(b.c-b.o),lw=Math.min(b.c,b.o)-b.l,uw=b.h-Math.max(b.c,b.o);candle=body/range<.15?'Doji / indecision':lw>body*2&&uw<body?'Lower-wick rejection':uw>body*2&&lw<body?'Upper-wick rejection':body/range>.65?(b.c>b.o?'Strong bull body':'Strong bear body'):'Mixed body'}let liq=m?[...hi.slice(-6),...lo.slice(-6)].map(x=>x.p).filter(p=>[...hi,...lo].filter(q=>Math.abs(q.p-p)<m.scale*.5).length>=2):[],levels=[...new Set(liq.map(x=>x.toFixed(4)))].slice(-3);rows.push(v(trend(alignment),covered.length+'/7 timeframes',sign(alignment)),m?v(`${pat.sup?'Support ✓':'Support —'} / ${pat.res?'Resistance ✓':'Resistance —'}`,'Confirmed pivots; fitted lines'):v('Waiting for bars'),m?v(`${pat.sup?.touches??0} / ${pat.res?.touches??0} touches`,'Support / resistance; fit tolerance ATR'):v('Waiting for bars'),m?flag(pat.up,'Close crosses descending/other resistance'):v('Waiting'),m?flag(pat.dn,'Close crosses fitted support'):v('Waiting'),m?v(bull?'Bull bounce':bear?'Bear bounce':'None detected','Touch + close rejection',bull?'up':bear?'down':'no'):v('Waiting'),m?v(pat.retestUp?'Bull retest':pat.retestDn?'Bear retest':'None detected','Prior 5 bars; same fitted line'):v('Waiting'),m?v(pat.fakeUp?'Bull trap':pat.fakeDn?'Bear trap':'None detected','Intrabar breach then close back'):v('Waiting'),m?v(m.structure>0?'HH / HL':m.structure<0?'LH / LL':'Mixed','Confirmed 2-bar pivots',sign(m.structure)):v('Waiting'),m?v(pat.bosUp?'BOS UP':pat.bosDn?'BOS DOWN':'None detected','Latest close vs confirmed swing'):v('Waiting'),m?v(pat.choch>0?'Bullish CHoCH':pat.choch<0?'Bearish CHoCH':'None detected','BOS against prior swing trend'):v('Waiting'),m?v(levels.join(' / ')||'No clustered levels','Repeated swing prices, not actual orders'):v('Waiting'),m?v(`${money(pat.sl)} / ${money(pat.sh)}`,'Latest confirmed swing low / high'):v('Waiting'),v(candle,'Last closed 1m candle'),m?v(div,'RSI14 '+m.r.toFixed(1)):v('Waiting'),m?v(m.hist>=0?'Positive':'Negative','MACD 12/26/9 histogram',sign(m.hist)):v('Waiting'),m?v(m.fast>m.slow&&m.slow>m.long?'Bullish stack':m.fast<m.slow&&m.slow<m.long?'Bearish stack':'Mixed','EMA 9 / 21 / 50'):v('Waiting'),m?v(money(m.vwap),'Last 30 closed 1m bars'):v('Waiting'),m?v(money(m.at),pct(m.at/m.p)+' of spot'):v('Waiting'),m?v(valid(m.vr)?m.vr.toFixed(2)+'× average':'—','Last bar vs preceding 20',m.vr>2?'warn':'no'):v('Waiting'),v(pct(f.depth),'Bid share of top 10 price levels',sign(f.depth-.5)),v(signed(f.delta),'Taker volume delta, 60 seconds',sign(f.delta)),v(f.total?f.big.length+' unusual trades':'—','Size > max(1,000 XRP, 4× recent mean)'),v(valid(corr)?corr.toFixed(2):'—','Pearson 1m returns, up to 60 pairs'),v(regime,'ATR vs recent range + trend efficiency'),v(settle?pct(settle.p)+' UP':'—',settle?.method||'No usable target / feed'),v(valid(flip)?Math.round(flip*100)+'/100':'—','Heuristic risk score; not calibrated',flip>.55?'warn':'no'),v(valid(edge[0])&&valid(edge[1])?`${signed(edge[0])} YES / ${signed(edge[1])} NO`:'—','Estimated edge after ask + configured fee'),v(fresh&&historyFresh&&marketFresh?'Feeds available':'Partial / stale',`Spot ${fresh?'OK':'—'} · History ${historyFresh?'OK':'—'} · Kalshi ${marketFresh?'OK':'—'}`,fresh&&historyFresh&&marketFresh?'up':'warn'),v($('adapt').checked?'Calibration enabled':'Logging / test ready','Forward spot bias correction after 30 resolved per horizon'));return rows}
+var structuralReadout;
+function engineValues(o){let {a,m,f,pat,alignment,covered,corr,regime,settle,flip,edge,marketFresh,fresh,historyFresh}=o,b=last(a),v=(s,n='',c='no')=>({s,n,c}),flag=(yes,desc)=>v(yes?'Detected':'Not detected',desc,yes?'warn':'no');let rows=[];let bull=pat.bounceUp,bear=pat.bounceDn,hi=m?.pv.hi||[],lo=m?.pv.lo||[],div='None detected';if(m){let c=m.c,hi2=hi.slice(-2),lo2=lo.slice(-2),rv=i=>i>=14?rsi(c.slice(0,i+1)):NaN;if(hi2.length===2&&hi2[1].p>hi2[0].p&&rv(hi2[1].i)<rv(hi2[0].i)-3)div='Bearish divergence';if(lo2.length===2&&lo2[1].p<lo2[0].p&&rv(lo2[1].i)>rv(lo2[0].i)+3)div='Bullish divergence'}let candle='—';if(b){let range=Math.max(1e-12,b.h-b.l),body=Math.abs(b.c-b.o),lw=Math.min(b.c,b.o)-b.l,uw=b.h-Math.max(b.c,b.o);candle=body/range<.15?'Doji / indecision':lw>body*2&&uw<body?'Lower-wick rejection':uw>body*2&&lw<body?'Upper-wick rejection':body/range>.65?(b.c>b.o?'Strong bull body':'Strong bear body'):'Mixed body'}let liq=m?[...hi.slice(-6),...lo.slice(-6)].map(x=>x.p).filter(p=>[...hi,...lo].filter(q=>Math.abs(q.p-p)<m.scale*.5).length>=2):[],levels=[...new Set(liq.map(x=>x.toFixed(4)))].slice(-3);rows.push(v(trend(alignment),covered.length+'/7 timeframes',sign(alignment)),m?v(`${pat.sup?'Support ✓':'Support —'} / ${pat.res?'Resistance ✓':'Resistance —'}`,'Confirmed pivots; fitted lines'):v('Waiting for bars'),m?v(`${pat.sup?.touches??0} / ${pat.res?.touches??0} touches`,'Support / resistance; fit tolerance ATR'):v('Waiting for bars'),m?flag(pat.up,'Close crosses descending/other resistance'):v('Waiting'),m?flag(pat.dn,'Close crosses fitted support'):v('Waiting'),m?v(bull?'Bull bounce':bear?'Bear bounce':'None detected','Touch + close rejection',bull?'up':bear?'down':'no'):v('Waiting'),m?v(pat.retestUp?'Bull retest':pat.retestDn?'Bear retest':'None detected','Prior 5 bars; same fitted line'):v('Waiting'),m?v(pat.fakeUp?'Bull trap':pat.fakeDn?'Bear trap':'None detected','Intrabar breach then close back'):v('Waiting'),m?v(m.structure>0?'HH / HL':m.structure<0?'LH / LL':'Mixed','Confirmed 2-bar pivots',sign(m.structure)):v('Waiting'),state.mode==='live'&&structuralReadout?structuralReadout(false):m?v(pat.bosUp?'BOS UP':pat.bosDn?'BOS DOWN':'None detected','Latest close vs confirmed swing'):v('Waiting'),state.mode==='live'&&structuralReadout?structuralReadout(true):m?v(pat.choch>0?'Bullish CHoCH':pat.choch<0?'Bearish CHoCH':'None detected','BOS against prior swing trend'):v('Waiting'),m?v(levels.join(' / ')||'No clustered levels','Repeated swing prices, not actual orders'):v('Waiting'),m?v(`${money(pat.sl)} / ${money(pat.sh)}`,'Latest confirmed swing low / high'):v('Waiting'),v(candle,'Last closed 1m candle'),m?v(div,'RSI14 '+m.r.toFixed(1)):v('Waiting'),m?v(m.hist>=0?'Positive':'Negative','MACD 12/26/9 histogram',sign(m.hist)):v('Waiting'),m?v(m.fast>m.slow&&m.slow>m.long?'Bullish stack':m.fast<m.slow&&m.slow<m.long?'Bearish stack':'Mixed','EMA 9 / 21 / 50'):v('Waiting'),m?v(money(m.vwap),'Last 30 closed 1m bars'):v('Waiting'),m?v(money(m.at),pct(m.at/m.p)+' of spot'):v('Waiting'),m?v(valid(m.vr)?m.vr.toFixed(2)+'× average':'—','Last bar vs preceding 20',m.vr>2?'warn':'no'):v('Waiting'),v(pct(f.depth),'Bid share of top 10 price levels',sign(f.depth-.5)),v(signed(f.delta),'Taker volume delta, 60 seconds',sign(f.delta)),v(f.total?f.big.length+' unusual trades':'—','Size > max(1,000 XRP, 4× recent mean)'),v(valid(corr)?corr.toFixed(2):'—','Pearson 1m returns, up to 60 pairs'),v(regime,'ATR vs recent range + trend efficiency'),v(settle?pct(settle.p)+' UP':'—',settle?.method||'No usable target / feed'),v(valid(flip)?Math.round(flip*100)+'/100':'—','Heuristic risk score; not calibrated',flip>.55?'warn':'no'),v(valid(edge[0])&&valid(edge[1])?`${signed(edge[0])} YES / ${signed(edge[1])} NO`:'—','Estimated edge after ask + configured fee'),v(fresh&&historyFresh&&marketFresh?'Feeds available':'Partial / stale',`Spot ${fresh?'OK':'—'} · History ${historyFresh?'OK':'—'} · Kalshi ${marketFresh?'OK':'—'}`,fresh&&historyFresh&&marketFresh?'up':'warn'),v($('adapt').checked?'Calibration enabled':'Logging / test ready','Forward spot bias correction after 30 resolved per horizon'));return rows}
 function draw(o){let canvas=$('chart'),r=canvas.getBoundingClientRect(),w=r.width,h=r.height;if(w<10||h<10)return;let ratio=Math.min(2,window.devicePixelRatio||1);if(canvas.width!==Math.round(w*ratio)||canvas.height!==Math.round(h*ratio)){canvas.width=Math.round(w*ratio);canvas.height=Math.round(h*ratio)}let ctx=canvas.getContext('2d');ctx.setTransform(ratio,0,0,ratio,0,0);ctx.clearRect(0,0,w,h);ctx.fillStyle='#0a1422';ctx.fillRect(0,0,w,h);let all=bars(state.chartTF),a=all.slice(-65);if(!a.length){ctx.fillStyle='#91a3b7';ctx.font='13px system-ui';ctx.textAlign='center';ctx.fillText('Awaiting real candle history — or choose Demo',w/2,h/2);return}let left=10,right=w-66,top=15,bot=h-38,vbot=h-15,high=Math.max(...a.map(x=>x.h)),low=Math.min(...a.map(x=>x.l)),target=o.cont?.target,showTarget=valid(target)&&target>low-(high-low)*.5&&target<high+(high-low)*.5;if(showTarget){high=Math.max(high,target);low=Math.min(low,target)}let pad=Math.max((high-low)*.09,high*.0002);high+=pad;low-=pad;let range=high-low,dx=(right-left)/a.length,x=i=>left+(i+.5)*dx,y=p=>top+(high-p)/range*(bot-top),maxv=Math.max(1,...a.map(b=>b.v));ctx.font='10px ui-monospace,monospace';ctx.textAlign='left';for(let i=0;i<=5;i++){let p=low+range*i/5,yy=y(p);ctx.strokeStyle='#223247';ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(left,yy);ctx.lineTo(right,yy);ctx.stroke();ctx.fillStyle='#91a5bd';ctx.fillText(p.toFixed(4),right+5,yy+3)}for(let i=0;i<a.length;i++){let b=a[i],xx=x(i),col=b.c>=b.o?'#31ca92':'#ef667a';ctx.strokeStyle=col;ctx.fillStyle=col;ctx.beginPath();ctx.moveTo(xx,y(b.h));ctx.lineTo(xx,y(b.l));ctx.stroke();let bh=Math.max(1.5,Math.abs(y(b.c)-y(b.o)));ctx.fillRect(xx-Math.max(1,dx*.32),Math.min(y(b.c),y(b.o)),Math.max(2,dx*.64),bh);ctx.globalAlpha=.42;let vh=b.v/maxv*18;ctx.fillRect(xx-Math.max(1,dx*.3),vbot-vh,Math.max(2,dx*.6),vh);ctx.globalAlpha=1;if(i%Math.max(1,Math.ceil(a.length/5))===0){ctx.fillStyle='#91a5bd';let label=new Date(b.t).toLocaleTimeString([], {hour:'2-digit',minute:'2-digit',hour12:false});if(state.chartTF>=86400)label=new Date(b.t).toLocaleDateString([], {month:'short',day:'numeric'});ctx.fillText(label,xx-10,h-3)}}function hline(p,col,label){if(!(p>=low&&p<=high))return;ctx.setLineDash([4,4]);ctx.strokeStyle=col;ctx.beginPath();ctx.moveTo(left,y(p));ctx.lineTo(right,y(p));ctx.stroke();ctx.setLineDash([]);ctx.fillStyle=col;ctx.fillText(label,left+3,y(p)-4)}if(showTarget)hline(target,'#e8b45d','TARGET');else if(valid(target)){ctx.fillStyle='#e8b45d';ctx.fillText('Target '+(target>high?'above':'below')+' chart: '+money(target),left,12)}let closed=bars(state.chartTF,true),m=calc(closed),p=patterns(closed,m);if(m){hline(m.vwap,'#9eafc2','VWAP');let offset=all.length-a.length;for(let [line,col] of [[p.sup,'#79afff'],[p.res,'#e58ba6']])if(line){ctx.save();ctx.beginPath();ctx.rect(left,top,right-left,bot-top);ctx.clip();ctx.setLineDash([5,4]);ctx.strokeStyle=col;ctx.lineWidth=1.5;ctx.beginPath();let start=Math.max(line.x.i,offset),end=all.length-1;ctx.moveTo(x(start-offset),y(line.at(start)));ctx.lineTo(x(end-offset),y(line.at(end)));ctx.stroke();ctx.restore()}let i=closed.length-1-offset;if(i>=0&&i<a.length&&(p.bosUp||p.bosDn||p.up||p.dn)){let b=a[i];ctx.fillStyle=p.bosUp||p.up?'#31ca92':'#ef667a';ctx.font='bold 13px system-ui';ctx.fillText(p.bosUp||p.up?'▲':'▼',x(i)-5,p.bosUp||p.up?y(b.l)+15:y(b.h)-6)}}if(o.fresh&&state.spot>=low&&state.spot<=high){let yy=y(state.spot);ctx.fillStyle='#23455c';ctx.fillRect(right,yy-8,65,16);ctx.fillStyle='#e5f4ff';ctx.font='10px monospace';ctx.fillText(state.spot.toFixed(4),right+4,yy+3)}put('chartNote',`${state.chartTF>=3600?state.chartTF/3600+'h':state.chartTF/60+'m'} · ${a.length} bars · ${o.fresh?'updating':'not live'}${state.mode==='live'?' · open volume provisional':''}`)}
 function bookRows(id,a,cls){let max=Math.max(1,...a.map(x=>x[1]));$(id).replaceChildren(...a.map(([p,v])=>{let d=document.createElement('div');d.className='bookrow '+cls;let bg=document.createElement('i');bg.style.width=v/max*100+'%';bg.style.background=cls==='up'?'#1fc98b':'#f26779';let x=document.createElement('span'),y=document.createElement('span');x.textContent=p.toFixed(4);y.textContent=Math.round(v).toLocaleString();d.append(bg,x,y);return d}))}
 function formatH(h){return h<60?h+'s':h/60+'m'}
@@ -618,6 +619,81 @@ function liveContext(t,x,d){
  if(rejection)notes.push((rejection.side>0?'Upside':'Downside')+' break of recent trade range already rejected near '+money(rejection.edge));
  return notes;
 }
+// Session-only status for the existing BOS/CHoCH rows. Does not change forecast inputs.
+const STRUCTURE_MINUTE=60000, STRUCTURE_FOLLOW_BARS=3;
+let structureSession={seen:0,events:[],wick:''},structurePressure='',structureFresh=false;
+const stageChange=(e,status,at,why)=>({...e,status,events:[...e.events,{status,at,why}]});
+function structureAdvance(s,bar,pat,tol,t,tape){
+ if(!bar||t<bar.t+STRUCTURE_MINUTE||t>=bar.t+2*STRUCTURE_MINUTE||bar.t<s.seen)return s;
+ const first=bar.t>s.seen;
+ const events=s.events.map(e=>{
+  if(!['Developing','Corroborated'].includes(e.status)||e.complete||bar.t<=e.bar)return e;
+  const steps=(bar.t-e.bar)/STRUCTURE_MINUTE;
+  if(steps>STRUCTURE_FOLLOW_BARS||bar.t-e.lastBar>STRUCTURE_MINUTE)
+   return e.status==='Corroborated'?{...e,complete:true}:stageChange(e,'Unresolved',t,'Follow-through window ended or closed bars were missing');
+  const next={...e,lastBar:bar.t};
+  if(e.side*(bar.c-e.level)<0)return stageChange(next,'Invalidated',t,'A later 1m candle closed back through the original swing');
+  const paid=e.side*(bar.c-e.close)>0&&e.side*(bar.c-e.level)>e.tol;
+  const backed=tape&&tape.recent.n>=5&&tape.prior.n>=5&&tape.prior.v>0&&tape.recent.v>=tape.prior.v&&e.side*tape.recent.d>=.20;
+  if(e.status==='Developing'&&paid&&backed)
+   return stageChange(next,'Corroborated',t,'Later close extended the break and executed volume supported it');
+  return next;
+ });
+ if(!first)return {...s,events};
+ let wick='';
+ if(Number.isFinite(tol)){
+  const y=Number.isFinite(pat.sh)&&bar.h>pat.sh+tol&&bar.c<=pat.sh;
+  const n=Number.isFinite(pat.sl)&&bar.l<pat.sl-tol&&bar.c>=pat.sl;
+  wick=y&&n?'Both swings pierced; closes stayed inside':y?'Upper swing wick rejected':n?'Lower swing wick rejected':'';
+  const side=pat.bosUp?1:pat.bosDn?-1:0,level=side>0?pat.sh:pat.sl;
+  if(side&&Number.isFinite(level)&&!events.some(e=>!e.complete&&['Developing','Corroborated'].includes(e.status)&&e.side===side&&e.level===level)){
+   events.push({side,level,tol,close:bar.c,bar:bar.t,lastBar:bar.t,choch:pat.choch===side,status:'Developing',events:[{status:'Developing',at:t,why:'First 1m candle close beyond the swing'}]});
+  }
+ }
+ return {seen:bar.t,events:events.slice(-8),wick};
+}
+function structureInterrupt(s,t){
+ return {...s,wick:'',events:s.events.map(e=>e.status==='Developing'?stageChange(e,'Unresolved',t,'Live coverage interrupted'):e.status==='Corroborated'?{...e,complete:true}:e)};
+}
+function structureTape(a,end,t){
+ const start=end-40000;
+ if(!flowCovered(t)||state.flowSince>start||t<end||t-end>=60000)return null;
+ const old=[],recent=[];
+ for(const q of a)if(q.t>=start&&q.t<end)(q.t<end-20000?old:recent).push(q);
+ return {prior:sumFlow(old),recent:sumFlow(recent)};
+}
+function updateStructure(t){
+ const o=state.model,bar=o?.a?.at(-1),tapeReady=flowCovered(t);
+ structurePressure='';
+ if(tapeReady){
+  const w=[[],[],[]];
+  for(const q of state.trades)if(q.t>t-60000&&q.t<=t)w[q.t<=t-40000?0:q.t<=t-20000?1:2].push(q);
+  structurePressure=pressureContext(w.map(sumFlow)).filter(q=>q.type==='fading').map(q=>q.text).join(' / ');
+  if(!structurePressure){
+   const a=state.trades.filter(q=>q.t>t-60000&&q.t<=t);
+   const early=tapeEvidence(sumFlow(a),sumFlow(a.filter(q=>q.t<=t-30000)),sumFlow(a.filter(q=>q.t>t-30000)),NaN,true);
+   if(early?.move.endsWith('weakening'))structurePressure=early.move+' · last 30s vs prior 30s';
+  }
+ }
+ structureFresh=!!(state.wsOpen&&bar&&o?.m&&t-state.spotTime>=0&&t-state.spotTime<=6000&&t>=bar.t+STRUCTURE_MINUTE&&t<bar.t+2*STRUCTURE_MINUTE);
+ if(!structureFresh)return;
+ structureSession=structureAdvance(structureSession,bar,o.pat,o.m.scale*.18,t,structureTape(state.trades,bar.t+STRUCTURE_MINUTE,t));
+}
+const structureTime=t=>new Date(t).toLocaleTimeString([], {hour:'2-digit',minute:'2-digit',second:'2-digit'});
+structuralReadout=(choch)=>{
+ const e=structureSession.events.slice().reverse().find(q=>!choch||q.choch),p=structurePressure;
+ if(!e)return {s:'Not flagged',n:[!choch?structureSession.wick:'',p].filter(Boolean).join(' · ')||'Waiting for a fresh 1m close past a swing',c:'no'};
+ const first=e.events[0],end=e.events.at(-1);
+ const s=(e.side>0?'UP':'DOWN')+' · '+e.status;
+ return {s,n:['1m swing '+money(e.level)+' · first shown '+structureTime(first.at),end!==first?structureTime(end.at)+' '+end.why:first.why,!structureFresh?'Fresh price or closed bars unavailable':null,!choch?structureSession.wick:'',p].filter(Boolean).join(' · '),c:e.status==='Corroborated'?(e.side>0?'up':'down'):'warn'};
+};
+function structureSummary(){
+ const latest=structureSession.events.at(-1);
+ if(!latest)return structureSession.wick||'';
+ const view=structuralReadout(false);
+ return (latest.choch?'BOS / CHoCH ':'BOS ')+view.s+' · '+view.n;
+}
+const structureExportNotice=()=>({included:false,reason:'New structure-stage history is session-only. No source is configured with export permission for these observations.'});
 function capture(t){
   const a=state.trades.filter(q=>q.t>t-60000&&q.t<=t),f=sumFlow(a),old=sumFlow(a.filter(q=>q.t<=t-30000)),recent=sumFlow(a.filter(q=>q.t>t-30000));
   const p=state.spot,p60=priceAt(t-60000),p15=priceAt(t-15000);
@@ -652,10 +728,11 @@ function closeOut(t){
 const session=Date.now().toString(36)+"-"+Math.random().toString(36).slice(2);
 function refresh(){
  const t=now(),gap=lastPoll?t-lastPoll:0;lastPoll=t;
- if(state.mode!=="live"||!state.wsOpen||document.hidden||gap>12000||state.ws!==lastSocket||state.generation!==lastGen){connectedSince=0;nearBook=[];reversalWatch=null;}
+ if(state.mode!=="live"||!state.wsOpen||document.hidden||gap>12000||state.ws!==lastSocket||state.generation!==lastGen){connectedSince=0;nearBook=[];reversalWatch=null;structureSession=structureInterrupt(structureSession,t);structurePressure='';structureFresh=false;}
  lastSocket=state.ws;lastGen=state.generation;
  if(state.mode==="live"&&state.wsOpen&&!document.hidden&&!connectedSince)connectedSince=t;
  if(state.mode!=="live"||document.hidden){set("rev154State","WAIT · LIVE / VISIBLE REQUIRED");return}
+ updateStructure(t);
  let dirty=closeOut(t);
  const x=capture(t),d=reversalDiagnostic(x),ready=d.kind!=="WAIT";
  const changes=liveContext(t,x,d),e=reversalEvidence(x,d,changes);
@@ -673,7 +750,7 @@ function refresh(){
  const bucket=Math.floor(t/30000);
  if(ready&&d.trend&&bucket!==lastBucket){lastBucket=bucket;rows.push({t,session,price:x.price,trend:d.trend,priorBps:x.trend,recentBps:x.recent,flow:x.flow,oldFlow:x.oldFlow,newFlow:x.newFlow,count:x.count,volume:x.volume,depth:Number.isFinite(x.depth)?x.depth:null,dir:d.dir,kind:d.kind,reasons:d.reasons,out:{}});rows=rows.slice(-1500);dirty=true}
  const c=state.model?.cont,validContract=c&&c.target>0&&c.close>t&&c.close-t<=900000&&typeof c.ticker==="string";
- set("rev154Stage",validContract?"Round · "+Math.ceil((c.close-t)/1000)+"s left · current Coinbase target side "+side(x.price,c.target):"No active contract · spot-only diagnostics continue.");
+ set("rev154Stage",[validContract?"Round · "+Math.ceil((c.close-t)/1000)+"s left · current Coinbase target side "+side(x.price,c.target):"No active contract · spot-only diagnostics continue.",structureSummary()].filter(Boolean).join(" · "));
  if(ready&&validContract){
  const left=(c.close-t)/1000,stage=left>600?1:left>300?2:3,st=Math.floor(t/5000);
  if(st!==stageBucket){stageBucket=st;let a=stages.find(q=>q.id===c.ticker&&q.due===c.close&&q.target===c.target&&q.stage===stage);if(!a){a={id:c.ticker,due:c.close,target:c.target,stage,n:0,buySum:0,warnings:0};stages.push(a);stages=stages.slice(-100)}a.n++;a.buySum+=(x.flow+1)/2;a.warnings+=d.dir?1:0;dirty=true}
@@ -688,7 +765,7 @@ function refresh(){
  table("rev154Checks",checks.slice(-12).reverse().map(q=>[q.h+"s",fmt(q.buy),q.count,q.kind,q.targetSide,q.spotClose??"Pending",q.manual??"Unverified"]));
  set("rev154Storage",storage?"Browser-local paper journal · export before clearing data. Live page must stay open.":"Storage unavailable · export session results.");
 }
-el("rev154Export").onclick=()=>{const url=URL.createObjectURL(new Blob([JSON.stringify({version:"15.4-reversal-research",description:"Experimental fixed thresholds; Coinbase spot proxy only; manual results unverified; overlapping horizons",rows,checks,stages},null,2)],{type:"application/json"}));const a=document.createElement("a");a.href=url;a.download="xrp-reversal-research.json";a.click();setTimeout(()=>URL.revokeObjectURL(url),1000)};
+el("rev154Export").onclick=()=>{const url=URL.createObjectURL(new Blob([JSON.stringify({version:"15.4-reversal-research",description:"Experimental fixed thresholds; Coinbase spot proxy only; manual results unverified; overlapping horizons",rows,checks,stages,structureStageExport:structureExportNotice()},null,2)],{type:"application/json"}));const a=document.createElement("a");a.href=url;a.download="xrp-reversal-research.json";a.click();setTimeout(()=>URL.revokeObjectURL(url),1000)};
 function safe(){try{refresh()}catch(e){set("rev154State","WAIT · diagnostic error");set("rev154Detail",String(e.message||e))}}
 setInterval(safe,2000);safe();
 })();
