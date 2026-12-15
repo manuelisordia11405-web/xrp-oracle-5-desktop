@@ -66,13 +66,25 @@ function lateOpenFill(price,time,size){
  }
 }
 function addTrade(m){let time=ts(m.time),price=num(m.price),size=num(m.size),id=String(m.trade_id??(m.time+'-'+m.price+'-'+m.size+'-'+m.side));if(!valid(time)||!(size>0)||!(price>0)||!['buy','sell'].includes(m.side)||state.tradeIDs.has(id)||time<now()-120000||time>now()+10000)return;state.tradeIDs.add(id);if(state.tradeIDs.size>30000)state.tradeIDs=new Set([...state.tradeIDs].slice(-15000));state.trades.push({t:time,p:price,v:size,side:m.side==='sell'?'buy':'sell'});state.trades=state.trades.filter(x=>x.t>=now()-120000);if(time<state.spotTime)lateOpenFill(price,time,size);else tick(price,time,size)}
+let xrpMinuteJob=null, noteStructureHistory=()=>{}, noteStructureDisconnect=()=>{};
+function xrpMinuteHistory(){
+ const g=state.generation;
+ if(xrpMinuteJob?.g===g)return xrpMinuteJob.promise;
+ const requestedAt=now();
+ const job={g,promise:null};
+ job.promise=json(`${CB}/products/XRP-USD/candles?granularity=60`,12000)
+  .then(raw=>{const a=candles(raw);if(g===state.generation)noteStructureHistory(a,requestedAt);return a;})
+  .finally(()=>{if(xrpMinuteJob===job)xrpMinuteJob=null;});
+ xrpMinuteJob=job;
+ return job.promise;
+}
 async function loadHistory(){
  if(state.mode!=='live'||state.histBusy)return;
  state.histBusy=true;
  const g=state.generation;
  let ok=0;
  const fetchFrame=async(sec,product,granularity)=>{
-  const a=candles(await json(`${CB}/products/${product}/candles?granularity=${granularity}`,12000));
+  const a=sec===60?await xrpMinuteHistory():candles(await json(`${CB}/products/${product}/candles?granularity=${granularity}`,12000));
   if(g!==state.generation||!a.length)return;
   for(const b of a)b.restV=b.v;
   if(sec==='btc')state.btcHistory=merge(state.btcHistory,a);
@@ -133,12 +145,12 @@ function subscribe(){if(state.mode!=='live')return;let g=state.generation;if(sta
 }
 if(m.type==='match'||m.type==='last_match')addTrade(m);if(m.type==='snapshot'||(m.type==='l2update'&&state.bookReady)){try{depthUpdate(m)}catch{
  clearDepth();state.wsError='Invalid depth; waiting for a new snapshot';w.close();
-}}}catch(e){state.wsError='Malformed feed update';clearDepth();w.close()}};w.onerror=()=>{if(g===state.generation&&state.ws===w)state.wsError='Socket connection error; REST fallback active'};w.onclose=()=>{if(g!==state.generation||state.ws!==w)return;state.wsOpen=false;state.flowHeartbeat=0;state.flowSince=0;clearDepth();state.wsError='Socket closed; reconnecting';setTimeout(()=>{if(g===state.generation&&state.ws===w)subscribe()},5000)}}
+}}}catch(e){state.wsError='Malformed feed update';clearDepth();w.close()}};w.onerror=()=>{if(g===state.generation&&state.ws===w)state.wsError='Socket connection error; REST fallback active'};w.onclose=()=>{if(g!==state.generation||state.ws!==w)return;state.wsOpen=false;state.flowHeartbeat=0;state.flowSince=0;clearDepth();state.wsError='Socket closed; reconnecting';noteStructureDisconnect();setTimeout(()=>{if(g===state.generation&&state.ws===w)subscribe()},5000)}}
 async function restFallback(){if(state.mode!=='live'||state.restBusy)return;let g=state.generation;if(now()-state.spotTime<6000&&now()-state.bookTime<12000&&now()-state.btcTime<12000)return;state.restBusy=true;let jobs=[];if(now()-state.spotTime>=6000)jobs.push(json(`${CB}/products/XRP-USD/ticker`).then(x=>{if(g===state.generation)tick(num(x.price),ts(x.time))}));if(now()-state.btcTime>=12000)jobs.push(json(`${CB}/products/BTC-USD/ticker`).then(x=>{if(g===state.generation&&num(x.price)>0){state.btc=num(x.price);state.btcTime=ts(x.time)}}));if(now()-state.bookTime>=12000)jobs.push(json(`${CB}/products/XRP-USD/book?level=2`).then(x=>{if(g!==state.generation||(state.bookReady&&now()-state.bookTime<15000))return;const bids=new Map(depthEntries(x.bids)),asks=new Map(depthEntries(x.asks));if(depthCrossed(bids,asks))throw Error('Crossed or empty fallback depth');if(state.bookReady){state.ws.close();return;}Object.assign(state,{bids,asks,bookTime:now(),bookReady:false})}));if(!state.wsOpen||!state.trades.some(x=>x.t>now()-20000))jobs.push(json(`${CB}/products/XRP-USD/trades?limit=100`).then(x=>{if(g===state.generation&&Array.isArray(x))for(let m of x.reverse())addTrade(m)}));let r=await Promise.allSettled(jobs);if(g!==state.generation)return;state.restBusy=false;state.restError=r.some(x=>x.status==='rejected')?'Some REST fallback requests failed':'';state.lastRest=now()}
 function quote(m,key){let p=num(m[key+'_dollars']);if(!valid(p)){p=num(m[key]);if(valid(p))p/=100}return p>=0&&p<=1?p:NaN}
 async function kalGet(){throw Error('Kalshi network disabled in independent mode')}
 async function loadMarket(){return;}
-function reset(mode){state.generation++;if(state.ws){state.ws.onclose=null;try{state.ws.close()}catch(e){}}Object.assign(state,{mode,ws:null,wsOpen:false,history:{},btcHistory:[],spot:NaN,btc:NaN,spotTime:0,btcTime:0,historyTime:0,bookTime:0,bookReady:false,bids:new Map(),asks:new Map(),trades:[],samples:[],contract:null,kalTime:0,kalError:'',historyError:'',wsError:'',restError:'',manual:true,model:null,restBusy:false,histBusy:false,kalBusy:false,tradeIDs:new Set(),lastAlert:'',lastLog:0});if(mode==='demo'){seedDemo();log('SIMULATION started. No live data or paper results.')}else{log('Live mode requested');subscribe();loadHistory();loadMarket();restFallback()}render()}
+function reset(mode){noteStructureDisconnect();state.generation++;if(state.ws){state.ws.onclose=null;try{state.ws.close()}catch(e){}}Object.assign(state,{mode,ws:null,wsOpen:false,history:{},btcHistory:[],spot:NaN,btc:NaN,spotTime:0,btcTime:0,historyTime:0,bookTime:0,bookReady:false,bids:new Map(),asks:new Map(),trades:[],samples:[],contract:null,kalTime:0,kalError:'',historyError:'',wsError:'',restError:'',manual:true,model:null,restBusy:false,histBusy:false,kalBusy:false,tradeIDs:new Set(),lastAlert:'',lastLog:0});if(mode==='demo'){seedDemo();log('SIMULATION started. No live data or paper results.')}else{log('Live mode requested');subscribe();loadHistory();loadMarket();restFallback()}render()}
 function seedDemo(){let n=now();state.demoStart=n;for(let sec of baseFrames){let a=[],p=2.13;for(let j=260;j>=0;j--){let t=Math.floor(n/(sec*1000))*sec*1000-j*sec*1000,o=p,c=o*(1+(Math.random()-.48)*.003);a.push({t,o,c,h:Math.max(o,c)*(1+Math.random()*.0015),l:Math.min(o,c)*(1-Math.random()*.0015),v:1000+Math.random()*18000});p=c}let ratio=2.15/last(a).c;for(let b of a)for(let k of ['o','c','h','l'])b[k]*=ratio;state.history[sec]=a}state.btcHistory=state.history[60].map(b=>({...b,c:b.c*44000*(1+(Math.random()-.5)*.0005)}));state.spot=2.15;state.btc=95000;state.contract={ticker:'DEMO',target:2.1475,close:n+600000,open:n-300000,yes:.56,no:.46,source:'Demo',verified:false};demoTick()}
 function demoTick(){let p=state.spot*(1+(Math.random()-.48)*.00045),t=now();tick(p,t,Math.random()*1000);state.btc*=1+(Math.random()-.5)*.0002;state.btcTime=t;state.historyTime=t;state.kalTime=t;state.bookTime=t;state.bids=new Map();state.asks=new Map();for(let i=1;i<=25;i++){state.bids.set(+(p-i*.0001).toFixed(4),Math.round(500+Math.random()*18000));state.asks.set(+(p+i*.0001).toFixed(4),Math.round(500+Math.random()*18000))}state.trades.push({t,p,v:Math.random()*1600,side:Math.random()>.48?'buy':'sell'});state.trades=state.trades.filter(x=>x.t>=t-120000);if(state.contract.close<=t){state.contract={ticker:'DEMO',target:p,close:t+900000,open:t,yes:.5,no:.52,source:'Demo',verified:false}}state.contract.yes=clamp(.5+(p/state.contract.target-1)*70,.05,.95);state.contract.no=clamp(1.02-state.contract.yes,.05,.95)}
 function ema(a,n){if(!a.length)return NaN;let e=a[0],k=2/(n+1);for(let x of a.slice(1))e+=k*(x-e);return e}
@@ -622,38 +634,66 @@ function liveContext(t,x,d){
 // Session-only status for the existing BOS/CHoCH rows. Does not change forecast inputs.
 const STRUCTURE_MINUTE=60000, STRUCTURE_FOLLOW_BARS=3;
 let structureSession={seen:0,events:[],wick:''},structurePressure='',structureFresh=false;
+let structureRest=new Map(),structureRestGen=-1,structureHistoryRetry=0,structureCoverage=0;
 const stageChange=(e,status,at,why)=>({...e,status,events:[...e.events,{status,at,why}]});
-function structureAdvance(s,bar,pat,tol,t,tape){
- if(!bar||t<bar.t+STRUCTURE_MINUTE||t>=bar.t+2*STRUCTURE_MINUTE||bar.t<s.seen)return s;
- const first=bar.t>s.seen;
- const events=s.events.map(e=>{
-  if(!['Developing','Corroborated'].includes(e.status)||e.complete||bar.t<=e.bar)return e;
-  const steps=(bar.t-e.bar)/STRUCTURE_MINUTE;
-  if(steps>STRUCTURE_FOLLOW_BARS||bar.t-e.lastBar>STRUCTURE_MINUTE)
-   return e.status==='Corroborated'?{...e,complete:true}:stageChange(e,'Unresolved',t,'Follow-through window ended or closed bars were missing');
-  const next={...e,lastBar:bar.t};
-  if(e.side*(bar.c-e.level)<0)return stageChange(next,'Invalidated',t,'A later 1m candle closed back through the original swing');
-  const paid=e.side*(bar.c-e.close)>0&&e.side*(bar.c-e.level)>e.tol;
-  const backed=tape&&tape.recent.n>=5&&tape.prior.n>=5&&tape.prior.v>0&&tape.recent.v>=tape.prior.v&&e.side*tape.recent.d>=.20;
-  if(e.status==='Developing'&&paid&&backed)
-   return stageChange(next,'Corroborated',t,'Later close extended the break and executed volume supported it');
-  return next;
+const structureEnd=e=>e.bar+STRUCTURE_FOLLOW_BARS*STRUCTURE_MINUTE;
+const structurePending=e=>!e.complete&&['Developing','Corroborated','Unresolved'].includes(e.status);
+function structureHold(e,t,why){
+ return e.status==='Unresolved'?e:stageChange(e,'Unresolved',t,why);
+}
+function structureInterrupt(s,t){
+ return {...s,wick:'',events:s.events.map(e=>structurePending(e)?structureHold(e,t,'Live coverage interrupted; waiting for verified closed candles'):e)};
+}
+function structureClosed(bar,t){
+ return !!(bar&&[bar.t,bar.o,bar.h,bar.l,bar.c,bar.v].every(Number.isFinite)&&bar.t%STRUCTURE_MINUTE===0&&bar.t+STRUCTURE_MINUTE<=t&&bar.l>0&&bar.l<=Math.min(bar.o,bar.c)&&bar.h>=Math.max(bar.o,bar.c)&&bar.v>=0);
+}
+function structureBacked(tape,side){
+ return !!(tape&&tape.recent.n>=5&&tape.prior.n>=5&&tape.prior.v>0&&tape.recent.v>=tape.prior.v&&side*tape.recent.d>=.20);
+}
+function structureAdvance(s,bar,pat,tol,t,tape,rest=new Map(),coverage=0){
+ const fresh=structureClosed(bar,t)&&t<bar.t+2*STRUCTURE_MINUTE;
+ const first=fresh&&pat&&Number.isFinite(tol)&&bar.t>s.seen;
+ const events=s.events.map(event=>{
+  if(!structurePending(event))return event;
+  let e=event;
+  const end=structureEnd(e);
+  for(let wanted=e.lastBar+STRUCTURE_MINUTE;wanted<=end&&wanted+STRUCTURE_MINUTE<=t;wanted+=STRUCTURE_MINUTE){
+   const live=fresh&&bar.t===wanted&&coverage<=wanted;
+   const q=live?bar:rest.get(wanted);
+   if(!structureClosed(q,t)||q.t!==wanted){
+    if((fresh&&bar.t>wanted)||coverage>wanted||t>=wanted+STRUCTURE_MINUTE+6000)
+     e=structureHold(e,t,'Missing reliable closed candle; later closes cannot be used yet');
+    break;
+   }
+   const interrupted=e.status==='Unresolved';
+   const next={...e,lastBar:wanted};
+   if(e.side*(q.c-e.level)<0)
+    return {...stageChange(next,'Invalidated',t,live?'A later 1m candle closed back through the original swing':'A recovered 1m candle closed back through the original swing'),complete:true};
+   const backed=live&&e.side*(q.c-e.close)>0&&e.side*(q.c-e.level)>e.tol&&structureBacked(tape,e.side);
+   if(backed&&!e.recoveredTape&&e.status!=='Corroborated'&&!e.events.some(x=>x.status==='Corroborated'))
+    e=interrupted?{...next,recoveredTape:t}:stageChange(next,'Corroborated',t,'Later close extended the break and executed volume supported it');
+   else e=next;
+   if(wanted===end){
+    const hadTape=!!e.recoveredTape||e.events.some(x=>x.status==='Corroborated');
+    if(hadTape&&e.status==='Unresolved')e=stageChange(e,'Corroborated',t,'All three closed candles checked in order; the swing held and live executed volume supported the break');
+    if(!hadTape)e=stageChange(e,'Unresolved',t,'All three closed candles checked; no eligible executed-volume confirmation');
+    return {...e,complete:true};
+   }
+  }
+  return e;
  });
  if(!first)return {...s,events};
  let wick='';
- if(Number.isFinite(tol)){
+ if(Number.isFinite(tol)&&pat){
   const y=Number.isFinite(pat.sh)&&bar.h>pat.sh+tol&&bar.c<=pat.sh;
   const n=Number.isFinite(pat.sl)&&bar.l<pat.sl-tol&&bar.c>=pat.sl;
   wick=y&&n?'Both swings pierced; closes stayed inside':y?'Upper swing wick rejected':n?'Lower swing wick rejected':'';
   const side=pat.bosUp?1:pat.bosDn?-1:0,level=side>0?pat.sh:pat.sl;
-  if(side&&Number.isFinite(level)&&!events.some(e=>!e.complete&&['Developing','Corroborated'].includes(e.status)&&e.side===side&&e.level===level)){
+  if(side&&Number.isFinite(level)&&!events.some(e=>(structurePending(e)||e.lastBar===bar.t)&&e.side===side&&e.level===level)){
    events.push({side,level,tol,close:bar.c,bar:bar.t,lastBar:bar.t,choch:pat.choch===side,status:'Developing',events:[{status:'Developing',at:t,why:'First 1m candle close beyond the swing'}]});
   }
  }
  return {seen:bar.t,events:events.slice(-8),wick};
-}
-function structureInterrupt(s,t){
- return {...s,wick:'',events:s.events.map(e=>e.status==='Developing'?stageChange(e,'Unresolved',t,'Live coverage interrupted'):e.status==='Corroborated'?{...e,complete:true}:e)};
 }
 function structureTape(a,end,t){
  const start=end-40000;
@@ -662,6 +702,19 @@ function structureTape(a,end,t){
  for(const q of a)if(q.t>=start&&q.t<end)(q.t<end-20000?old:recent).push(q);
  return {prior:sumFlow(old),recent:sumFlow(recent)};
 }
+function syncStructureHistory(){
+ if(structureRestGen===state.generation)return;
+ structureRestGen=state.generation;structureRest.clear();structureHistoryRetry=0;
+}
+noteStructureHistory=(bars,requestedAt)=>{
+ syncStructureHistory();
+ const floor=requestedAt-4*STRUCTURE_MINUTE;
+ const needs=k=>k>=floor||structureSession.events.some(e=>structurePending(e)&&k>e.lastBar&&k<=structureEnd(e));
+ for(const k of structureRest.keys())if(!needs(k))structureRest.delete(k);
+ const counts=new Map();
+ for(const b of bars)if(needs(b.t)&&b.t+STRUCTURE_MINUTE<=requestedAt)counts.set(b.t,(counts.get(b.t)||0)+1);
+ for(const b of bars)if(counts.get(b.t)===1&&structureClosed(b,requestedAt))structureRest.set(b.t,b);
+};
 function updateStructure(t){
  const o=state.model,bar=o?.a?.at(-1),tapeReady=flowCovered(t);
  structurePressure='';
@@ -675,9 +728,21 @@ function updateStructure(t){
    if(early?.move.endsWith('weakening'))structurePressure=early.move+' · last 30s vs prior 30s';
   }
  }
- structureFresh=!!(state.wsOpen&&bar&&o?.m&&t-state.spotTime>=0&&t-state.spotTime<=6000&&t>=bar.t+STRUCTURE_MINUTE&&t<bar.t+2*STRUCTURE_MINUTE);
- if(!structureFresh)return;
- structureSession=structureAdvance(structureSession,bar,o.pat,o.m.scale*.18,t,structureTape(state.trades,bar.t+STRUCTURE_MINUTE,t));
+ const freshSpot=state.wsOpen&&t-state.spotTime>=0&&t-state.spotTime<=6000;
+ const candidate=freshSpot&&structureClosed(bar,t)&&t<bar.t+2*STRUCTURE_MINUTE?bar:null;
+ const live=candidate&&structureCoverage>0&&structureCoverage<=candidate.t;
+ const official=candidate&&structureRest.get(candidate.t);
+ const current=live?candidate:official||null;
+ structureFresh=!!(current&&o?.m);
+ const currentMatchesModel=structureFresh&&current.c===candidate.c&&current.h===candidate.h&&current.l===candidate.l;
+ if(state.wsOpen)structureSession=structureAdvance(structureSession,current,currentMatchesModel&&o.pat,currentMatchesModel?o.m.scale*.18:NaN,t,live?structureTape(state.trades,current.t+STRUCTURE_MINUTE,t):null,structureRest,structureCoverage||Infinity);
+ if(state.wsOpen&&t>=structureHistoryRetry&&structureSession.events.some(e=>{
+  const wanted=e.lastBar+STRUCTURE_MINUTE;
+  return structurePending(e)&&wanted<=structureEnd(e)&&t>=wanted+STRUCTURE_MINUTE+(e.status==='Unresolved'?0:6000)&&t<wanted+6*STRUCTURE_MINUTE&&!structureRest.has(wanted);
+ })){
+  structureHistoryRetry=t+5000;
+  xrpMinuteHistory().catch(()=>{});
+ }
 }
 const structureTime=t=>new Date(t).toLocaleTimeString([], {hour:'2-digit',minute:'2-digit',second:'2-digit'});
 structuralReadout=(choch)=>{
@@ -709,6 +774,10 @@ function capture(t){
   const tradeTime=buckets[2].reduce((m,q)=>Math.max(m,q.t),0),p20=priceAt(t-20000);
   return {ready,candle,tradeTime,recent20:10000*Math.log(p/p20),price:p,trend:10000*Math.log(p/p60),recent:10000*Math.log(p/p15),oldFlow:old.d,newFlow:recent.d,flow:f.d,volume:f.v,count:f.n,depth,tape,bookSnap,windows:buckets.map(sumFlow),rejection:ready&&buckets.every(b=>b.length>=5)?rangeRejection([...buckets[0],...buckets[1]],buckets[2].slice().sort(order)):null};
 }
+function paintStructureStage(t,p){
+ const c=state.model?.cont,validContract=c&&c.target>0&&c.close>t&&c.close-t<=900000&&typeof c.ticker==='string';
+ set("rev154Stage",[validContract?"Round · "+Math.ceil((c.close-t)/1000)+"s left · current Coinbase target side "+side(p,c.target):"No active contract · spot-only diagnostics continue.",structureSummary()].filter(Boolean).join(" · "));
+}
 function closeOut(t){
  let changed=false;
  for(const r of rows){for(const h of H){if(Object.prototype.hasOwnProperty.call(r.out,h)||t<r.t+h*1000)continue;
@@ -728,8 +797,10 @@ function closeOut(t){
 const session=Date.now().toString(36)+"-"+Math.random().toString(36).slice(2);
 function refresh(){
  const t=now(),gap=lastPoll?t-lastPoll:0;lastPoll=t;
- if(state.mode!=="live"||!state.wsOpen||document.hidden||gap>12000||state.ws!==lastSocket||state.generation!==lastGen){connectedSince=0;nearBook=[];reversalWatch=null;structureSession=structureInterrupt(structureSession,t);structurePressure='';structureFresh=false;}
+ if(state.mode!=="live"||!state.wsOpen||document.hidden||gap>12000||state.ws!==lastSocket||state.generation!==lastGen){connectedSince=0;nearBook=[];reversalWatch=null;structureCoverage=0;structureSession=structureInterrupt(structureSession,t);structurePressure='';structureFresh=false;}
+ syncStructureHistory();
  lastSocket=state.ws;lastGen=state.generation;
+ if(state.mode==='live'&&state.wsOpen&&!document.hidden&&!structureCoverage)structureCoverage=t;
  if(state.mode==="live"&&state.wsOpen&&!document.hidden&&!connectedSince)connectedSince=t;
  if(state.mode!=="live"||document.hidden){set("rev154State","WAIT · LIVE / VISIBLE REQUIRED");return}
  updateStructure(t);
@@ -750,7 +821,7 @@ function refresh(){
  const bucket=Math.floor(t/30000);
  if(ready&&d.trend&&bucket!==lastBucket){lastBucket=bucket;rows.push({t,session,price:x.price,trend:d.trend,priorBps:x.trend,recentBps:x.recent,flow:x.flow,oldFlow:x.oldFlow,newFlow:x.newFlow,count:x.count,volume:x.volume,depth:Number.isFinite(x.depth)?x.depth:null,dir:d.dir,kind:d.kind,reasons:d.reasons,out:{}});rows=rows.slice(-1500);dirty=true}
  const c=state.model?.cont,validContract=c&&c.target>0&&c.close>t&&c.close-t<=900000&&typeof c.ticker==="string";
- set("rev154Stage",[validContract?"Round · "+Math.ceil((c.close-t)/1000)+"s left · current Coinbase target side "+side(x.price,c.target):"No active contract · spot-only diagnostics continue.",structureSummary()].filter(Boolean).join(" · "));
+ paintStructureStage(t,x.price);
  if(ready&&validContract){
  const left=(c.close-t)/1000,stage=left>600?1:left>300?2:3,st=Math.floor(t/5000);
  if(st!==stageBucket){stageBucket=st;let a=stages.find(q=>q.id===c.ticker&&q.due===c.close&&q.target===c.target&&q.stage===stage);if(!a){a={id:c.ticker,due:c.close,target:c.target,stage,n:0,buySum:0,warnings:0};stages.push(a);stages=stages.slice(-100)}a.n++;a.buySum+=(x.flow+1)/2;a.warnings+=d.dir?1:0;dirty=true}
@@ -767,6 +838,12 @@ function refresh(){
 }
 el("rev154Export").onclick=()=>{const url=URL.createObjectURL(new Blob([JSON.stringify({version:"15.4-reversal-research",description:"Experimental fixed thresholds; Coinbase spot proxy only; manual results unverified; overlapping horizons",rows,checks,stages,structureStageExport:structureExportNotice()},null,2)],{type:"application/json"}));const a=document.createElement("a");a.href=url;a.download="xrp-reversal-research.json";a.click();setTimeout(()=>URL.revokeObjectURL(url),1000)};
 function safe(){try{refresh()}catch(e){set("rev154State","WAIT · diagnostic error");set("rev154Detail",String(e.message||e))}}
+noteStructureDisconnect=()=>{
+ const t=now();
+ structureCoverage=0;structureFresh=false;structureSession=structureInterrupt(structureSession,t);
+ paintStructureStage(t,state.spot);
+};
+document.addEventListener('visibilitychange',()=>{if(document.hidden)noteStructureDisconnect();});
 setInterval(safe,2000);safe();
 })();
 
