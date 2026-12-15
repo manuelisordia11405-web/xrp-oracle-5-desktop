@@ -54,7 +54,18 @@ function analysisBars(sec){
  return a.slice(i);
 }
 function tick(price,time,volume=0){if(!(price>0)||!valid(time)||time>now()+10000||time<now()-120000||time<state.spotTime)return;state.spot=price;state.spotTime=time;let bucket=Math.floor(time/1000)*1000;if(last(state.samples)?.t===bucket)last(state.samples).p=price;else state.samples.push({t:bucket,p:price});state.samples=state.samples.filter(x=>x.t>=now()-1800000);for(let sec of baseFrames){let a=state.history[sec]||(state.history[sec]=[]),t=Math.floor(time/(sec*1000))*sec*1000,b=last(a);if(!b||b.t<t){a.push({t,o:price,h:price,l:price,c:price,v:volume,liveV:volume});if(a.length>500)a.shift()}else if(b.t===t){b.h=Math.max(b.h,price);b.l=Math.min(b.l,price);b.c=price;if(state.mode==='live'){b.liveV=(b.liveV||0)+volume;b.v=Math.max(b.restV||0,b.liveV)}else b.v+=volume}}}
-function addTrade(m){let time=ts(m.time),price=num(m.price),size=num(m.size),id=String(m.trade_id??(m.time+'-'+m.price+'-'+m.size+'-'+m.side));if(!valid(time)||!(size>0)||!(price>0)||!['buy','sell'].includes(m.side)||state.tradeIDs.has(id)||time<now()-120000||time>now()+10000)return;state.tradeIDs.add(id);if(state.tradeIDs.size>30000)state.tradeIDs=new Set([...state.tradeIDs].slice(-15000));state.trades.push({t:time,p:price,v:size,side:m.side==='sell'?'buy':'sell'});state.trades=state.trades.filter(x=>x.t>=now()-120000);tick(price,time,size)}
+// Count an out-of-order fill in any matching open candle without moving the spot or candle close backward.
+function lateOpenFill(price,time,size){
+ const t=now();
+ for(const sec of baseFrames){
+  const bar=last(state.history[sec]||[]),ms=sec*1000;
+  if(!bar||bar.t!==Math.floor(time/ms)*ms||bar.t+ms<=t)continue;
+  bar.h=Math.max(bar.h,price);bar.l=Math.min(bar.l,price);
+  bar.liveV=(bar.liveV||0)+size;
+  bar.v=Math.max(bar.restV||0,bar.liveV);
+ }
+}
+function addTrade(m){let time=ts(m.time),price=num(m.price),size=num(m.size),id=String(m.trade_id??(m.time+'-'+m.price+'-'+m.size+'-'+m.side));if(!valid(time)||!(size>0)||!(price>0)||!['buy','sell'].includes(m.side)||state.tradeIDs.has(id)||time<now()-120000||time>now()+10000)return;state.tradeIDs.add(id);if(state.tradeIDs.size>30000)state.tradeIDs=new Set([...state.tradeIDs].slice(-15000));state.trades.push({t:time,p:price,v:size,side:m.side==='sell'?'buy':'sell'});state.trades=state.trades.filter(x=>x.t>=now()-120000);if(time<state.spotTime)lateOpenFill(price,time,size);else tick(price,time,size)}
 async function loadHistory(){if(state.mode!=='live'||state.histBusy)return;state.histBusy=true;let g=state.generation;const jobs=baseFrames.map(sec=>json(`${CB}/products/XRP-USD/candles?granularity=${sec}`).then(r=>({sec,a:candles(r)})));jobs.push(json(`${CB}/products/BTC-USD/candles?granularity=60`).then(r=>({sec:'btc',a:candles(r)})));let rs=await Promise.allSettled(jobs);if(g!==state.generation)return;let ok=0;for(let r of rs)if(r.status==='fulfilled'&&r.value.a.length){let {sec,a}=r.value;for(const b of a)b.restV=b.v;if(sec==='btc')state.btcHistory=merge(state.btcHistory,a);else{let old=state.history[sec]||[],cur=last(old),incoming=last(a);state.history[sec]=merge(old,a);if(cur&&incoming&&cur.t>=incoming.t&&cur.t+sec*1000>now()&&state.spotTime>cur.t){let b=state.history[sec].find(x=>x.t===cur.t);if(b){b.h=Math.max(b.h,cur.h);b.l=Math.min(b.l,cur.l);b.c=cur.c;b.liveV=cur.liveV||0;b.v=Math.max(b.restV||0,b.liveV)}}}ok++}state.histBusy=false;state.historyError=ok===6?'':`${ok}/6 history requests succeeded`;if(ok)state.historyTime=now();log('Historical feeds: '+ok+'/6 loaded');}
 // Keep streamed depth atomic; an invalid batch must never refresh the book.
 function depthEntries(rows,delta=false){
