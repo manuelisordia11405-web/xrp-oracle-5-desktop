@@ -637,24 +637,42 @@ function candleStructure(closed,sec,nowMs,verified){
  const down=trio.every((b,i)=>!i||(b.h<trio[i-1].h&&b.l<trio[i-1].l&&b.c<trio[i-1].c));
  return {kind:up?'Rising':down?'Falling':'Mixed',close};
 }
-function advanceCandleAlert(prev,reading,sec,session,armedAt){
- if(!reading||!session)return {next:null,alert:false};
+const CANDLE_ALERT_GRACE_MS=15000;
+// A contiguous live close may exist briefly before the exchange confirms it.
+function pendingCandleAlertClose(closed,sec,t,verified){
+ const step=sec*1000, trio=closed.slice(-3), tail=trio[2];
+ if(!tail||trio.some((b,i)=>!readerShape(b)||b.t!==trio[0].t+i*step))return null;
+ const close=tail.t+step;
+ if(t<close||t-close>CANDLE_ALERT_GRACE_MS||!verified(trio[0])||!verified(trio[1])||verified(tail))return null;
+ return close;
+}
+function advanceCandleAlert(prev,reading,sec,session,armedAt,t,pendingClose=null){
+ if(!session)return {next:null,alert:false};
+ const same=prev?.sec===sec&&prev.session===session;
+ const step=sec*1000;
+ if(!reading){
+  const wait=same&&pendingClose===prev.close+step&&t>=pendingClose&&t-pendingClose<=CANDLE_ALERT_GRACE_MS;
+  return {next:wait?prev:null,alert:false};
+ }
  const {kind,close}=reading;
  if(prev?.sec===sec&&prev.session===session&&close<=prev.close)return {next:prev,alert:false};
  const next={kind,close,sec,session};
- const continuous=prev?.sec===sec&&prev.session===session&&close-prev.close===sec*1000;
- return {next,alert:!!continuous&&armedAt!==null&&close>armedAt&&kind!=='Mixed'&&kind!==prev.kind};
+ const continuous=same&&close-prev.close===step;
+ const timely=t>=close&&t-close<=CANDLE_ALERT_GRACE_MS;
+ return {next,alert:!!continuous&&timely&&armedAt!==null&&close>armedAt&&kind!=='Mixed'&&kind!==prev.kind};
 }
 let candleAlertBaseline=null,candleAlertArmed=null,candleAlertAudio=null;
 function paintCandleDirection(sec,items){
  const t=now(),session=readerSync(t)?state.ws:null;
  const closed=items.filter(b=>b.t+sec*1000<=t);
- const reading=session?candleStructure(closed,sec,t,b=>readerExchangeClosed(b,sec,t)&&!!readerShape(b)):null;
+ const verified=b=>readerExchangeClosed(b,sec,t)&&!!readerShape(b);
+ const reading=session?candleStructure(closed,sec,t,verified):null;
+ const pending=session&&!reading?pendingCandleAlertClose(closed,sec,t,verified):null;
  const tf=frames.find(x=>x[1]===sec)?.[0]??sec+'s';
  const direction=reading?.kind;
  const evidence=direction==='Rising'?'Higher highs, lows, and closes':direction==='Falling'?'Lower highs, lows, and closes':direction==='Mixed'?'Recent candles don’t agree':'Waiting for fresh, consecutive, verified closes';
  readerSet('candleDirection',tf+' · '+(direction==='Rising'?'↑ Rising':direction==='Falling'?'↓ Falling':direction??'Unavailable')+' · '+evidence);
- const {next,alert}=advanceCandleAlert(candleAlertBaseline,reading,sec,session,candleAlertArmed);
+ const {next,alert}=advanceCandleAlert(candleAlertBaseline,reading,sec,session,candleAlertArmed,t,pending);
  candleAlertBaseline=next;
  if(!alert)return;
  const stamp=new Date(reading.close).toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'});
