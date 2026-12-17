@@ -111,7 +111,79 @@ async function check(){
  pressureDisconnect(true);ok(!pressureSnapshot(T).speeds,'reconnect waits for heartbeat');
  state.mode='demo';pressurePaint(T);ok($('flowState').textContent==='Demo'&&$('speed-sell-15').textContent==='—','no live speeds in demo');state.mode='live';
  replayClock=T;pressurePaint(T);ok($('flowState').textContent==='Demo','no live speeds in replay');replayClock=null;
+ // Known trade IDs on both sides of the 20s boundaries, newest ID at the end.
+ function pressureCase(side,volumes,prices,opts={}){
+  pressureDisconnect(true);state.spotTime=T;state.spot=.7412;state.flowHeartbeat=T;
+  let id=100;
+  const q=(age,buy,v,price)=>{
+   id++;
+   const msg={trade_id:id,side:buy?'sell':'buy',size:v,price,time:new Date(T-age).toISOString()};
+   if(id!==opts.skip)pressureStore(msg);
+   if(id===opts.conflict)pressureStore({...msg,price:price+.01});
+  };
+  q(60000,false,9999,.99);
+  for(let i=0;i<3;i++){
+   const isBuy=side==='buy',v=volumes[i],other=opts.others?.[i]??12;
+   for(let j=0;j<5;j++){
+    if(opts.thin===i&&j===2)continue;
+    q(59999-i*20000-j*4000,j===1?!isBuy:isBuy,j===1?other:v/4,prices[i]);
+   }
+  }
+  pressureMark({last_trade_id:id,time:new Date(T).toISOString()},T);
+  return pressureSnapshot(T);
+ }
+ const flatPrices=[.7412,.7413,.7412];
+ for(const side of ['buy','sell']){
+  const subject=side==='buy'?'buyer':'seller';
+  let v=pressureCase(side,[25,35,50],flatPrices);
+  ok(v.slices.every((q,i)=>q[side]===[25,35,50][i]&&q.n===5),side+' chronological 20s bins');
+  ok(v.slices[0].low===.7412&&v.slices[0].high===.7412,side+' exclude 60s endpoint');
+  ok(effortAt(T,v).label==='Possible '+subject+' exhaustion',side+' stall');
+  paintEffort(T,v);
+  ok($('effortLine').dataset.active==='yes'&&$('effortDetail').textContent.includes('25 → 35 → 50'),side+' display matched volume');
+  ok(msiRiskView({label:'1M'},T)[0].includes('Possible '+subject+' exhaustion'),side+' warning panel');
+  ok(!effortAt(T+6001,v).warning,side+' stale');
+  document.hidden=true;ok(!effortAt(T,v).warning,side+' hidden');document.hidden=false;
+  state.wsOpen=false;ok(!effortAt(T,v).warning,side+' offline');state.wsOpen=true;
+  for(const opts of [{thin:0},{thin:1},{thin:2},{skip:108},{conflict:110}]){
+   v=pressureCase(side,[25,35,50],flatPrices,opts);
+   ok(!effortAt(T,v).warning,side+' thin or incomplete '+JSON.stringify(opts));
+  }
+  for(const [vol,px] of [[[25,25,50],flatPrices],[[25,26,30],flatPrices],[[25,35,50],[.7412,.7415,.7416]],[[25,35,50],[.7412,.7433,.7412]],[[25,35,50],[.7412,.741,.7407]],[[6,7,8],flatPrices]]){
+   ok(!effortAt(T,pressureCase(side,vol,px)).warning,side+' no false stall '+vol+px);
+  }
+  v=pressureCase(side,[78,61,43],flatPrices,{others:[22,39,57]});
+  const faded=effortAt(T,v);
+  ok(faded.kind==='fading'&&faded.trail==='78.0% → 61.0% → 43.0%',side+' fading share example');
+  const move=side==='buy'?1:-1;
+  const item={at:T-120000,side:move,level:state.spot-move*.0001};
+  state.history=allFrames();state.chartTF=60;state.model=model;
+  trailCache.set(60,{g:state.generation,end:T,events:[item]});
+  paintEffort(T,v);
+  ok($('effortState').textContent==='Breakout losing strength',side+' fading tied to a held level');
+  item.side=-move;paintEffort(T,v);
+  ok($('effortState').textContent===faded.label,side+' opposite break excluded');
+  item.side=move;item.at=T;paintEffort(T,v);
+  ok($('effortState').textContent===faded.label,side+' no pre-break flow attributed');
+  item.at=T-120000;item.complete=true;paintEffort(T,v);
+  ok($('effortState').textContent===faded.label,side+' finished breaks excluded');
+  ok(!effortAt(T,pressureCase(side,[78,61,72],flatPrices,{others:[22,39,28]})).warning,side+' rebound');
+  ok(!effortAt(T,pressureCase(side,[65,60,55],flatPrices,{others:[35,40,45]})).warning,side+' mild drift');
+  const sparse=pressureCase(side,[25,35,50],flatPrices);
+  sparse.slices[1].n=0;
+  ok(effortAt(T,sparse).trail==='Pending',side+' no invented share');
+ }
+ pressureDisconnect(true);
+ paintEffort(T,pressureSnapshot(T));
+ ok($('effortLine').dataset.active==='no'&&$('effortTrail').textContent==='Pending','no old warning after reconnect');
  // Candle history. Only real aligned post-close responses may promote a candle.
+ state.history={60:Array.from({length:25},(_,i)=>bar(T+(i-24)*m))};
+ state.history[60].at(-3).msiFinal=false;
+ const repair=minuteGap(T+12000,1);
+ ok(repair?.start===T-2*m&&repair.end===T-m,'older provisional bar is still eligible for backfill');
+ ok(analysisBars(60).length===1,'no analysis across a previous unverified slot');
+ state.history[60].at(-3).msiFinal=true;
+ ok(analysisBars(60).length===24,'verified backfill restores consecutive history');
  const raw=[[T/1000-60,.72,.75,.73,.74,100]];
  ok(readHistoryRows(raw,m,T)[0].msiFinal,'valid close');
  ok(!readHistoryRows(raw,m,T-1)[0].msiFinal,'open bar not final');
