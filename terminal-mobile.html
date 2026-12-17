@@ -276,7 +276,9 @@ function pressureSnapshot(t){
  if(pressureCache)return pressureCache;
  const bins=Array.from({length:12},()=>({buy:0,sell:0}));
  const slices=Array.from({length:3},()=>({buy:0,sell:0,n:0,low:Infinity,high:-Infinity}));
- const minute=emptySplit(),quarter=emptySplit();
+ // Reuse precisely these executions for the reversal calculations. A separate
+ // wall-clock filter can cover different trades when a large fill rolls out.
+ const minute=emptySplit(),quarter=emptySplit(),prints=[];
  let coverage=0,last=h.at;
  for(let id=h.id;id>0;id--){
   if(pressureAnchor&&id===pressureAnchor.id){
@@ -294,13 +296,14 @@ function pressureSnapshot(t){
   if(!part.n){part.close=q.p;part.last=q.at;}
   part.open=q.p;part.low=Math.min(part.low,q.p);part.high=Math.max(part.high,q.p);
   part[q.aggressor]+=q.v;part.n++;
+  prints.push({t:q.at,p:q.p,v:q.v,side:q.aggressor});
   addSize(minute,q);
   if(age<15000)addSize(quarter,q);
   last=q.at;
  }
  const speeds=tradeSpeeds(bins,coverage),live15=coverage>=15000?quarter:null;
  if(coverage>=PRESSURE_WINDOW){
-  pressureCache={status:'ready',at:h.at,...minute,live15,speeds,slices};
+  pressureCache={status:'ready',at:h.at,...minute,live15,speeds,slices,prints:prints.reverse()};
  }else pressureCache={status:'incomplete',at:h.at,live15,speeds};
  return pressureCache;
 }
@@ -320,8 +323,8 @@ function compareDirection(one,broader,d){
  const pending=fast===null||slow===null||!pressure;
  const label=split||opposed?'Conflict':concentrated?'One trade':pending?'Checking':fast&&fast===slow&&flow===fast?'Aligned':'Mixed';
  const name=s=>s===null?'pending':s>0?'bullish':s<0?'bearish':'mixed';
- const half=pressure?Math.round(d.buy/d.total*1000):0;
- const share=pressure?(half===500?'Even volume':((half>500?half:1000-half)/10).toFixed(1)+'% '+(half>500?'buy':'sell')):d?.status==='ready'?'No trades':'Checking trades';
+ const halves=pressure?splitShares(d):null;
+ const share=pressure?(halves.tenths===500?'Even volume':halves.tenths>500?halves.buy+' buy':halves.sell+' sell'):d?.status==='ready'?'No trades':'Checking trades';
  const reason=split?'The 1m trend and the weighted trend point in opposite directions.':
   opposed?'Aggressive '+(flow>0?'buying':'selling')+' opposes '+(flow*fast<0&&flow*slow<0?'both trends.':flow*fast<0?'the 1m trend.':'the broader trend.'):
   pending?'Waiting for verified candles or a complete minute of trades.':
@@ -382,7 +385,7 @@ function paintLiveFlow(t,d){
  writeFlow('flowHeadline',available?view.headline:'Live trend comparison paused');
  writeFlow('flowShare',available?'60s · '+view.share:'');
  writeFlow('flowReason',available?view.reason:'Requires the live XRP/USD feed.');
- if(!available||d.status!=='ready'||!freshTrendFeed(t,state.model))paintComparison(t,d);
+ paintComparison(t,d);
  writeFlow('closeReceipt',available&&valid(one)?receiptText(t):'');
  for(let i=0;i<speedWidths.length;i++){
   for(const side of ['buy','sell']){
@@ -415,37 +418,47 @@ function mountLiveFlow(){
  $('spotMeter').parentElement.after(split);
 }
 
-function paintSpotTape(ready,buyTenths,d){
+function paintSpotTape(display,d){
  const h=$('spotTapeValue'),n=$('spotTapeNote');
+ const ready=!!display,buyTenths=display?.tenths;
  const side=buyTenths>500?'up':buyTenths<500?'down':'no';
- const leadShare=(Math.max(buyTenths,1000-buyTenths)/10).toFixed(1);
- const value=ready?leadShare+'% '+(side==='up'?'BUY':side==='down'?'SELL':'EACH'):'—';
+ const value=ready?(side==='up'?display.buy+' BUY':side==='down'?display.sell+' SELL':display.buy+' EACH'):'—';
  const note=ready?d.n+' trades · through '+new Date(d.at).toLocaleTimeString()+(dominated(d)?' · One trade '+pct(d.largest/d.total):''):
  ({offline:'Trade feed paused',stale:'Trade feed stale',incomplete:'Incomplete trade coverage',ready:'No executed trades',demo:'Live readings off in demo or replay'}[d.status]||'Waiting for verified trades');
  if(h.textContent!==value||h.className!=='medium '+side)put('spotTapeValue',value,'medium '+(ready?side:'no'));
  if(n.textContent!==note)n.textContent=note;
 }
+// Installed when the reversal controls are mounted. The live numbers are
+// painted in one pass, even if a chart button redraws between timer ticks.
+let onReversalPressure=()=>{};
+function pressureText(d){
+ return {...splitShares(d),
+  count:d.n+' trades · '+xrpVolume.format(d.total)+' XRP',stamp:new Date(d.at).toLocaleTimeString()};
+}
 function pressurePaint(t){
  if(state.mode==='demo'||replayClock!==null){
   const demo={status:'demo'};
-  paintLiveFlow(t,demo);paintSpotTape(false,NaN,demo);return false;
+  onReversalPressure(t,demo,null);
+  paintLiveFlow(t,demo);paintSpotTape(null,demo);return false;
  }
  const d=pressureSnapshot(t);
  paintLiveFlow(t,d);
  const ready=d.status==='ready'&&d.total>0;
- const ratio=ready?d.buy/d.total:NaN, buyTenths=ready?Math.round(ratio*1000):NaN;
+ const ratio=ready?d.buy/d.total:NaN;
+ const display=ready?pressureText(d):null;
  const bar=$('flowBar');
- put('buy',ready?(buyTenths/10).toFixed(1)+'% BUY':'BUY —');put('sell',ready?((1000-buyTenths)/10).toFixed(1)+'% SELL':'SELL —');
+ put('buy',ready?display.buy+' BUY':'BUY —');put('sell',ready?display.sell+' SELL':'SELL —');
  bar.style.width=(ready?ratio*100:0)+'%';
  bar.parentElement.style.backgroundColor=ready?'':'var(--line)';
- const note=ready?d.n+' trades · '+xrpVolume.format(d.total)+' XRP · 60s through '+new Date(d.at).toLocaleTimeString():
+ const note=ready?display.count+' · 60s through '+display.stamp:
   d.status==='ready'?'No executed trades in the verified 60s window':
   d.status==='offline'?'Trade feed paused or disconnected · no pressure reading':
   d.status==='stale'?'Trade feed stale · waiting for a fresh heartbeat':
   d.status==='waiting'?'Waiting for the XRP/USD trade feed':
   'Verifying the last 60s of trades · incomplete volume not scored';
  put('flowNote',note+(ready&&dominated(d)?' · '+concentrationNote(d):''));
- paintSpotTape(ready,buyTenths,d);
+ paintSpotTape(display,d);
+ onReversalPressure(t,d,display);
  return true;
 }
 function pressureRepair(t){
@@ -539,28 +552,29 @@ function mergeFrameHistory(key,rows,t){
  if(approved.some(b=>b.msiFinal&&t-(b.t+width)<width))state.historyTime=t;
  return true;
 }
-function historyUrl(key,through,old){
+function historyUrl(key,through,old,recent=0){
  const product=key==='btc'?'BTC-USD':'XRP-USD',sec=key==='btc'?60:key;
  const url=CB+'/products/'+product+'/candles?granularity='+sec;
  const width=sec*1000,end=Math.floor(through/width)*width;
- if(key==='btc'||old?.g!==state.generation||old.through<end||confirmedFrame(sec,through))return url;
+ if(key==='btc'||old?.g!==state.generation||!recent&&(old.through<end||confirmedFrame(sec,through)))return url;
  // A streamed candle occupies its time slot even if the default history
  // response omitted the close. Ask for a bounded window ending at that close.
- const count=state.history[sec]?.length>=24?24:298;
+ const count=state.history[sec]?.length>=24?(recent||24):298;
  const iso=n=>encodeURIComponent(new Date(n).toISOString());
  return url+'&start='+iso(end-count*width)+'&end='+iso(end);
 }
-function requestHistoryFrame(key,scheduled=false){
+function requestHistoryFrame(key,scheduled=false,recent=0){
  const g=state.generation,old=historyJobs.get(key);
  if(old?.g===g&&old.promise)return old.promise;
  const t=now(),minute=Math.floor(t/60000)*60000,through=historyThrough(t);
- const job={g,at:t,through,tries:old?.g===g&&old.at>=minute?old.tries+1:1};
+ const job={g,at:t,through,tries:old?.g===g&&old.through>=minute?old.tries+1:1};
  if(key===60&&old?.g===g&&through>=minute&&(old.measure===minute||scheduled&&old.through<minute))job.measure=minute;
- const sec=key==='btc'?60:key,url=historyUrl(key,through,old);
+ const sec=key==='btc'?60:key,url=historyUrl(key,through,old,recent);
  const request=key===60?xrpMinuteHistory(url,through):
   json(url,12000).then(raw=>readHistoryRows(raw,sec*1000,through));
  job.promise=request.then(rows=>{
   if(g!==state.generation||state.mode!=='live')return false;
+  job.responded=true;
   const received=now(),merged=mergeFrameHistory(key,rows,received);
   // Measure a scheduled close once. Opening the page in the middle of a
   // minute or refreshing an already verified bar is not a latency sample.
@@ -595,9 +609,29 @@ function checkCandleCloses(t){
  for(const key of historyKeys){
   const j=historyJobs.get(key);
   if(j?.g!==state.generation||j.promise||key===60&&minuteRepairJob)continue;
-  const due=j.through<minute;
-  const retry=!due&&key!=='btc'&&minute%(key*1000)===0&&j.tries<2&&t-j.at>=5500&&!confirmedFrame(key,t);
-  if(due||retry)requestHistoryFrame(key,true);
+  const closing=key!=='btc'&&minute%(key*1000)===0;
+  const history=state.history[key],warm=closing&&history?.length>=24;
+  if(j.through<minute){
+   // Request an explicit post-close range first. Keep cold starts and
+   // returns after long gaps on the full history endpoint.
+   const targeted=warm&&j.through>=minute-key*1000;
+   requestHistoryFrame(key,true,targeted?32:0);
+   continue;
+  }
+  if(!closing||j.tries>=3||t-j.at<1500)continue;
+  const final=confirmedFrame(key,t);
+  if(final){
+   // A price candle can arrive before its final volume. Only a complete
+   // sequence of verified minutes can establish a real total mismatch.
+   if(!cueMinutes.has(minute))continue;
+   const bar=history.find(b=>b.t===minute-key*1000);
+   if(!bar||!closedVolume(key,bar).mismatch)continue;
+  }
+  // Back off after network failures. A missing close or wrong total from
+  // a successful response gets a fast retry, then one delayed attempt.
+  if(!j.ok&&!(warm&&j.responded)&&(j.tries>=2||t-j.at<5500))continue;
+  if(j.tries===2&&t-j.at<5500)continue;
+  requestHistoryFrame(key,true,j.tries===1?24:48);
  }
 }
 // Keep streamed depth atomic; an invalid batch must never refresh the book.
@@ -815,12 +849,16 @@ function concentrationNote(d){
  const rest=other>0?'Remaining volume · '+pct(clamp(buys/other,0,1))+' buy.':'No other trades.';
  return 'One '+d.largestSide+' accounted for '+pct(d.largest/d.total)+' of XRP volume ('+size+' XRP). '+rest;
 }
-function volumeShare(x){
- return x<.60&&x>=.5995?'<60%':x>.40&&x<=.4005?'>40%':pct(x);
+function splitShares(d){
+ const tenths=Math.round(d.buy/d.total*1000);
+ // Keep complements consistent. Rounding must not imply that 60% was met.
+ const show=(x,n)=>x<.60&&n===600?'<60%':x>.40&&n===400?'>40%':(n/10).toFixed(1)+'%';
+ return {tenths,buy:show(d.buy/d.total,tenths),sell:show(d.sell/d.total,1000-tenths)};
 }
 function describeSplit(d){
  if(!d?.total)return 'No verified split.';
- return [volumeShare(d.buy/d.total)+' buy / '+volumeShare(d.sell/d.total)+' sell',d.n+' trades',
+ const shares=splitShares(d);
+ return [shares.buy+' buy / '+shares.sell+' sell',d.n+' trades',
    xrpVolume.format(d.total)+' XRP'].join(' · ')+'.'+(dominated(d)?' '+concentrationNote(d):'');
 }
 // A closed candle uses [start, end). The rolling 60s and 15s windows
@@ -842,8 +880,9 @@ function closedVolume(sec,b){
   if(q.largest>amount.largest){amount.largest=q.largest;amount.largestSide=q.largestSide;}
  }
  amount.total=amount.buy+amount.sell;
- const complete=b.msiFinal&&have===need&&continuous&&amount.total>0&&Math.abs(amount.total-b.v)<=b.v*1e-8;
- return {full:complete?amount:null,have,need};
+ const covered=b.msiFinal&&have===need&&continuous&&amount.total>0;
+ const mismatch=covered&&Math.abs(amount.total-b.v)>b.v*1e-8;
+ return {full:covered&&!mismatch?amount:null,have,need,mismatch};
 }
 function proofForClose(sec,b){
  const end=b.t+sec*1000,result=cueMinutes.get(end);
@@ -910,6 +949,11 @@ function readSwingTest(rows,pv,open,proof){
     const grade=gradeRetest(proof,s);
     const evidence=reason+volumeNote(proof)+' A strong retest needs 60% support in the full candle and its final minute, five final-minute trades and no single trade at 50% or more in either window.';
     return grade.strong?result('Break held',p,grade.label,evidence,s>0?'green':'blue'):result('Retest',p,grade.label,evidence,'amber');
+   }
+   if(after.length===horizon){
+    const retested=after.some(touched);
+    return result('Still '+beyond,p,retested?'Retested · Complete':'No retest · Complete',
+     first+'All three follow-up candles closed. '+(retested?'Price retested the level earlier.':'None touched the original level.'));
    }
    return result('Still '+beyond,p,after.some(touched)?'After retest':'No retest yet',first+'The latest closed candle stayed '+beyond+' the level.');
   }
@@ -988,7 +1032,7 @@ function paintComparison(t,d){
    splitCache.sec===sec&&splitCache.end===Math.floor(t/(sec*1000))*sec*1000?splitCache:null;
  const full=frame?.full,minute=live&&d.status==='ready'?d:null,short=live?d.live15:null;
  const lead=x=>x?.n>=5&&!dominated(x)?(x.buy/x.total>=.6?1:x.sell/x.total>=.6?-1:0):0;
- const buy=x=>x?.total?volumeShare(x.buy/x.total):'—';
+ const buy=x=>x?.total?splitShares(x).buy:'—';
  writeFlow('closedName',label+' closed');
  writeFlow('closedShare',full?buy(full):frame&&frame.have<frame.need?frame.have+'/'+frame.need+' min':'—');
  writeFlow('minuteShare',buy(minute));
@@ -1003,7 +1047,8 @@ function paintComparison(t,d){
  writeFlow('tradeWarning',notes.join('   /   '));
  const context=!live?'Live feed required.':!frame?'Waiting for a verified '+label+' close.':
    'Candle ending '+breakTime(frame.end)+' · '+(full?describeSplit(full):
-   frame.have<frame.need?frame.have+' of '+frame.need+' minutes verified. Keep the page open through a full candle.':'The trade sequence or total could not be verified.');
+   frame.have<frame.need?frame.have+' of '+frame.need+' minutes verified. Keep the page open through a full candle.':
+   frame.mismatch?'The candle and trade volumes differ. Split withheld until they match.':'The trade sequence could not be verified.');
  const rolling=minute||short?'Live through '+new Date(d.at).toLocaleTimeString()+'. ':'Waiting for live trades. ';
  writeFlow('splitDetail',context+' '+rolling+'60s · '+describeSplit(minute)+' 15s · '+describeSplit(short)+
   ' All percentages measure aggressive buy volume. The two live windows overlap. Amber marks one trade at 50% or more.');
@@ -1045,7 +1090,8 @@ const levelCue=(()=>{
   const proof=proofForClose(sec,frame.bar);
   const r=readSwingTest(rows,frame.m.pv,open,proof);
   const data=pressureSnapshot(t),live=data.status==='ready'&&data.total>0;
-  const flow=live?'Current 60s volume is '+pct(data.buy/data.total)+' aggressive buying and '+pct(data.sell/data.total)+' aggressive selling.'+(dominated(data)?' '+concentrationNote(data):''):'Current 60s volume is unverified.';
+  const shares=live?splitShares(data):null;
+  const flow=live?'Current 60s volume is '+shares.buy+' aggressive buying and '+shares.sell+' aggressive selling.'+(dominated(data)?' '+concentrationNote(data):''):'Current 60s volume is unverified.';
   const name={RANGING:'ranging',TRENDING:'trending',VOLATILE:'volatile'}[state.model?.regime];
   const market=name&&state.model?.a?.at(-1)?.t===Math.floor(t/60000)*60000-60000?'1m '+name:'';
   show(r,frame.label+' chart. '+flow+(market?' The 1m market is '+name+'.':''),market);
@@ -1371,7 +1417,7 @@ function msiPaint(){
  const frame=live?msiFrame(t,state.chartTF):null;
  levelCue.update(t,frame);
  splitCache=comparisonFor(frame);
- paintComparison(t,pressureSnapshot(t));
+ const hasPressure=pressurePaint(t);
  paintBreakHistory(t,frame);
  refreshResults(t,frame);
  let out;
@@ -1386,6 +1432,7 @@ function msiPaint(){
   if(title.textContent!==a)title.textContent=a;
   if(detail.textContent!==b)detail.textContent=b;
  });
+ return hasPressure;
 }
 function model(){let a=analysisBars(60),one=closedFrame(60,a),m=one.m,f=flow(),tf=frames.map(([name,sec,w])=>({name,sec,w,m:sec===60?m:closedFrame(sec,analysisBars(sec)).m})),covered=tf.filter(x=>x.m),alignment=covered.length?covered.reduce((s,x)=>s+x.m.score*x.w,0)/covered.reduce((s,x)=>s+x.w,0):NaN,pat=one.pat,fresh=state.spot>0&&now()-state.spotTime<15000,historyFresh=state.historyTime>0&&now()-state.historyTime<180000,marketFresh=state.contract&&state.contract.close>now()&&now()-state.kalTime<25000,cont=state.contract&&state.contract.close>now()?state.contract:null,minuteSigma=m?sd(m.rr):NaN,sigma=valid(minuteSigma)?Math.max(.00008,minuteSigma):NaN,corr=correlation(a,state.btcHistory),recent=m?mean(m.rr.slice(-5)):NaN,order=valid(f.delta)?f.delta:0,dep=valid(f.depth)?2*f.depth-1:0,pattern=(pat.up||pat.retestUp||pat.bosUp?1:0)-(pat.dn||pat.retestDn||pat.bosDn?1:0),moment=m?clamp(.50*(valid(alignment)?alignment:0)+.22*m.score+.13*order+.07*dep+.08*pattern,-1,1):NaN,drift=valid(sigma)&&valid(moment)?clamp(moment*sigma*.32,-sigma*.45,sigma*.45):NaN,settle=fresh&&historyFresh&&valid(drift)&&cont&&(state.manual||state.mode==='demo'||marketFresh)?settlement(state.spot,cont,sigma,drift):null,fee=clamp(num($('fee').value)||0,0,10)/100,edge=settle&&marketFresh||settle&&state.manual?[valid(cont.yes)?settle.p-cont.yes-fee:NaN,valid(cont.no)?1-settle.p-cont.no-fee:NaN]:[NaN,NaN],opposing=valid(alignment)&&m?Math.sign(alignment)!==Math.sign(m.score)&&Math.abs(m.score)>.18:false,flip=m?clamp(.20+.22*(opposing?1:0)+.18*(pat.fakeUp||pat.fakeDn?1:0)+.14*(valid(f.delta)&&Math.sign(f.delta)!==Math.sign(moment)?Math.abs(f.delta):0)+.18*(1-Math.min(1,Math.abs(moment))),0,1):NaN,regime=classifyRegime(a,m),minEdge=clamp(num($('minEdge').value)||0,0,30)/100;let action='NO TRADE',why='Waiting for fresh spot and complete history.';if(state.mode==='demo'){action='SIMULATION';why='Illustrative market; not a trade signal.'}else if(!fresh||!historyFresh||covered.length<7)why='Feed stale or fewer than seven usable timeframes.';else if(!marketFresh||!cont?.verified||state.manual)why='No fresh verified Kalshi target / contract.';else if(!settle)why='Insufficient settlement inputs.';else if(settle.T<60)why='Final-minute index unavailable; risk filter active.';else if(!f.book||!valid(f.delta))why='Order flow or book not available.';else if(!valid(edge[0])||!valid(edge[1]))why='Contract quotes unavailable.';else if(flip>.60||opposing)why='Timeframe conflict / reversal warning.';else if(Math.max(...edge)<minEdge)why='Model edge below your threshold.';else{action=edge[0]>edge[1]?'YES WATCH':'NO WATCH';why='Uncalibrated model edge meets filter; review, not a trade recommendation.'}let forecast=H.map(h=>{let p=fresh&&historyFresh&&valid(drift)&&valid(sigma)?clamp(cdf(drift/sigma*Math.sqrt(h/60)),.05,.95):NaN;return {h,raw:p,p:calibrated(p,h)}});return {spot:state.spot,a,m,f,tf,covered,alignment,pat,fresh,historyFresh,marketFresh,cont,sigma,corr,moment,drift,settle,edge,flip,regime,action,why,forecast,opposing,fee}}
 // 10.3: locked prior candidate plus separately testable conservative model.
@@ -1498,10 +1545,10 @@ function initSpotMeter(){
 initSpotMeter();
 mountLiveFlow();
 for(const panel of [$('breakTrail'),$('breakStats')])panel.addEventListener('toggle',()=>{if(panel.open)msiPaint();});
-function render(){let o=model();let policy=currentPolicy(),d=paperDecision(o,policy,o.fee,clamp(num($('minEdge').value)||0,0,30)/100);if(state.mode==='live'){o.action=d.pick&&!state.manual?(d.pick.side==='yes'?'YES WATCH':'NO WATCH'):'NO TRADE';o.why=state.manual?'Independent research · no automatic trades':d.why;}state.model=o;msiPaint();if(state.mode==='live'&&replayClock===null){const t=now();checkCandleCloses(t);pressureRepair(t);minuteRepair(t,o.a.length);}let {m,f,alignment,covered,pat,settle,cont,edge,marketFresh,fresh,historyFresh,forecast,flip,regime,opposing}=o,mode=state.mode,dir=trend(alignment),p=state.manual?settle?.p:policy.hybrid?hybridModels(o)?.p.hybrid:settle?.p;edge=valid(p)&&cont?[p-cont.yes-effectiveFee(cont.yes,o.fee),1-p-cont.no-effectiveFee(cont.no,o.fee)]:[NaN,NaN];put('modeBadge',mode==='demo'?'DEMO • SIMULATED':'LIVE REQUESTED', 'pill '+(mode==='demo'?'warn':'accent'));put('feedBadge',mode==='demo'?'SYNTHETIC':fresh?(state.wsOpen?'SPOT LIVE':'SPOT REST'):'SPOT OFFLINE','pill '+(mode==='demo'?'warn':fresh?'up':'down'));put('direction',dir==='BULL'?'↑ UP':dir==='BEAR'?'↓ DOWN':dir==='FLAT'?'NEUTRAL':'—','big '+(dir==='BULL'?'up':dir==='BEAR'?'down':'no'));const missing=frames.filter(([,sec])=>!covered.some(x=>x.sec===sec)).map(([name,sec])=>{
+function render(){let o=model();let policy=currentPolicy(),d=paperDecision(o,policy,o.fee,clamp(num($('minEdge').value)||0,0,30)/100);if(state.mode==='live'){o.action=d.pick&&!state.manual?(d.pick.side==='yes'?'YES WATCH':'NO WATCH'):'NO TRADE';o.why=state.manual?'Independent research · no automatic trades':d.why;}state.model=o;const hasPressure=msiPaint();if(state.mode==='live'&&replayClock===null){const t=now();checkCandleCloses(t);pressureRepair(t);minuteRepair(t,o.a.length);}let {m,f,alignment,covered,pat,settle,cont,edge,marketFresh,fresh,historyFresh,forecast,flip,regime,opposing}=o,mode=state.mode,dir=trend(alignment),p=state.manual?settle?.p:policy.hybrid?hybridModels(o)?.p.hybrid:settle?.p;edge=valid(p)&&cont?[p-cont.yes-effectiveFee(cont.yes,o.fee),1-p-cont.no-effectiveFee(cont.no,o.fee)]:[NaN,NaN];put('modeBadge',mode==='demo'?'DEMO • SIMULATED':'LIVE REQUESTED', 'pill '+(mode==='demo'?'warn':'accent'));put('feedBadge',mode==='demo'?'SYNTHETIC':fresh?(state.wsOpen?'SPOT LIVE':'SPOT REST'):'SPOT OFFLINE','pill '+(mode==='demo'?'warn':fresh?'up':'down'));put('direction',dir==='BULL'?'↑ UP':dir==='BEAR'?'↓ DOWN':dir==='FLAT'?'NEUTRAL':'—','big '+(dir==='BULL'?'up':dir==='BEAR'?'down':'no'));const missing=frames.filter(([,sec])=>!covered.some(x=>x.sec===sec)).map(([name,sec])=>{
  const ready=analysisBars(sec).length;
  return name+(ready?' '+ready+'/24 closed':' awaiting latest close');
-});put('alignment',(valid(alignment)?`Alignment ${Math.round(alignment*100)}/100 · ${covered.length}/7 TF`:'0/7 TF · Waiting for history')+(missing.length?' · '+missing.join(', '):''));const trendTime=now();paintSpotMeter(trendTime,alignment,covered.length,fresh,historyFresh);put('action',o.action,'medium '+(o.action==='YES WATCH'?'up':o.action==='NO WATCH'?'down':'warn'));put('actionWhy',o.why);const minuteOK=mode!=='live'||valid(verifiedTrends(trendTime,o).one);put('flip',minuteOK&&valid(flip)?Math.round(flip*100)+'/100':'—','medium '+(minuteOK&&flip>.55?'warn':'no'));put('flipNote','Heuristic, not a probability');put('regime',minuteOK?regime:'Pending','medium '+(minuteOK&&regime==='VOLATILE'?'warn':'no'));put('regimeNote',minuteOK&&m?'ATR '+pct(m.at/m.p)+' · efficiency '+m.eff.toFixed(2):'Waiting for verified 1M data');let warning=mode==='live'&&!freshTrendFeed(trendTime,o)?'Waiting for fresh data':!m?'Waiting for verified candles':pat.fakeUp?'Potential bull trap':pat.fakeDn?'Potential bear trap':pat.choch?'Structure change detected':trendSplit(now(),o)?'Timeframes conflict':pat.up||pat.bosUp?'Bullish structure break':pat.dn||pat.bosDn?'Bearish structure break':pat.retestUp||pat.retestDn?'Trendline retest':flip>.55?'Elevated flip risk':'No current structure warning';put('warning',warning);put('warningNote',m?'Latest closed 1m bar · not a timed reversal prediction':'Needs 24 consecutive verified 1m closes');if(warning!==state.lastAlert){state.lastAlert=warning;log(warning)}$('timeframes').replaceChildren(...o.tf.map(x=>{let d=document.createElement('div');d.className='tf';let a=document.createElement('b'),b=document.createElement('div'),i=document.createElement('i'),c=document.createElement('b'),s=timeframeReading(x,trendTime,o);a.textContent=x.name;b.className='tftrack';i.style.width=(valid(s)?Math.max(4,Math.abs(s)*100):0)+'%';i.style.background=s>.15?'#168b5b':s<-.15?'#cf4660':'#8797aa';b.append(i);c.textContent=!valid(s)&&mode==='live'?'Pending':trend(s);c.className=!valid(s)?'warn':s>.15?'up':s<-.15?'down':'no';d.append(a,b,c);return d}));put('spot',money(state.spot),'medium '+(fresh?'':'warn'));put('spotNote',state.spotTime?`${mode==='demo'?'Demo':'Coinbase'} · ${Math.max(0,Math.round((now()-state.spotTime)/1000))}s old`:'Awaiting quote');put('target',money(cont?.target));put('targetNote',cont?`${cont.source} · ${cont.verified?'strike field':mode==='demo'?'synthetic':'unverified target'}`:'No active contract');let dist=cont&&cont.target>0&&state.spot>0?state.spot/cont.target-1:NaN;put('distance',signed(dist),'medium '+sign(dist));put('btc',`BTC ${valid(state.btc)?'$'+Math.round(state.btc).toLocaleString():'—'}${state.btcTime&&now()-state.btcTime>20000?' · stale':''}`);let remain=cont?Math.max(0,Math.ceil((cont.close-now())/1000)):NaN;put('countdown',valid(remain)?String(Math.floor(remain/60)).padStart(2,'0')+':'+String(remain%60).padStart(2,'0'):'—','medium '+(remain<60?'warn':''));put('contractNote',cont?cont.ticker:'No contract loaded');put('bookStatus',f.book?(mode==='demo'?'Demo':state.bookReady?'WS':'REST'):'Stale');put('bookMid',f.book?money((f.bids[0][0]+f.asks[0][0])/2):'—');put('spread',money(f.spread));bookRows('asks',f.book?f.asks.slice(0,6).reverse():[],'down');bookRows('bids',f.book?f.bids.slice(0,6):[],'up');put('bookNote',f.book?'Top levels · Coinbase XRP/USD':'Awaiting fresh uncrossed book');if(!pressurePaint(now())){put('buy',valid(f.ratio)?pct(f.ratio)+' BUY':'BUY —');put('sell',valid(f.ratio)?pct(1-f.ratio)+' SELL':'SELL —');setbar('flowBar',f.ratio);put('flowNote',!f.covered?'Waiting for 60s of fresh trade-feed coverage; partial volume not scored':f.total?`${f.a.length} trades observed · ${Math.round(f.total).toLocaleString()} XRP`:'No recent observed trades');$('flowBar').parentElement.style.backgroundColor=valid(f.ratio)?'':'var(--line)';if(!valid(f.ratio))$('flowBar').style.width='0%';}put('depth',pct(f.depth));setbar('depthBar',f.depth);let quotes=marketFresh||state.manual||mode==='demo';put('yesAsk',quotes?dollar(cont?.yes):'—');put('noAsk',quotes?dollar(cont?.no):'—');put('yesEdge',signed(edge[0]),sign(edge[0]));put('noEdge',signed(edge[1]),sign(edge[1]));put('edgeNote',`Assumed fee ${(o.fee*100).toFixed(1)}¢; actual fees vary. Not a calibrated edge.`);let message=mode==='demo'?'Simulation. ':'';message+=fresh?`XRP ${money(state.spot)}. `:'Spot feed unavailable or stale. ';message+=covered.length?`${dir==='BULL'?'Bullish':dir==='BEAR'?'Bearish':'Mixed'} timeframe alignment. `:'';message+=opposing?'Short-term direction conflicts with the broader trend. ':'';message+=valid(p)?`Experimental settlement model ${Math.round(p*100)} percent up. `:'No usable settlement forecast. ';message+=`${warning}. ${o.action}.`;put('analyst',message);$('horizons').replaceChildren(...[...forecast,{h:'Close',p}].map(x=>{let d=document.createElement('div');d.className='horizon';let a=document.createElement('span'),b=document.createElement('b');a.textContent=typeof x.h==='number'?formatH(x.h):'Close';b.textContent=valid(x.p)?pct(x.p):'—';b.className=valid(x.p)?x.p>.53?'up':x.p<.47?'down':'no':'no';d.append(a,b);return d}));$('engines').replaceChildren(...engineValues(o).map((x,i)=>{let d=document.createElement('div'),a=document.createElement('b'),b=document.createElement('span'),c=document.createElement('small');d.className='engine';a.textContent=(i+1)+'. '+E[i];b.textContent=x.s;b.className=x.c;c.textContent=x.n;d.append(a,b,c);return d}));put('diagnostics',`Mode: ${mode}. Spot: ${fresh?'fresh':'unavailable/stale'}. History: ${covered.length}/7 usable frames. Order book: ${f.book?'fresh':'unavailable/stale'}. Kalshi: ${state.manual?'manual':marketFresh?'fresh':'unavailable/stale'}. ${[state.historyError,state.wsError,state.restError,state.kalError].filter(Boolean).join(' · ')} Storage: ${state.storageOK?'available':'session only'}.`);draw(o);if(state.voice&&now()-state.lastVoice>=30000){speak();state.lastVoice=now()}if(mode==='live'){paper(o);livePaper(o)}renderPerf();renderLedger();renderHybrid(o);if(mode==='live')captureShadow(o)}
+});put('alignment',(valid(alignment)?`Alignment ${Math.round(alignment*100)}/100 · ${covered.length}/7 TF`:'0/7 TF · Waiting for history')+(missing.length?' · '+missing.join(', '):''));const trendTime=now();paintSpotMeter(trendTime,alignment,covered.length,fresh,historyFresh);put('action',o.action,'medium '+(o.action==='YES WATCH'?'up':o.action==='NO WATCH'?'down':'warn'));put('actionWhy',o.why);const minuteOK=mode!=='live'||valid(verifiedTrends(trendTime,o).one);put('flip',minuteOK&&valid(flip)?Math.round(flip*100)+'/100':'—','medium '+(minuteOK&&flip>.55?'warn':'no'));put('flipNote','Heuristic, not a probability');put('regime',minuteOK?regime:'Pending','medium '+(minuteOK&&regime==='VOLATILE'?'warn':'no'));put('regimeNote',minuteOK&&m?'ATR '+pct(m.at/m.p)+' · efficiency '+m.eff.toFixed(2):'Waiting for verified 1M data');let warning=mode==='live'&&!freshTrendFeed(trendTime,o)?'Waiting for fresh data':!m?'Waiting for verified candles':pat.fakeUp?'Potential bull trap':pat.fakeDn?'Potential bear trap':pat.choch?'Structure change detected':trendSplit(now(),o)?'Timeframes conflict':pat.up||pat.bosUp?'Bullish structure break':pat.dn||pat.bosDn?'Bearish structure break':pat.retestUp||pat.retestDn?'Trendline retest':flip>.55?'Elevated flip risk':'No current structure warning';put('warning',warning);put('warningNote',m?'Latest closed 1m bar · not a timed reversal prediction':'Needs 24 consecutive verified 1m closes');if(warning!==state.lastAlert){state.lastAlert=warning;log(warning)}$('timeframes').replaceChildren(...o.tf.map(x=>{let d=document.createElement('div');d.className='tf';let a=document.createElement('b'),b=document.createElement('div'),i=document.createElement('i'),c=document.createElement('b'),s=timeframeReading(x,trendTime,o);a.textContent=x.name;b.className='tftrack';i.style.width=(valid(s)?Math.max(4,Math.abs(s)*100):0)+'%';i.style.background=s>.15?'#168b5b':s<-.15?'#cf4660':'#8797aa';b.append(i);c.textContent=!valid(s)&&mode==='live'?'Pending':trend(s);c.className=!valid(s)?'warn':s>.15?'up':s<-.15?'down':'no';d.append(a,b,c);return d}));put('spot',money(state.spot),'medium '+(fresh?'':'warn'));put('spotNote',state.spotTime?`${mode==='demo'?'Demo':'Coinbase'} · ${Math.max(0,Math.round((now()-state.spotTime)/1000))}s old`:'Awaiting quote');put('target',money(cont?.target));put('targetNote',cont?`${cont.source} · ${cont.verified?'strike field':mode==='demo'?'synthetic':'unverified target'}`:'No active contract');let dist=cont&&cont.target>0&&state.spot>0?state.spot/cont.target-1:NaN;put('distance',signed(dist),'medium '+sign(dist));put('btc',`BTC ${valid(state.btc)?'$'+Math.round(state.btc).toLocaleString():'—'}${state.btcTime&&now()-state.btcTime>20000?' · stale':''}`);let remain=cont?Math.max(0,Math.ceil((cont.close-now())/1000)):NaN;put('countdown',valid(remain)?String(Math.floor(remain/60)).padStart(2,'0')+':'+String(remain%60).padStart(2,'0'):'—','medium '+(remain<60?'warn':''));put('contractNote',cont?cont.ticker:'No contract loaded');put('bookStatus',f.book?(mode==='demo'?'Demo':state.bookReady?'WS':'REST'):'Stale');put('bookMid',f.book?money((f.bids[0][0]+f.asks[0][0])/2):'—');put('spread',money(f.spread));bookRows('asks',f.book?f.asks.slice(0,6).reverse():[],'down');bookRows('bids',f.book?f.bids.slice(0,6):[],'up');put('bookNote',f.book?'Top levels · Coinbase XRP/USD':'Awaiting fresh uncrossed book');if(!hasPressure){put('buy',valid(f.ratio)?pct(f.ratio)+' BUY':'BUY —');put('sell',valid(f.ratio)?pct(1-f.ratio)+' SELL':'SELL —');setbar('flowBar',f.ratio);put('flowNote',!f.covered?'Waiting for 60s of fresh trade-feed coverage; partial volume not scored':f.total?`${f.a.length} trades observed · ${Math.round(f.total).toLocaleString()} XRP`:'No recent observed trades');$('flowBar').parentElement.style.backgroundColor=valid(f.ratio)?'':'var(--line)';if(!valid(f.ratio))$('flowBar').style.width='0%';}put('depth',pct(f.depth));setbar('depthBar',f.depth);let quotes=marketFresh||state.manual||mode==='demo';put('yesAsk',quotes?dollar(cont?.yes):'—');put('noAsk',quotes?dollar(cont?.no):'—');put('yesEdge',signed(edge[0]),sign(edge[0]));put('noEdge',signed(edge[1]),sign(edge[1]));put('edgeNote',`Assumed fee ${(o.fee*100).toFixed(1)}¢; actual fees vary. Not a calibrated edge.`);let message=mode==='demo'?'Simulation. ':'';message+=fresh?`XRP ${money(state.spot)}. `:'Spot feed unavailable or stale. ';message+=covered.length?`${dir==='BULL'?'Bullish':dir==='BEAR'?'Bearish':'Mixed'} timeframe alignment. `:'';message+=opposing?'Short-term direction conflicts with the broader trend. ':'';message+=valid(p)?`Experimental settlement model ${Math.round(p*100)} percent up. `:'No usable settlement forecast. ';message+=`${warning}. ${o.action}.`;put('analyst',message);$('horizons').replaceChildren(...[...forecast,{h:'Close',p}].map(x=>{let d=document.createElement('div');d.className='horizon';let a=document.createElement('span'),b=document.createElement('b');a.textContent=typeof x.h==='number'?formatH(x.h):'Close';b.textContent=valid(x.p)?pct(x.p):'—';b.className=valid(x.p)?x.p>.53?'up':x.p<.47?'down':'no':'no';d.append(a,b);return d}));$('engines').replaceChildren(...engineValues(o).map((x,i)=>{let d=document.createElement('div'),a=document.createElement('b'),b=document.createElement('span'),c=document.createElement('small');d.className='engine';a.textContent=(i+1)+'. '+E[i];b.textContent=x.s;b.className=x.c;c.textContent=x.n;d.append(a,b,c);return d}));put('diagnostics',`Mode: ${mode}. Spot: ${fresh?'fresh':'unavailable/stale'}. History: ${covered.length}/7 usable frames. Order book: ${f.book?'fresh':'unavailable/stale'}. Kalshi: ${state.manual?'manual':marketFresh?'fresh':'unavailable/stale'}. ${[state.historyError,state.wsError,state.restError,state.kalError].filter(Boolean).join(' · ')} Storage: ${state.storageOK?'available':'session only'}.`);draw(o);if(state.voice&&now()-state.lastVoice>=30000){speak();state.lastVoice=now()}if(mode==='live'){paper(o);livePaper(o)}renderPerf();renderLedger();renderHybrid(o);if(mode==='live')captureShadow(o)}
 function paper(o){let n=now(),changed=false;for(let x of state.logged){if(x.source==='Spot'&&!valid(x.y)&&n>=x.due){let sample=state.samples.find(s=>s.t>=x.due&&s.t<=x.due+5000);if(sample){x.y=sample.p>=x.start?1:0;x.end=sample.p;changed=true}else if(n>x.due+10000&&!x.missed){x.missed=true;changed=true}}}if(o.fresh&&o.historyFresh&&n-state.lastLog>=60000){state.lastLog=n;for(let x of o.forecast)if(valid(x.p))state.logged.push({t:n,h:x.h,due:n+x.h*1000,start:state.spot,p:x.p,raw:x.raw,source:'Spot'});if(o.settle&&o.cont?.verified&&o.marketFresh&&o.settle.T>=60){let key=o.cont.ticker+'-'+Math.floor(o.settle.T/60);if(!state.logged.some(x=>x.key===key))state.logged.push({t:n,h:'Close',due:o.cont.close,start:state.spot,p:o.settle.p,raw:o.settle.p,source:'Kalshi',ticker:o.cont.ticker,key,yesAsk:o.cont.yes,noAsk:o.cont.no,fee:o.fee,paperSide:null})}changed=true}if(changed){state.logged=state.logged.slice(-1800);save()}if(n-state.lastSettlementCheck>60000){state.lastSettlementCheck=n;resolveSettlements()}}
 async function resolveSettlements(){let g=state.generation,ids=[...new Set(state.logged.filter(x=>x.source==='Kalshi'&&!valid(x.y)&&now()>x.due+30000).map(x=>x.ticker))].slice(-5);for(let id of ids){try{let r=await kalGet('/markets/'+encodeURIComponent(id)),m=r.market;if(g!==state.generation||state.mode!=='live')return;if(m&&['yes','no'].includes(m.result)){for(let x of state.logged)if(x.ticker===id&&!valid(x.y))x.y=m.result==='yes'?1:0;save()}}catch(e){}}}
 function stats(a){let b=a.filter(x=>valid(x.y)&&valid(x.p));return {n:b.length,acc:b.length?mean(b.map(x=>((x.p>=.5?1:0)===x.y)?1:0)):NaN,brier:b.length?mean(b.map(x=>(x.p-x.y)**2)):NaN}}
@@ -2021,18 +2068,12 @@ noteStructureHistory=(bars,requestedAt)=>{
  for(const b of bars)if(needs(b.t)&&b.t+STRUCTURE_MINUTE<=requestedAt)counts.set(b.t,(counts.get(b.t)||0)+1);
  for(const b of bars)if(counts.get(b.t)===1&&structureClosed(b,requestedAt))structureRest.set(b.t,b);
 };
-function updateStructure(t){
- const o=state.model,bar=o?.a?.at(-1),tapeReady=flowCovered(t);
+function updateStructure(t,x){
+ const o=state.model,bar=o?.a?.at(-1);
  structurePressure='';
- if(tapeReady){
-  const w=[[],[],[]];
-  for(const q of state.trades)if(q.t>t-60000&&q.t<=t)w[q.t<=t-40000?0:q.t<=t-20000?1:2].push(q);
-  structurePressure=pressureContext(w.map(sumFlow)).filter(q=>q.type==='fading').map(q=>q.text).join(' / ');
-  if(!structurePressure){
-   const a=state.trades.filter(q=>q.t>t-60000&&q.t<=t);
-   const early=tapeEvidence(sumFlow(a),sumFlow(a.filter(q=>q.t<=t-30000)),sumFlow(a.filter(q=>q.t>t-30000)),NaN,true);
-   if(early?.move.endsWith('weakening'))structurePressure=early.move+' · last 30s vs prior 30s';
-  }
+ if(x.tape){
+  structurePressure=pressureContext(x.windows).filter(q=>q.type==='fading').map(q=>q.text).join(' / ');
+  if(!structurePressure&&x.tape.move.endsWith('weakening'))structurePressure=x.tape.move+' · last 30s vs prior 30s';
  }
  const freshSpot=state.wsOpen&&t-state.spotTime>=0&&t-state.spotTime<=6000;
  const candidate=freshSpot&&structureClosed(bar,t)&&t<bar.t+2*STRUCTURE_MINUTE?bar:null;
@@ -2044,7 +2085,9 @@ function updateStructure(t){
  if(state.wsOpen)structureSession=structureAdvance(structureSession,current,currentMatchesModel&&o.pat,currentMatchesModel?o.m.scale*.18:NaN,t,live?structureTape(state.trades,current.t+STRUCTURE_MINUTE,t):null,structureRest,structureCoverage||Infinity);
  if(state.wsOpen&&t>=structureHistoryRetry&&structureSession.events.some(e=>{
   const wanted=e.lastBar+STRUCTURE_MINUTE;
-  return structurePending(e)&&wanted<=structureEnd(e)&&t>=wanted+STRUCTURE_MINUTE+(e.status==='Unresolved'?0:6000)&&t<wanted+6*STRUCTURE_MINUTE&&!structureRest.has(wanted);
+  // The current close already has a bounded retry schedule. This path
+  // repairs earlier missed closes in order after an interruption.
+  return structurePending(e)&&wanted<=structureEnd(e)&&t>=wanted+2*STRUCTURE_MINUTE&&t<wanted+6*STRUCTURE_MINUTE&&!structureRest.has(wanted);
  })){
   structureHistoryRetry=t+5000;
   requestHistoryFrame(60,true);
@@ -2055,8 +2098,12 @@ structuralReadout=(choch)=>{
  const e=structureSession.events.slice().reverse().find(q=>!choch||q.choch),p=structurePressure;
  if(!e)return {s:'Not flagged',n:[!choch?structureSession.wick:'',p].filter(Boolean).join(' · ')||'Waiting for a fresh 1m close past a swing',c:'no'};
  const first=e.events[0],end=e.events.at(-1);
- const s=(e.side>0?'UP':'DOWN')+' · '+e.status;
- return {s,n:['1m swing '+money(e.level)+' · first shown '+structureTime(first.at),end!==first?structureTime(end.at)+' '+end.why:first.why,!structureFresh?'Fresh price or closed bars unavailable':null,!choch?structureSession.wick:'',p].filter(Boolean).join(' · '),c:e.status==='Corroborated'?(e.side>0?'up':'down'):'warn'};
+ const s=(e.side>0?'UP':'DOWN')+' · '+(e.complete&&e.status==='Unresolved'?'Volume unconfirmed':e.status);
+ const checked=(e.lastBar-e.bar)/STRUCTURE_MINUTE;
+ const caughtUp=e.status==='Unresolved'&&!e.complete&&checked>0&&now()<e.lastBar+2*STRUCTURE_MINUTE;
+ const progress=caughtUp?checked+' of 3 follow-up closes checked. Waiting for the next close.':
+  end!==first?structureTime(end.at)+' '+end.why:first.why;
+ return {s,n:['1m swing '+money(e.level)+' · first shown '+structureTime(first.at),progress,!structureFresh?'Fresh price or closed bars unavailable':null,!choch?structureSession.wick:'',p].filter(Boolean).join(' · '),c:e.status==='Corroborated'?(e.side>0?'up':'down'):'warn'};
 };
 readMsiHistory=()=>{
  const event=structureSession.events.at(-1);
@@ -2069,20 +2116,30 @@ function structureSummary(){
  return (latest.choch?'BOS / CHoCH ':'BOS ')+view.s+' · '+view.n;
 }
 const structureExportNotice=()=>({included:false,reason:'New structure-stage history is session-only. No source is configured with export permission for these observations.'});
-function capture(t){
-  const a=state.trades.filter(q=>q.t>t-60000&&q.t<=t),f=sumFlow(a),old=sumFlow(a.filter(q=>q.t<=t-30000)),recent=sumFlow(a.filter(q=>q.t>t-30000));
-  const p=state.spot,p60=priceAt(t-60000),p15=priceAt(t-15000);
+// Rolling diagnostics use the heartbeat endpoint and ordered executions from
+// the main bar. A BOS follow-through still uses its own fixed candle boundary.
+function reversalWindow(d){
+ const covered=d.status==='ready'&&d.total>0&&d.n===d.prints?.length;
+ const at=d.at,halves=[[],[]],buckets=[[],[],[]];
+ if(covered)for(const q of d.prints){
+  halves[q.t<=at-30000?0:1].push(q);
+  buckets[q.t<=at-40000?0:q.t<=at-20000?1:2].push(q);
+ }
+ const f=covered?{n:d.n,v:d.total,b:d.buy,s:d.sell,d:(d.buy-d.sell)/d.total}:sumFlow([]);
+ const [old,recent]=halves.map(sumFlow);
+ return {at,covered,f,old,recent,buckets};
+}
+function capture(t,input){
+  const {at,covered,f,old,recent,buckets}=input;
+  const p=state.spot,p60=priceAt(at-60000),p15=priceAt(at-15000);
   const d=flow(),depth=d.book&&state.bookReady&&t-state.bookTime<=10000?2*d.depth-1:NaN;
-  const tape=tapeEvidence(f,old,recent,depth,flowCovered(t));
+  const tape=tapeEvidence(f,old,recent,depth,covered);
   const ready=state.mode==="live"&&state.wsOpen&&!!tape&&connectedSince>0&&t-connectedSince>=65000&&t-state.spotTime>=0&&t-state.spotTime<=6000&&Number.isFinite(p60)&&Number.isFinite(p15)&&p>0;
-  const buckets=[[],[],[]];
-  if(ready)for(const q of a)buckets[q.t<=t-40000?0:q.t<=t-20000?1:2].push(q);
-  const order=(a,b)=>a.t-b.t;
   const bookSnap=Number.isFinite(depth)&&t-state.bookTime>=0&&t-state.bookTime<=3000?{t,source:state.bookTime,bids:d.bids,asks:d.asks}:null;
   const minute=Math.floor(t/60000)*60000,bar=last(state.history[60]||[]);
   const candle=bar?.t===minute&&t-minute>=5000&&t-state.spotTime<=6000&&state.spotTime>=minute&&bar.c===p?candleShape(bar):null;
-  const tradeTime=buckets[2].reduce((m,q)=>Math.max(m,q.t),0),p20=priceAt(t-20000);
-  return {ready,candle,tradeTime,recent20:10000*Math.log(p/p20),price:p,trend:10000*Math.log(p/p60),recent:10000*Math.log(p/p15),oldFlow:old.d,newFlow:recent.d,flow:f.d,volume:f.v,count:f.n,depth,tape,bookSnap,windows:buckets.map(sumFlow),rejection:ready&&buckets.every(b=>b.length>=5)?rangeRejection([...buckets[0],...buckets[1]],buckets[2].slice().sort(order)):null};
+  const tradeTime=buckets[2].at(-1)?.t||0,p20=priceAt(at-20000);
+  return {ready,candle,tradeTime,recent20:10000*Math.log(p/p20),price:p,trend:10000*Math.log(p/p60),recent:10000*Math.log(p/p15),oldFlow:old.d,newFlow:recent.d,flow:f.d,volume:f.v,count:f.n,depth,tape,bookSnap,windows:buckets.map(sumFlow),rejection:ready&&buckets.every(b=>b.length>=5)?rangeRejection([...buckets[0],...buckets[1]],buckets[2]):null};
 }
 function paintStructureStage(t,p){
  const c=state.model?.cont,validContract=c&&c.target>0&&c.close>t&&c.close-t<=900000&&typeof c.ticker==='string';
@@ -2105,24 +2162,27 @@ function closeOut(t){
  return changed;
 }
 const session=Date.now().toString(36)+"-"+Math.random().toString(36).slice(2);
-function refresh(){
- const t=now(),gap=lastPoll?t-lastPoll:0;lastPoll=t;
+function refresh(t,input){
+ const gap=lastPoll?t-lastPoll:0;lastPoll=t;
  if(state.mode!=="live"||!state.wsOpen||document.hidden||gap>12000||state.ws!==lastSocket||state.generation!==lastGen){connectedSince=0;nearBook=[];reversalWatch=null;structureCoverage=0;structureSession=structureInterrupt(structureSession,t);structurePressure='';structureFresh=false;}
  syncStructureHistory();
  lastSocket=state.ws;lastGen=state.generation;
  if(state.mode==='live'&&state.wsOpen&&!document.hidden&&!structureCoverage)structureCoverage=t;
  if(state.mode==="live"&&state.wsOpen&&!document.hidden&&!connectedSince)connectedSince=t;
- if(state.mode!=="live"||document.hidden){set("rev154State","WAIT · LIVE / VISIBLE REQUIRED");return}
- updateStructure(t);
+ if(state.mode!=="live"||document.hidden||replayClock!==null){
+  set("rev154State","WAIT · LIVE / VISIBLE REQUIRED");
+  set("rev154Reason","");return;
+ }
+ const x=capture(t,input);
+ updateStructure(t,x);
  let dirty=closeOut(t);
- const x=capture(t),d=reversalDiagnostic(x),ready=d.kind!=="WAIT";
+ const d=reversalDiagnostic(x),ready=d.kind!=="WAIT";
  const changes=liveContext(t,x,d),e=reversalEvidence(x,d,changes);
  reversalWatch=reversalStep(reversalWatch,e,x,t);
  const watch=reversalWatch,status=watch?.status,against=watch?.side>0?"DOWN":"UP";
  const headline=status==='developing'?"DEVELOPING "+against+" REVERSAL":status==='corroborated'?"CORROBORATED "+against+" REVERSAL":status==='false'?"PRIOR "+against+" WARNING INVALIDATED":d.dir?"TRADE-FLOW WATCH":d.kind;
  set("rev154State",headline);el("rev154State").className="big "+(watch||d.dir?"warn":"no");
  const tape=x.tape;
- set("rev154Detail",tape?"60s buy "+fmt((x.flow+1)/2)+" · sell "+fmt((1-x.flow)/2)+" · "+x.count+" trades · "+Math.round(x.volume).toLocaleString()+" XRP · "+(ready?"prior move "+bp(x.trend):"price checks not ready")+" · "+tape.move+" (buy share "+(tape.shift>=0?"+":"")+tape.shift.toFixed(1)+" pp, last 30s vs previous 30s)":"Warming up or insufficient fresh trades in both windows; no eligible diagnostic.");
  const shape=x.candle,shapeNote=shape?"Open 1m: body "+fmt(shape.body)+", upper wick "+fmt(shape.upper)+", lower wick "+fmt(shape.lower):null;
  const eventNote=status==='false'?"Price took out the rejected extreme as prior-direction trades regained control":status==='corroborated'?"Price moved away from the rejected extreme and opposing executed volume grew":status==='developing'?"Wick rejection and weakening trend-side trades; follow-through not established":null;
  const volumeNote=e?.volumeRatio>=1.50||e?.volumeRatio<=.67?"Last 20s executed volume "+e.volumeRatio.toFixed(2)+"× the prior 20s":null;
@@ -2153,7 +2213,28 @@ function refresh(){
  set("rev154Storage",storage?"Browser-local paper journal · export before clearing data. Live page must stay open.":"Storage unavailable · export session results.");
 }
 el("rev154Export").onclick=()=>{const url=URL.createObjectURL(new Blob([JSON.stringify({version:"15.4-reversal-research",description:"Experimental fixed thresholds; Coinbase spot proxy only; manual results unverified; overlapping horizons",rows,checks,stages,structureStageExport:structureExportNotice()},null,2)],{type:"application/json"}));const a=document.createElement("a");a.href=url;a.download="xrp-reversal-research.json";a.click();setTimeout(()=>URL.revokeObjectURL(url),1000)};
-function safe(){try{refresh()}catch(e){set("rev154State","WAIT · diagnostic error");set("rev154Detail",String(e.message||e))}}
+// Repaint the shared minute on every render. Keep the independent follow-up
+// checks and journal on their previous ~2s cadence. Gaps clear immediately.
+let lastReady=false;
+onReversalPressure=(t,d,display)=>{
+ try{
+  const input=reversalWindow(d),{f,old,recent,at,covered}=input;
+  const tape=tapeEvidence(f,old,recent,NaN,covered);
+  const p60=priceAt(at-60000);
+  const prior=covered&&t>=state.spotTime&&t-state.spotTime<=6000&&p60>0&&state.spot>0?
+   'prior move '+bp(10000*Math.log(state.spot/p60)):'price checks not ready';
+  const move=tape?tape.move+' (buy share '+(tape.shift>=0?'+':'')+tape.shift.toFixed(1)+' pp, last 30s vs previous 30s)':'Waiting for five trades in each 30s interval.';
+  const message=covered&&display?'60s buy '+display.buy+' · sell '+display.sell+' · '+display.count+
+   ' · through '+display.stamp+' · '+prior+' · '+move:
+   d.status==='demo'||d.status==='offline'?'Live trade comparison paused.':
+   d.status==='ready'?'No executed trades in this minute.':'Waiting for a verified 60s trade window.';
+  writeFlow('rev154Detail',message);
+  if(!lastPoll||t-lastPoll>=1800||t<lastPoll||lastReady!==covered||state.ws!==lastSocket||state.generation!==lastGen||document.hidden){
+   lastReady=covered;
+   refresh(t,input);
+  }
+ }catch(e){set('rev154State','WAIT · diagnostic error');set('rev154Detail','Reversal checks unavailable.');}
+};
 noteStructureDisconnect=()=>{
  const t=now();
  structureCoverage=0;structureFresh=false;structureSession=structureInterrupt(structureSession,t);
@@ -2161,7 +2242,7 @@ noteStructureDisconnect=()=>{
  paintStructureStage(t,state.spot);
 };
 document.addEventListener('visibilitychange',()=>{if(document.hidden)noteStructureDisconnect();});
-setInterval(safe,2000);safe();
+pressurePaint(now());
 })();
 
 // Move the existing research elements instead of recreating their controls.

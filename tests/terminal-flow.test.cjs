@@ -37,6 +37,13 @@ async function check(){
   ok(compareDirection(.15*s,-.15*s,ready(50)).label==='Mixed','dial threshold');
  }
  ok(compareDirection(-.75,.22,ready(25.9)).share==='74.1% sell','volume is not a probability');
+ for(const buy of [59.99,40.01,60,40,71.25,82.96]){
+  const d={...ready(buy),at:T},text=pressureText(d);
+  paintComparison(T,d);paintSpotTape(text,d);
+  ok($('minuteShare').textContent===text.buy&&describeSplit(d).startsWith(text.buy+' buy / '+text.sell+' sell'),'one display rounding rule '+buy);
+  ok($('spotTapeValue').textContent.toLowerCase()===compareDirection(1,1,d).share,'headline rounds with tape '+buy);
+  if(buy===59.99||buy===40.01)ok($('spotTapeValue').textContent.startsWith('<60%'),'no premature 60% '+buy);
+ }
  ok(compareDirection(null,null,{status:'offline'}).label==='Checking','no data');
  ok(compareDirection(1,1,{status:'ready',n:0,total:0}).label==='Checking','no trades');
  // Check the native frame requirements, including every component of 30m and 4h.
@@ -225,20 +232,23 @@ async function check(){
  time=T+7500;checkCandleCloses(time);await settle();
  time=T+15000;checkCandleCloses(time);await settle();
  ok(calls.filter(isMinute).length===2&&!confirmedFrame(60,time),'bounded retry and no manufactured candle');
- // A streamed open bar can be present even when the broad history omits
- // its final version. Recover the correct time range and time that retry.
+ // A streamed open bar can be present even if the first range omits the
+ // final version. Change only the response, never the clock or the bar.
  resetJobs(T-5000);
  state.history[60]=Array.from({length:30},(_,i)=>bar(T-(30-i)*m));
  state.history[60].at(-1).msiFinal=false;
- response=url=>url.includes('&start=')?raw:[[T/1000-120,.72,.75,.73,.74,100]];
+ response=url=>calls.filter(isMinute).length>1?raw:[[T/1000-120,.72,.75,.73,.74,100]];
  time=T+1700;checkCandleCloses(time);await settle();
  ok(!confirmedFrame(60,time)&&!receiptText(time),'older response cannot confirm a provisional bar');
- time=T+7700;checkCandleCloses(time);await settle();
+ ok(calls.filter(isMinute)[0].url.includes(encodeURIComponent(new Date(T-32*m).toISOString())),'first scheduled request targets this close');
+ time=T+2700;checkCandleCloses(time);await settle();
+ ok(calls.filter(isMinute).length===1,'fast retry still waits for the next update');
+ time=T+3700;checkCandleCloses(time);await settle();
  const retried=calls.filter(isMinute).map(q=>decodeURIComponent(q.url));
  ok(retried.length===2&&retried[1].endsWith('&start='+new Date(T-24*m).toISOString()+'&end='+new Date(T).toISOString()),'receives explicit closed time range');
- ok(confirmedFrame(60,time)&&receiptText(time).includes('7.7s later'),'actual first successful retry is measured');
+ ok(confirmedFrame(60,time)&&receiptText(time).includes('3.7s later'),'actual first successful retry is measured');
  time=T+9000;response=()=>raw;await requestHistoryFrame(60,true);
- ok(receiptText(time).includes('7.7s later'),'redundant updates never overwrite first receipt');
+ ok(receiptText(time).includes('3.7s later'),'redundant updates never overwrite first receipt');
  resetJobs(T-5000);time=T+15000;await requestHistoryFrame(60);
  ok(!receiptText(time),'return to tab after close is not a timing sample');
  time=T+24000;await requestHistoryFrame(60,true);
@@ -265,7 +275,128 @@ async function check(){
  checkCandleCloses(time);await historyJobs.get(60).promise;
  ok(confirmedFrame(60,time)&&historyJobs.get('btc').promise,'1m independent of slow BTC');
  finish([]);await settle();
+ // As seen live, an accepted price may carry an older volume total. Use
+ // the real scheduler and a stub exchange at every native candle boundary.
+ const end=Date.UTC(2026,11,17);
+ async function retryCase(sec,kind){
+  const width=sec*1000,n=sec/60;
+  resetJobs(end-1000);
+  for(const k of historyKeys)if(k!==sec)historyJobs.delete(k);
+  state.history[sec]=Array.from({length:30},(_,i)=>bar(end-(30-i)*width));
+  state.history[sec].at(-1).msiFinal=false;
+  for(let i=0;i<n;i++){
+   if(kind==='partial'&&i===0)continue;
+   cueMinutes.set(end-(n-i-1)*m,{g:state.generation,n:5,total:110,buy:70,sell:40,largest:25,largestSide:'buy',
+    firstId:5*i+1,lastId:5*i+5});
+  }
+  const getBar=()=>state.history[sec].find(b=>b.t===end-width);
+  const matched=()=>closedVolume(sec,getBar()).full;
+  const label=sec+'s '+kind;
+  response=url=>{
+   const right=kind==='match'||kind==='fixed'&&calls.length>=2||kind==='late'&&calls.length===3;
+   if(kind==='empty'&&calls.length===1)return [];
+   return [[(end-width)/1000,.72,.75,.73,.74,(right||kind==='empty'?110:100)*n]];
+  };
+  for(const ms of [2000,3000,4000,6000,9000,10000,12000,59000]){
+   time=end+ms;
+   checkCandleCloses(time);checkCandleCloses(time);await settle();
+   if(ms===2000&&kind==='fixed')ok(confirmedFrame(sec,time)&&!matched(),label+' mismatched total withheld');
+   if(ms===4000&&kind==='fixed')ok(matched()?.total===110*n,label+' corrected immediately after the fast retry');
+   if(ms===4000&&kind==='empty')ok(confirmedFrame(sec,time)&&!!matched(),label+' omitted close corrected');
+   if(ms<10000&&kind==='late')ok(!matched(),label+' no premature split');
+  }
+  const expected=({match:1,fixed:2,late:3,persistent:3,partial:1,empty:2})[kind];
+  ok(calls.length===expected,label+' bounded requests '+calls.length);
+  ok(calls.every(r=>decodeURIComponent(r.url).endsWith('&end='+new Date(end).toISOString())),label+' no open candle requested');
+  ok(new Set(calls.map(r=>r.url)).size===calls.length,label+' distinct aligned queries');
+  ok(!!matched()===!['persistent','partial'].includes(kind),label+' no invented totals');
+  if(kind==='fixed'&&sec===60)ok(receiptText(time).includes('2.0s later'),'volume recheck preserves original price receipt');
+ }
+ for(const seconds of baseFrames){
+  for(const kind of ['match','fixed','late','persistent','partial','empty'])await retryCase(seconds,kind);
+ }
+
 }
+// Run the real reversal module with its own lexical scope and DOM controls.
+// A large sell group leaves the window between two diagnostic ticks. Keep
+// the old array deliberately out of sync to detect a second rolling clock.
+function checkReversal(){
+ const T=Date.UTC(2026,11,17,15,44,40),M=60000;
+ let time=T-1000;
+ Date.now=()=>time;
+ Object.assign(state,{generation:5,wsOpen:true,ws:{},mode:'live',spot:.77,spotTime:time,flowSince:T-130000,
+  flowHeartbeat:time,history:{},model:null,samples:[],trades:[]});
+ for(let i=80;i>=0;i--)state.samples.push({t:T-i*1000,p:.77-i*.00001});
+ let id=0;
+ const add=(t,v,buy)=>{
+  const m={time:new Date(t).toISOString(),trade_id:++id,price:.77,size:v,side:buy?'sell':'buy'};
+  pressureStore(m);state.trades.push({t,p:.77,v,side:buy?'buy':'sell'});
+  return m;
+ };
+ const pulse=()=>{
+  state.spotTime=time;state.flowHeartbeat=time;
+  pressureMark({last_trade_id:id,time:new Date(time).toISOString()},time);
+  pressurePaint(time);
+  ok(!$('rev154State').textContent.includes('error'),'no reversal paint error');
+ };
+ pressureDisconnect(true);
+ add(T-70000,1,true);
+ for(let i=0;i<11;i++)add(T-60500+i,(105054-57887.72)/11,false);
+ for(let i=0;i<95;i++){
+  const buy=i%8!==0;
+  add(T-58000+i*600,57887.72*(buy ? .8304/83 : .1696/12),buy);
+ }
+ pulse();
+ const text=id=>$(id).textContent;
+ ok(text('rev154Detail').includes('60s buy 45.8%')&&text('rev154Detail').includes('106 trades'),'old pressure before rollover');
+ time=T;pulse();
+ ok(text('rev154Detail').includes('60s buy 83.0% · sell 17.0%')&&text('rev154Detail').includes('95 trades'),'new pressure on the very next tick');
+ ok(text('buy')==='83.0% BUY'&&text('minuteShare')==='83.0%'&&text('spotTapeValue')==='83.0% BUY','all pressure readouts advance together');
+ ok(text('rev154Detail').includes(pressureText(pressureSnapshot(time)).count)&&text('rev154Detail').includes(new Date(T).toLocaleTimeString()),'volume and cutoff visible');
+ const evidence=capture(time,reversalWindow(pressureSnapshot(time)));
+ ok(evidence.count===95&&Math.abs(evidence.volume-57887.72)<1e-6&&Math.abs(evidence.flow-.6608)<1e-8,'new reversal evidence uses verified prints');
+ ok(evidence.windows.reduce((sum,w)=>sum+w.n,0)===95,'20s bins use this minute');
+ time=T+1000;
+ const gap=add(time-10,10,true);
+ pressureTape.delete(gap.trade_id);pulse();
+ ok(text('buy')==='BUY —'&&text('minuteShare')==='—'&&!text('rev154Detail').includes('%'),'all panels pause on one missing id');
+ ok(!capture(time,reversalWindow(pressureSnapshot(time))).tape,'no diagnostic on unverified volume');
+ pressureStore(gap);pressurePaint(time);
+ ok(text('rev154Detail').includes('96 trades')&&text('flowNote').includes('96 trades'),'recovered ID appears on both panels');
+ time+=6001;pressurePaint(time);
+ ok(!text('rev154Detail').includes('trades ·')&&text('buy')==='BUY —','stale minute cleared together');
+ document.hidden=true;pressurePaint(time);
+ ok(!text('rev154Detail').includes('%'),'hidden page clears minute');document.hidden=false;
+ state.mode='demo';pressurePaint(time);
+ ok(!text('rev154Detail').includes('%'),'no demo pressure passed to reversal panel');
+ state.mode='live';pressureDisconnect(true);
+ // The verification gap should not keep a completed check looking active.
+ const origin=Math.floor(T/M)*M-M;
+ const original={bar:origin,side:-1,level:.7694,close:.7683,tol:.0001,lastBar:origin,status:'Developing',
+  events:[{at:origin+M,status:'Developing',why:'First close'}]};
+ const seq={seen:origin,events:[original],wick:''};
+ const follow=t=>({t,l:.767,h:.7689,o:.7683,c:.768,v:42,msiFinal:true});
+ time=origin+2*M+7000;
+ structureSession=structureAdvance(seq,null,null,0,time,null);
+ ok(structuralReadout(false).n.includes('Missing reliable closed candle'),'missing close reported');
+ time+=1000;structureFresh=true;
+ structureSession=structureAdvance(structureSession,follow(origin+M),null,0,time,null);
+ ok(structuralReadout(false).n.includes('1 of 3 follow-up closes checked')&&!structuralReadout(false).n.includes('Missing reliable'),'recovered close removes stale missing message');
+ for(let n=2;n<=3;n++){
+  time=origin+(n+1)*M+2000;
+  structureSession=structureAdvance(structureSession,follow(origin+n*M),null,0,time,null);
+ }
+ const summary=structuralReadout(false);
+ ok(summary.s==='DOWN · Volume unconfirmed'&&summary.n.includes('All three closed candles checked'),'volume result separate from missing close');
+ ok(structureSession.events[0].complete&&structureSession.events[0].events[0].at===origin+M,'original warning time unchanged');
+}
+const moduleStart=source.indexOf('(function(){',source.indexOf('/* 15.4 - isolated'));
+const moduleEnd=source.indexOf('\n})();',moduleStart);
+if(moduleStart<0||moduleEnd<0)throw Error('Reversal module missing');
+const reversal=source.slice(moduleStart,moduleEnd)+'\n('+checkReversal.toString()+')();\n})();';
+const reversalDom={...document,querySelector(){return {prepend(){}}}};
+vm.runInNewContext(core+'\n'+reversal,{...env,document:reversalDom},{timeout:30000});
+nodes.clear();
 vm.runInNewContext(core+'\n'+dial+'\n('+check.toString()+')()',env,{timeout:30000})
  .then(()=>console.log(checks+' flow and candle checks passed'))
  .catch(error=>{console.error(error);process.exitCode=1;});

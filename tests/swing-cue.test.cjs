@@ -34,6 +34,7 @@ const document={
  getElementById(id){if(!nodes.has(id))nodes.set(id,new Element());return nodes.get(id);}
 };
 document.getElementById('chart').parentElement=new Element();
+document.getElementById('flowBar').parentElement=new Element();
 const disk=new Map();
 const env={document,window:{devicePixelRatio:2,localStorage:{getItem(k){return disk.get(k)||null;},setItem(k,v){disk.set(k,v);}}},console};
 const start=source.slice(0,source.indexOf('function bookRows('));
@@ -71,6 +72,9 @@ function sample(kind,side=1,sec=60){
  case 'fail':base.push(breakout,inside);current=[-3,-2,-6,-4];break;
  case 'laterFail':base.push(breakout,touch,follow,inside);current=[-3,-2,-6,-4];break;
  case 'none':base.push(breakout,follow);break;
+ case 'twoCloses':base.push(breakout,follow,follow);break;
+ case 'noTouch':base.push(breakout,follow,follow,follow);break;
+ case 'pastTouch':base.push(breakout,touch,follow,follow);break;
  case 'past':base.push(breakout,follow,follow,follow,inside);current=[-3,-2,-6,-4];break;
  case 'deadline':base.push(breakout,follow,follow,touch);break;
  case 'newPivot':base.push(breakout,[5,10,3,7],[7,8,4,6],touch);break;
@@ -88,6 +92,9 @@ function testLogic(assert){
    const r=read(kind);assert(r.title===want&&r.price===anchor,[s,kind,want,JSON.stringify(r)].join(' '));
   }
   assert(read('past').title!=='Break failed','outside tracking window');
+  assert(read('twoCloses').why==='No retest yet','second close still open '+s);
+  assert(read('noTouch').why==='No retest · Complete','third close ends the check '+s);
+  assert(read('pastTouch').why==='Retested · Complete','previous retest preserved '+s);
   assert(read('hold',null).title==='Retest','no volume');
   assert(read('hold',{buy:50,sell:50,total:100}).title==='Retest','even flow');
   assert(read('hold',{buy:proof.sell,sell:proof.buy,total:100}).title==='Retest','opposition');
