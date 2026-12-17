@@ -34,8 +34,11 @@ const document={
  getElementById(id){if(!nodes.has(id))nodes.set(id,new Element());return nodes.get(id);}
 };
 document.getElementById('chart').parentElement=new Element();
-const env={document,window:{devicePixelRatio:2,localStorage:{getItem(){return null;}}},console};
+const disk=new Map();
+const env={document,window:{devicePixelRatio:2,localStorage:{getItem(k){return disk.get(k)||null;},setItem(k,v){disk.set(k,v);}}},console};
 const start=source.slice(0,source.indexOf('function bookRows('));
+const structureFns=source.slice(source.indexOf('function sumFlow('),source.indexOf('function tapeEvidence('))+
+  source.slice(source.indexOf('function structureBacked('),source.indexOf('function structureAdvance('));
 const buttons=source.slice(source.indexOf("$('chartTools').replaceChildren"),source.indexOf('for(let b of document.querySelectorAll(\'[data-tab]\')'));
 if(!buttons.length||!start.includes('function readSwingTest('))throw Error('Expected the Terminal chart and swing cue.');
 function run(){
@@ -78,7 +81,7 @@ function sample(kind,side=1,sec=60){
 }
 function testLogic(assert){
  for(const s of [1,-1]){
-  const proof={buy:s>0?70:30,sell:s>0?30:70,total:100,n:5};
+  const proof={buy:s>0?70:30,sell:s>0?30:70,total:100,n:5,largest:30,largestSide:'buy'};
   const read=(kind,d=proof)=>{const rows=sample(kind,s),open=rows.pop();return readSwingTest(rows,pivots(rows),open,d);};
   const cases={faded:s>0?'Back below':'Back above',test:'Testing '+(s>0?'resistance':'support'),first:'Closed '+(s>0?'above':'below'),risk:'Break at risk',retesting:'Retesting',hold:'Break held',wick:'Wick only',fail:'Break failed',laterFail:'Break failed',same:'Retest',none:'Still '+(s>0?'above':'below'),deadline:'Break held',wickRetest:'Break held',newPivot:'Break held',backAtRisk:'Break at risk'};
   for(const [kind,want] of Object.entries(cases)){
@@ -92,14 +95,25 @@ function testLogic(assert){
  }
 }
 // No network. Supply deterministic native candle histories and trade messages.
+function minuteSample(side,share,n,firstId,peak=30){
+ return {total:100,n,buy:side>0?share:100-share,sell:side>0?100-share:share,
+  firstId,lastId:firstId+n-1,largest:peak,largestSide:side>0?'buy':'sell',epoch:pressureEpoch,g:state.generation};
+}
+function prefixMinutes(end,sec,side,share=70,firstId=2){
+ for(let j=0;j<sec/60-1;j++){
+  cueMinutes.set(end-sec*1000+(j+1)*60000,minuteSample(side,share,5,firstId+j*5));
+ }
+}
 function fixture(kind='hold',s=1,sec=60,volume='ok'){
  const rows=sample(kind,s,sec),unit=sec===1800?900:sec===14400?3600:sec,count=sec/unit;
- const base=rows.flatMap(b=>Array.from({length:b.msiFinal?count:1},(_,i)=>({...b,t:b.t+unit*1000*i,v:b.v})));
+ const base=rows.flatMap(b=>Array.from({length:b.msiFinal?count:1},(_,i)=>({...b,t:b.t+unit*1000*i,v:b.v*unit/60})));
  Object.assign(state,{mode:'live',wsOpen:true,spot:rows.at(-1).c,spotTime:clock-10,flowHeartbeat:clock,flowSince:clock-300000,chartTF:sec,historyTime:clock,history:{[unit]:base},trades:[]});
  if(unit!==60)state.history[60]=sample('watch',s);
  pressureDisconnect(true);
+ const offset=5*(sec/60-1);
+ if(volume!=='onlyLast')prefixMinutes(fixedEnd,sec,s);
  const high=s>0?'sell':'buy',low=s>0?'buy':'sell';
- const trade=(id,dt,side,size)=>pressureStore({trade_id:id,price:anchor,size,side,time:new Date(fixedEnd+dt).toISOString()});
+ const trade=(id,dt,side,size)=>pressureStore({trade_id:id+offset,price:anchor,size,side,time:new Date(fixedEnd+dt).toISOString()});
  trade(1,-61000,high,100);
  trade(2,-60000,high,20);
  if(volume!=='gap')trade(3,-48000,high,20);
@@ -109,7 +123,7 @@ function fixture(kind='hold',s=1,sec=60,volume='ok'){
  trade(7,0,low,800);
  trade(8,3500,low,100);
  if(volume==='conflict')trade(4,-35000,high,80);
- pressureMark({time:new Date(clock-100).toISOString(),last_trade_id:8},clock);
+ pressureMark({time:new Date(clock-100).toISOString(),last_trade_id:8+offset},clock);
  state.model=model();
  return rows;
 }
@@ -119,7 +133,7 @@ function testUpdates(ok){
   const rows=sample(kind,s),open=rows.pop();
   return readSwingTest(rows,pivots(rows),open,proof);
  };
- const evidence=(s,share,n=5)=>({total:100,n,buy:s>0?share:100-share,sell:s>0?100-share:share,g:state.generation,epoch:pressureEpoch});
+ const evidence=(s,share,n=5)=>minuteSample(s,share,n,10);
  for(const s of [1,-1]){
   const side=s>0?'buying':'selling';
   for(const [share,n,strong] of [[50,12,false],[50.1,15,false],[59.99,17,false],[60,4,false],[100,1,false],[60,5,true],[90,50,true]]){
@@ -156,8 +170,12 @@ function testUpdates(ok){
    const seq=sample('laterFail',s,sec).slice(0,-1);
    const origin=seq[32].t+sec*1000;
    cueMinutes.clear();
-   cueMinutes.set(origin,evidence(s,66,9));
-   cueMinutes.set(origin+sec*1000,evidence(s,69,8));
+   for(const b of seq)b.v=100*sec/60;
+   const id=2+5*(sec/60-1),finalId=id+9+5*(sec/60-1);
+   prefixMinutes(origin,sec,s,66);
+   cueMinutes.set(origin,minuteSample(s,66,9,id));
+   prefixMinutes(origin+sec*1000,sec,s,69,id+9);
+   cueMinutes.set(origin+sec*1000,minuteSample(s,69,8,finalId));
    const history=n=>collectBreaks(ev(seq.slice(0,n))).find(e=>e.level===anchor&&e.side===s);
    const first=history(33),held=history(34),last=history(36);
    ok(first?.at===origin&&first?.state==='Awaiting retest'&&first?.steps.length===0,label+' break alone');
@@ -167,7 +185,7 @@ function testUpdates(ok){
    ok(!last?.steps.at(-1)?.proof&&last?.complete,label+' no backfilled volume on failure');
    ok(!collectBreaks(ev(sample('wick',s,sec).slice(0,-1))).some(e=>e.level===anchor&&e.side===s),label+' wick excluded');
    ok(collectBreaks(ev(sample('past',s,sec).slice(0,-1))).every(e=>e.level!==anchor||!e.failedAt),label+' failure window stops at three');
-   cueMinutes.set(origin+sec*1000,evidence(s,50.1,10));
+   cueMinutes.set(origin+sec*1000,minuteSample(s,50.1,10,finalId));
    ok(history(34)?.state==='Retest',label+' weak volume in history');
    cueMinutes.set(origin+sec*1000,{...evidence(s,95),g:state.generation-1});
    ok(!history(34)?.steps[0]?.proof,label+' never mix sessions');
@@ -181,6 +199,161 @@ function testUpdates(ok){
  ok(elapsedBreak(250000)==='4m'&&elapsedBreak(90000000)==='1d 1h','break ages');
 }
 
+function testReliability(ok){
+ const M=60000,T=fixedEnd,originalNow=Date.now;
+ function stream(s,plan){
+  pressureDisconnect(true);
+  let id=0,t=T-plan.length*M;
+  Date.now=()=>t;
+  const order=(at,positive,size)=>{
+   const msg={trade_id:++id,price:anchor,size,side:(positive===(s>0))?'sell':'buy',time:new Date(at).toISOString()};
+   pressureStore(msg);return msg;
+  };
+  order(t-1000,true,1000);
+  for(const pack of plan){
+   const start=t;t+=M;
+   const parts=pack==='block'?[96,-1,-1,-1,-1]:pack==='half'?[50,20,-10,-10,-10]:
+    pack==='below'?[49.99,20.01,-10,-10,-10]:
+    pack===82?[18,18.5,-7,-6.5,22.75,22.75,-2.25,-2.25]:
+    [pack/3,pack/3,pack/3,-(100-pack)/2,-(100-pack)/2];
+   const dates=parts.length===8?[3,12,24,39,48,51,55,59]:[2,14,29,44,58];
+   parts.forEach((v,j)=>{const q=order(start+dates[j]*1000,v>0,Math.abs(v));pressureStore(q);});
+   const mark={last_trade_id:id,time:new Date(t).toISOString()};
+   pressureMark(mark,t);cueVolume(t);
+  }
+  Object.assign(state,{spot:anchor,spotTime:T,flowHeartbeat:T});
+  const d=pressureSnapshot(T),b={t:T-plan.length*M,v:100*plan.length,msiFinal:true};
+  return {d,b,proof:proofForClose(plan.length*60,b),lastId:id};
+ }
+ function fakeFrame(sec,b){return {sec,bar:b,m:{score:.2}};}
+ function record(sec,b,t){
+  state.chartTF=sec;state.model={historyFresh:true};
+  splitCache=comparisonFor(fakeFrame(sec,b));paintComparison(T,t);
+ }
+ function makeFrame(rows,sec=60){
+  return {sec,rows,bar:rows.at(-1),m:{pv:pivots(rows)}};
+ }
+ for(const s of [1,-1]){
+  fixture('hold',s);
+  const side=s>0?'buy':'sell';
+  const opposite=s>0?'sell':'buy';
+  const prior=sumFlow([10,10,10,10,10].map(v=>({side,v})));
+  const tape=values=>({prior,recent:sumFlow(values.map(v=>({v:Math.abs(v),side:v>0?side:opposite})))});
+  ok(!structureBacked(tape([96,-1,-1,-1,-1]),s),'one print does not corroborate structure '+s);
+  ok(!structureBacked(tape([50,20,-10,-10,-10]),s),'half of volume cannot corroborate structure '+s);
+  ok(structureBacked(tape([25,25,20,-15,-15]),s),'distributed volume corroborates structure '+s);
+  ok(!structureBacked(tape([25,25,20,-15,-15]),-s),'opposing volume cannot corroborate structure '+s);
+  for(const sec of [60,300]){
+   const plan=sec===60?['block']:[70,70,70,70,'block'];
+   const {d,b,proof}=stream(s,plan);
+   const rows=sample('hold',s,sec),open=rows.pop();rows.at(-1).v=b.v;
+   const read=readSwingTest(rows,pivots(rows),open,proof);
+   ok(d[side]===96&&d.total===100&&d.n===5&&d.largest===96&&d.largestSide===side,'exact single print '+s+sec);
+   ok(gradeRetest(proof,s).strong===false&&read.why==='One trade dominates'&&read.title==='Retest','no strong call '+s+sec);
+   ok(compareDirection(s,s,d).label==='One trade','single trade cannot align trends '+s+sec);
+   ok(compareDirection(-s,s,d).label==='Conflict','trend conflict preserved '+s+sec);
+   ok(effortAt(T,d).kind==='concentrated','no exhaustion from one trade '+s+sec);
+   record(sec,b,d);
+   ok($('tradeWarning').textContent.includes('96.0%')&&$('minuteShare').textContent===(s>0?'96.0%':'4.0%'),'share remains visible '+s+sec);
+   ok($('splitDetail').textContent.includes('Remaining volume'),'discloses remaining volume '+s+sec);
+  }
+  ok(!gradeRetest(stream(s,['half']).proof,s).strong,'50% is included '+s);
+  ok(gradeRetest(stream(s,['below']).proof,s).strong,'49.99% is below limit '+s);
+  const {proof,d,b}=stream(s,[27,27,27,27,82]);
+  ok(proof.full?.n===28&&Math.abs(proof.full[side]-190)<1e-8,'5m exact 38 percent '+s);
+  ok(d[side]===82&&d.live15[side]/d.live15.total===.91,'rolling 82 and 91 percent '+s);
+  ok(gradeRetest(proof,s).label==='Volume conflict','a final burst does not confirm the full candle '+s);
+  record(300,b,d);
+  ok($('closedShare').textContent===(s>0?'38.0%':'62.0%')&&$('shortShare').textContent===(s>0?'91.0%':'9.0%'),'comparison values '+s);
+  ok($('tradeWarning').textContent.includes('disagree'),'direction disagreement named '+s);
+  record(300,b,{...d,live15:{...d.live15,largest:d.live15.total*.7}});
+  ok(['disagree','15s','70.0%'].every(x=>$('tradeWarning').textContent.includes(x)),'short trade warning preserves candle conflict '+s);
+  ok(!proofForClose(300,{...b,msiFinal:false}),'open candle excluded '+s);
+  const confirmed=stream(s,[70,70,70,70,70]);
+  ok(gradeRetest(confirmed.proof,s).strong,'verified full support '+s);
+  const middle=cueMinutes.get(T-2*M);
+  cueMinutes.delete(T-2*M);cueRevision++;
+  const hole=proofForClose(300,b);
+  ok(hole.have===4&&!hole.full&&!gradeRetest(hole,s).strong,'missing minute '+s);
+  record(300,b,confirmed.d);
+  ok($('closedShare').textContent==='4/5 min','coverage instead of made-up split '+s);
+  for(const altered of [{g:-1},{lastId:middle.lastId+1},{firstId:middle.firstId+1,lastId:middle.lastId+1},{largest:0}]){
+   cueMinutes.set(T-2*M,{...middle,...altered});
+   ok(!proofForClose(300,b).full,'invalid minute '+s+JSON.stringify(altered));
+  }
+  cueMinutes.set(T-2*M,middle);
+  ok(!proofForClose(300,{...b,v:501}).full,'volume mismatch '+s);
+  ok(!gradeRetest({...confirmed.proof,full:{...confirmed.proof.full,largest:300}},s).strong,'large print earlier in the candle '+s);
+  const before=cueMinutes.get(T);
+  pressureStore({trade_id:before.firstId,price:anchor,size:999,side:'buy',time:new Date(T-58000).toISOString()});
+  ok(!proofForClose(300,b)&&pressureSnapshot(T).live15?.total>0,'a contradictory final-minute trade removes that proof '+s);
+  $('flowBar').parentElement={style:{}};pressurePaint(T);
+  ok($('buy').textContent==='BUY —'&&$('minuteShare').textContent==='—','no stale 60s fallback on a gap '+s);
+  const mark=stream(s,[70,70,70,70,70]);
+  const late={trade_id:mark.lastId+1,price:anchor,size:2000,side:'buy',time:new Date(T).toISOString()};
+  pressureStore(late);
+  pressureMark({last_trade_id:late.trade_id,time:new Date(T).toISOString()},T);
+  cueVolume(T);
+  ok(pressureSnapshot(T).largest===2000&&proofForClose(300,b).full.total===500,'boundary fill belongs to rolling only '+s);
+  state.wsOpen=false;paintComparison(T,pressureSnapshot(T));
+  ok($('closedShare').textContent==='—'&&$('shortShare').textContent==='—','no stale comparison '+s);
+  state.wsOpen=true;
+ }
+ Date.now=originalNow;
+ // Follow price from the breakout, and separately from the actual observed
+ // retest. Price-only history never backfills a retest that was not seen.
+ for(const s of [1,-1]){
+  observed.clear();pressureDisconnect(true);
+  const seq=sample('laterFail',s).slice(0,-1);
+  const first=seq[32],test=seq[33],testAt=test.t+M;
+  const at=(i)=>makeFrame(seq.slice(0,i));
+  ok(followResult(seq.slice(0,35),32,s,anchor,M)==='pending','two closes pending '+s);
+  ok(followResult(seq,32,s,anchor,M)==='failed','third close failure '+s);
+  const initialRegime=regimeAt(seq,32);
+  const further={...seq.at(-1),t:seq.at(-1).t+M,c:first.c,h:Math.max(first.h,anchor+.01),l:Math.min(first.l,anchor-.01)};
+  seq.push(further);
+  ok(followResult(seq,33,s,anchor,M)==='failed','failure before recovery '+s);
+  ok(regimeAt(seq,32)===initialRegime,'no future regime data '+s);
+  for(const [label,diff] of [['held',0],['held',1],['faded',-.5]]){
+   const held=seq.slice(0,36).map(b=>({...b}));
+   held[35]={...held[35],o:anchor,c:anchor+s*(.0005+.0001*diff),l:anchor-.005,h:anchor+.005};
+   ok(followResult(held,32,s,anchor,M)===label,'terminal distance '+s+diff);
+   held[34].msiFinal=false;
+   ok(followResult(held,32,s,anchor,M)==='pending','unverified follow-up '+s+diff);
+  }
+  const replay=measureResults(at(37),true);
+  ok(!observed.size&&!replay.strong.All.n&&!replay.strong.All.pending,'no invented historical retests '+s);
+  cueMinutes.set(testAt,minuteSample(s,70,5,15));
+  measureResults(at(37),true);
+  ok(!observed.size,'no late credited retest '+s);
+  const live=measureResults(at(34),true);
+  ok(live.strong.All.pending===1&&live.strong.All.n===0,'starts after a retest '+s);
+  measureResults(at(34),true);
+  ok(observed.size===1,'deduplication '+s);
+  ok(measureResults(at(36),true).strong.All.pending===1,'price check and retest check have separate clocks '+s);
+  const stats=measureResults(at(37),true);
+  ok(stats.strong.All.failed===1&&stats.strong.All.n===1&&!stats.strong.All.pending,'one completed retest '+s);
+  ok(stats.strong[regimeAt(seq,33)].failed===1,'regime at retest '+s);
+  for(const population of [stats.strong,stats.price]){
+   ok(population.All.n===regimes.reduce((sum,k)=>sum+population[k].n,0),'totals across regimes '+s);
+   ok(population.All.n===population.All.held+population.All.faded+population.All.failed,'outcomes are exclusive '+s);
+  }
+  const saved=terminalStorage.getItem(resultKey);
+  ok(!saved.includes(String(anchor))&&!saved.includes('buy')&&!saved.includes('price'),'no prices or trades saved '+s);
+  observed.clear();cueMinutes.clear();restoreObservations();
+  ok(measureResults(at(37),false).strong.All.failed===1,'restored local observation '+s);
+  ok(!measureResults(makeFrame(seq,300),false).strong.All.n,'timeframes isolated '+s);
+  invalidateObserved(testAt);
+  ok(!observed.size,'revoke contradictory evidence '+s);
+  const body=resultTable('Retests',stats.strong).children[2];
+  ok(body.children.length===4&&body.children[3].children[4].textContent==='1','results rendered '+s);
+ }
+ const save=window.localStorage.setItem;
+ window.localStorage.setItem=()=>{throw Error('Storage blocked');};saveObservations();
+ ok(!resultLocal,'storage unavailable degrades to session');
+ window.localStorage.setItem=save;
+}
+
 function runUiTests(){
  const results=[],ok=(v,msg)=>{if(!v)results.push(msg);checks++};
  let checks=0;
@@ -188,7 +361,7 @@ function runUiTests(){
  const explain=()=>$('levelCue').querySelector('.cueDetail').textContent;
  const marker=document.querySelector('.cueMark');
  const paint=()=>{state.model=model();msiPaint();draw(state.model)};
- testLogic(ok);testUpdates(ok);
+ testLogic(ok);testUpdates(ok);testReliability(ok);
  for(const [label,sec] of frames){
   for(const s of [1,-1]){
    fixture('hold',s,sec);paint();
@@ -196,6 +369,11 @@ function runUiTests(){
    ok(!marker.hidden&&parseFloat(marker.style.top)>0,label+' marker');
    ok(explain().includes(s>0?'70.0%':'30.0%')&&explain().includes('Current 60s volume'),label+' historical vs current');
    ok(pressureSnapshot(clock).buy>pressureSnapshot(clock).sell?s<0:s>0,label+' pressure flipped after closed retest');
+   if(sec>60){
+    fixture('hold',s,sec,'onlyLast');paint();
+    ok(title()==='Retest'&&$('levelCue').innerText.includes('Full split unavailable'),label+' one minute cannot confirm full retest '+s);
+    ok($('closedShare').textContent==='1/'+sec/60+' min',label+' incomplete fraction '+s);
+   }
    for(const v of ['gap','conflict']){
     fixture('hold',s,sec,v);paint();
     ok(title()==='Retest'&&$('levelCue').innerText.includes('unverified'),label+' '+v+' blocks hold');
@@ -247,4 +425,4 @@ function runUiTests(){
  console.log(result.checks+' checks, '+result.results.length+' failed');
  if(result.results.length)throw Error(result.results.join('\n'));
 }
-vm.runInNewContext('Date.now=()=>Date.UTC(2026,11,17)+4000;\n'+start+'\n'+buttons+'\n('+run.toString()+')();',env,{timeout:30000,filename:'offline-tests.js'});
+vm.runInNewContext('Date.now=()=>Date.UTC(2026,11,17)+4000;\n'+start+'\n'+structureFns+'\n'+buttons+'\n('+run.toString()+')();',env,{timeout:30000,filename:'offline-tests.js'});

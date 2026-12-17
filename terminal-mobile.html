@@ -118,6 +118,30 @@ table td,table th,.log div{border-color:#342844}details summary{color:#c6afff}
  .candleContext summary span{grid-row:2;font-size:11.5px}
 }
 
+#flowContext[data-signal="One trade"]{--tone:var(--amber);background:#302331}
+#volumeCompare summary{display:grid;grid-template-columns:minmax(0,1.15fr) repeat(3,minmax(0,1fr)) auto;gap:4px 6px;padding:8px 10px;align-items:center}
+#volumeCompare summary:after{grid-row:1;grid-column:5}
+#volumeCompare summary .flowCell{grid-row:1;display:grid;gap:1px;text-align:center;border-left:1px solid #433155}
+#volumeCompare small{font-size:11px;color:#bcadcf}
+#volumeCompare strong{font-size:13px;color:#f6f3ff;font-weight:650;line-height:1.35}
+#volumeCompare [data-heavy="yes"],#volumeCompare #tradeWarning{color:var(--amber)}
+#volumeCompare #tradeWarning{grid-column:1/-1;grid-row:2;text-align:left;font-size:11.5px;font-weight:600;line-height:1.4;white-space:normal}
+#volumeCompare #tradeWarning:empty{display:none}
+#breakStats table{width:100%;table-layout:fixed;font-variant-numeric:tabular-nums;white-space:normal;margin:5px 0 9px}
+#breakStats caption{color:#f3edff;text-align:left;font-size:12px;line-height:1.4;padding:5px 0;font-weight:600}
+#breakStats :is(th,td){font-size:11.5px;background:none;position:static;padding:5px 2px;text-align:right;border-color:#35294a;white-space:normal}
+#breakStats th{color:#cbbae4}
+#breakStats tr>:first-child{text-align:left;width:26%}
+#breakStats tr>:nth-child(2){width:13%}
+#breakStats td small{color:#beafd0;display:block;font-size:10.5px}
+#breakStats tr:last-child th,#breakStats tr:last-child td{color:#f3edff}
+#breakStats p{margin:7px 0 0;color:#c5b8d8}
+#statsRange{font-variant-numeric:tabular-nums}
+@container (max-width:350px){
+ #volumeCompare summary{grid-template-columns:minmax(0,1fr) repeat(3,minmax(0,1fr)) auto;padding-inline:7px;column-gap:3px}
+ #volumeCompare summary b,#volumeCompare strong{font-size:11.5px}
+ #volumeCompare small{font-size:10px}
+}
 </style></head><body><header><div><h1>XRP ORACLE <span>TERMINAL / PURPLE EDITION</span></h1><div class="sub">KXXRP15M / EARLY MOVEMENT RADAR / PAPER ONLY</div></div><div class="controls"><span class="pill" id="modeBadge">CONNECTING</span><span class="pill" id="feedBadge">FEED —</span><button id="liveBtn">Live</button><button id="demoBtn">Demo</button><button id="voiceBtn">Voice: off</button><button id="reconnect">Reconnect</button></div></header><div class="terminal-top">NEW PURPLE MOBILE TERMINAL · Browser data and existing diagnostics are experimental and may be unavailable. No verified settlement prediction. New model panels remain blank until validated. <a href="./index.html">Original website</a></div><div role="status" style="background:#392c1f;color:#ffe3b0;border-bottom:1px solid #a47942;padding:12px 16px;font:600 14px system-ui">RESEARCH ONLY — this legacy dashboard is not connected to the independently trained Colab worker. Do not treat its experimental scores as verified live Kalshi predictions. <a href="./research.html" style="color:#b9d9ff">Open verified research status</a>.</div><main class="layout"><aside><div class="card"><div class="label">Market direction · spot</div><div id="direction" class="big no">—</div><div id="alignment" class="sub">Waiting for candles</div><div class="bar"><div id="biasBar"></div></div><div class="spot-desk"><div id="spotMeter" class="spot-meter" hidden role="img" aria-label="Closed-candle alignment unavailable"><svg viewBox="0 0 200 108" aria-hidden="true" focusable="false"><path d="M20 94 A80 80 0 0 1 180 94" pathLength="100" fill="none" stroke="var(--line)" stroke-width="10"/><path d="M20 94 A80 80 0 0 1 180 94" pathLength="100" fill="none" stroke="var(--red)" stroke-width="10" stroke-dasharray="42.5 57.5"/><path d="M20 94 A80 80 0 0 1 180 94" pathLength="100" fill="none" stroke="var(--green)" stroke-width="10" stroke-dasharray="0 57.5 42.5 0"/><circle id="spotMeterNeedle" r="5" cx="100" cy="14" fill="#fff" stroke="var(--dark)" stroke-width="2" style="visibility:hidden"/><text x="100" y="72" text-anchor="middle" font-size="20" font-weight="800" fill="var(--muted)" id="spotMeterValue">—</text><text x="100" y="91" text-anchor="middle" font-size="10" fill="var(--muted)">BEARISH ↔ BULLISH</text></svg><div class="sub" id="spotMeterCaption">Closed-candle alignment · waiting for data</div></div><div class="spot-tape"><div class="label">Executed trades · 60s</div><div id="spotTapeValue" class="medium no">—</div><div class="sub" id="spotTapeNote">Waiting for verified trades</div></div></div><div class="split sub"><span>Bullish share</span><span>Bearish share</span></div></div><div class="card"><div class="label">Selected settlement model · experimental</div><div class="big" id="prob">—</div><div class="sub" id="probNote">No verified target</div><div class="bar"><div id="probBar"></div></div><div class="split sub"><span id="pup">UP —</span><span id="pdown">DOWN —</span></div></div><div class="card full" style="border-color:#527ca7"><div class="split"><div class="label">13.0 · connection intelligence</div><button id="v13Retry">Auto reconnect Kalshi</button></div><div id="v13Connection" class="sub">Checking…</div><div id="v13Proxy" class="sub"></div></div><div class="card full"><div class="label">Action oracle · research only</div><div id="action" class="medium warn">NO TRADE</div><div id="actionWhy" class="sub">Waiting for data integrity checks.</div></div><div class="card full"><div class="split"><div class="label">Top-down alignment</div><small>Closed bars</small></div><div id="timeframes"></div></div><div class="card"><div class="label">Flip risk · heuristic</div><div id="flip" class="medium">—</div><div class="sub" id="flipNote">Not a probability</div></div><div class="card"><div class="label">Market regime</div><div id="regime" class="medium">—</div><div id="regimeNote" class="sub">ATR / efficiency</div></div><div class="card full"><div class="label">Early warning · 1–5m</div><div id="warning" class="warn" style="font-weight:700;margin-top:5px">Waiting for market structure</div><div id="warningNote" class="sub" style="margin-top:5px">Alerts depend on feed freshness.</div></div><div class="sub full">Price source: Coinbase XRP-USD (spot proxy). Kalshi settlement uses the contract's specified index, not this exchange.</div></aside><section class="right"><div class="metrics"><div class="card"><div class="label">XRP spot</div><div class="medium" id="spot">—</div><small id="spotNote">Awaiting live quote</small></div><div class="card"><div class="label">Contract target</div><div class="medium" id="target">—</div><small id="targetNote">Kalshi / manual</small></div><div class="card"><div class="label">Distance to target</div><div class="medium" id="distance">—</div><small id="btc">BTC —</small></div><div class="card"><div class="label">Contract closes in</div><div class="medium" id="countdown">—</div><small id="contractNote">No contract loaded</small></div></div><div class="card" style="margin:10px 0;border-color:#527ca7"><div class="split"><b>CONTRACT CONNECTION &amp; QUICK SETUP</b><button id="quickRetry">Retry Kalshi</button></div><div id="quickStatus" class="sub" style="margin:6px 0">Checking connection…</div><div id="quickManualSlot" class="settingsgrid" style="margin:8px 0"></div><button id="quickNext">Fill next local 15-minute close</button> <small>Confirm close against Kalshi before applying. Manual target is research only.</small><div class="sub" id="quickInputStatus" style="margin-top:8px"></div><div class="foot">Spot live does not imply Kalshi or Kraken is connected. No live forecast is invented when inputs are missing.</div></div><div class="card" style="margin:10px 0;border-color:#527ca7"><div class="label">11.1 • Adaptive learning / 90% research goal</div><div class="medium accent" id="aStatus">Waiting for live data</div><div class="sub">Learns from prior resolved observations. Confidence is experimental, not a verified win rate. 250 observations minimum per horizon; no retrospective predictions. Stores up to 800 recent observations per horizon; export regularly.</div><div class="tablewrap" style="margin-top:9px"><table><thead><tr><th>Horizon</th><th>Learning history</th><th>Current forecast</th><th>Research gate</th><th>Prospective selected accuracy</th><th>Coverage</th><th>95% lower bound</th><th>Historical diagnostic</th></tr></thead><tbody id="aLiveRows"></tbody></table></div><div class="foot" id="aNote"></div><div class="foot">*Qualified means the statistical goal gate passed on previous recorded paper predictions, not that a future result is guaranteed. Settlement forecasts appear only at fixed 5m / 2m checkpoints with verified contracts. Earlier 11.0 alerts below remain heuristic and independent of this gate.</div><details style="margin-top:10px"><summary>Adaptive stress test • same holdout for both models</summary><p><button id="aSimButton">Run 25,000 synthetic scenarios</button></p><div class="sub" id="aSimStatus">Ready</div><div class="tablewrap"><table><thead><tr><th>Artificial scenario</th><th>Holdout cases</th><th>11.0 all</th><th>11.0 selected</th><th>11.1 all</th><th>11.1 selected</th><th>11.1 coverage</th><th>95% lower bound</th></tr></thead><tbody id="aSimRows"></tbody></table></div><p class="foot">No real XRP data in this simulation. It tests behavior under assumed signal, noise, regime shift, random outcomes and missing feeds. Real prospective records come only from Live mode.</p></details></div><div class="card full" style="border-color:#527ca7"><div class="label">13.0 · real outcome validation lab</div><p class="sub">Fetch official settled KXXRP15M outcomes and historical minute bid/ask candles. Test an independent quote-only calibration model against raw market midpoint on a chronological 60/40 split. No order-book history is invented; no results qualify the live Oracle.</p><div class="split" style="flex-wrap:wrap"><select id="v13Count"><option value="120">120 contracts</option><option value="300" selected>300 contracts</option><option value="600">600 contracts</option></select><button id="v13Run">Run real replay</button><button id="v13Export">Export replay data</button></div><p class="sub" id="v13Note">Not run yet. Requires a reachable Kalshi API or your configured proxy.</p><div style="overflow-x:auto"><table><thead><tr><th>Time left</th><th>Train / test</th><th>Raw accuracy</th><th>Calibrated accuracy</th><th>Brier raw / cal</th><th>90%+ calls</th><th>95% lower bound</th></tr></thead><tbody id="v13Results"></tbody></table></div></div><div class="card" style="margin:10px 0;border-color:#65a8ff"><div class="split"><div><div class="label">12.0 • settlement learning lab · paper only</div><div class="medium accent" id="v12Status">Waiting for verified data</div></div><label class="sub"><input type="checkbox" id="v12Record" checked> Learn from live settlements</label></div><p class="sub">Separate models at 14, 10, 5 and 2 minutes remaining. Long-history and recent-history learners compete against the Kalshi midpoint using previously resolved forecasts. The original 11.2 engines and controls remain unchanged.</p><div class="tablewrap"><table><thead><tr><th>Time left</th><th>Training samples</th><th>Frozen contract forecast</th><th>Research gate</th><th>90%+ selected accuracy</th><th>Coverage</th><th>95% lower bound</th><th>Brier: model / market / proxy</th><th>Weights: slow / fast / market</th></tr></thead><tbody id="v12Rows"></tbody></table></div><div class="foot" id="v12Storage"></div><p class="foot">No prediction before at least 100 resolved observations per checkpoint. Research gate requires at least 100 prospective selected calls, nominal Wilson lower bound ≥90%, and better recent Brier than the market. Dependence between contracts can make the bound optimistic. Confidence is experimental; no automatic trades. Live collection requires this page to stay open; missed checkpoints are not backfilled.</p><button id="v12Export">Export 12.0 journal</button> <button id="v12Sim">Run learning replay</button><details style="margin-top:8px"><summary>Synthetic replay results</summary><div id="v12SimNote" class="sub">Ready</div><div class="tablewrap"><table><thead><tr><th>Artificial scenario</th><th>Scored</th><th>Selected accuracy</th><th>Coverage</th><th>Model Brier</th><th>Market Brier</th><th>Proxy Brier</th></tr></thead><tbody id="v12SimRows"></tbody></table></div></details></div><div class="card" id="radarPanel" style="margin:10px 0;border-color:#416b93"><div class="split"><div><div class="label">11.1 • predictive intelligence bot • research only</div><div id="radarSignal" class="medium warn">WAITING FOR DATA</div></div><label class="sub"><input type="checkbox" id="radarVoice"> Legacy heuristic voice alerts</label></div><div class="sub" id="radarFeed">Connecting</div><div class="sub" id="radarReason">Requires at least 30 seconds of healthy data</div><div id="radarFeatures" style="font-size:11px;margin:8px 0;color:#b8c9df"></div><div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:10px"><div class="card"><div class="label">Future spot direction • heuristic scores −100 to +100</div><table><thead><tr><th>Horizon</th><th>Score</th><th>Signal</th></tr></thead><tbody id="radarH"></tbody></table></div><div class="card"><div class="label">15-minute settlement • separate experimental model</div><div id="radarSettle" class="medium accent">—</div><div class="sub" id="radarSettleNote"></div><div class="foot" style="margin-top:8px">Coinbase spot-average proxy. Not CF Benchmarks. No settlement forecast during final minute in this extension. The old settlement engine remains below.</div><label class="sub"><input id="radarRecord" type="checkbox" checked> Record live paper observations</label><button id="radarExport" style="margin-top:6px">Export radar journal</button></div></div><details style="margin-top:10px"><summary>Validation lab • spot and official settlement results</summary><p class="sub" id="radarJournalNote">No observed results</p><div class="tablewrap"><table><thead><tr><th>Spot horizon</th><th>All valid directions</th><th>Alerts only</th><th>Alert coverage</th><th>Momentum baseline</th></tr></thead><tbody id="radarPerf"></tbody></table></div><div class="foot">Flat and missed observations are excluded from direction accuracy and counted separately. Non-overlapping starts per horizon; no live results mixed with demo.</div><div class="tablewrap"><table><thead><tr><th>Before expiry</th><th>Matched official outcomes</th><th>Radar (accuracy · Brier)</th><th>Original</th><th>Market midpoint</th></tr></thead><tbody id="radarSettlePerf"></tbody></table></div><div class="foot">Brier: lower is better. Market quote midpoint is an approximate baseline, not an executable price. Paper observations only; no profitability claim.</div><p><button id="radarSim">Run fixed synthetic stress test</button></p><div class="tablewrap"><table><thead><tr><th>Artificial scenario</th><th>Cases</th><th>All accuracy</th><th>Momentum</th><th>Alerts accuracy</th><th>Alerts / coverage</th></tr></thead><tbody id="radarSimRows"></tbody></table></div><div class="foot">Synthetic feature vectors, not real XRP events, not a historical replay. The predictive regime is intentionally constructed to contain signal. Random labels and misleading depth are negative controls. Frozen weights, no parameter optimization or training. Kraken REST depth timestamps reflect local receipt, not exchange event time. The book-change measure uses 1-second snapshots, not full event-level OFI. Live endpoint availability depends on browser/network. Keep this page visible; background throttling causes missed outcomes.</div></details></div>
 <div class="card mainchart"><div class="split" style="flex-wrap:wrap"><div><b>LIVE XRP STRUCTURE</b> <span id="candleClock"></span> <small id="chartNote">Waiting for history</small></div><div class="controls"><div class="charttools" id="chartTools"></div><button id="toggleBook" style="padding:4px 8px;font-size:11px">Book</button></div></div><div class="legend"><span style="color:#e8b45d">━ Target</span><span style="color:#79afff">┄ Trendline support</span><span style="color:#e58ba6">┄ Trendline resistance</span><span style="color:#a7b9cb">┄ VWAP</span><span>▲/▼ Closed-bar structure break</span><span id="swingLevelsReadout" hidden></span></div><div class="chartgrid"><div class="chartwrap"><canvas id="chart"></canvas></div><div class="book" id="bookPanel"><div class="split"><b>ORDER BOOK</b><small id="bookStatus">—</small></div><div class="split sub"><span>PRICE</span><span>XRP SIZE</span></div><div id="asks"></div><div class="split" style="padding:6px 0"><b id="bookMid">—</b><small>spread <span id="spread">—</span></small></div><div id="bids"></div><div class="sub" style="margin-top:8px" id="bookNote">Coinbase level 2</div></div></div></div><div class="lower"><div class="card"><div class="split"><div class="label">Aggressive buyers vs sellers</div><small>60s</small></div><div class="split" style="margin-top:6px"><b class="up" id="buy">—</b><b class="down" id="sell">—</b></div><div class="bar" style="background-color:var(--line)"><div id="flowBar" style="width:0%"></div></div><div id="flowNote" class="sub">Waiting for trades</div><div class="split" style="margin-top:9px"><div class="label">Depth imbalance</div><b id="depth">—</b></div><div class="bar"><div id="depthBar"></div></div></div><div class="card"><div class="label">Kalshi valuation · per contract</div><div class="split" style="margin-top:7px"><span>YES ask</span><b class="up" id="yesAsk">—</b><span>NO ask</span><b class="down" id="noAsk">—</b></div><div class="split" style="margin-top:7px"><span>YES model edge</span><b id="yesEdge">—</b></div><div class="split"><span>NO model edge</span><b id="noEdge">—</b></div><div class="sub" id="edgeNote" style="margin-top:6px">Fee estimate and spread accounted via ask.</div></div><div class="card wide"><div class="split"><div class="label">Voice analyst · 30 seconds</div><small id="voiceStatus">Off</small></div><div class="voice" id="analyst">Waiting for data. No order will be placed.</div><div class="split"><small>Rule-based narration</small><button id="speakNow" style="padding:4px 8px;font-size:11px">Speak now</button></div></div></div><div class="card" id="terminalResearch"><div class="split"><b>MARKET STRUCTURE INTELLIGENCE</b><span class="pill">SPOT OBSERVATIONS</span></div><div class="sub" style="margin-top:6px">Patterns follow the selected chart timeframe. Target observations use executed XRP/USD spot trades; they do not determine settlement.</div><div class="tiles"><div class="tile"><div class="label">Developing patterns</div><strong id="msiDevelop">Waiting for live data</strong><small id="msiDevelopNote"></small></div><div class="tile"><div class="label">Confirmed patterns</div><strong id="msiConfirm">Waiting for live data</strong><small id="msiConfirmNote"></small></div><div class="tile"><div class="label">Target touch / crossing</div><strong id="msiTarget">Waiting for live data</strong><small id="msiTargetNote"></small></div><div class="tile"><div class="label">Reversal risk</div><strong id="msiRisk">Waiting for live data</strong><small id="msiRiskNote"></small></div></div><div class="sub" style="margin-top:9px">Observed market conditions, not settlement probabilities or prediction accuracy.</div><p class="sub"><a href="./index.html">Original Oracle</a> · <a href="./research.html">Research status</a> · <a href="https://github.com/manuelisordia11405-web/xrp-oracle-5-desktop/tree/research/server-forecast-ledger">Experiment log</a></p></div><div class="card"><div class="split"><b>FORECAST HORIZONS</b><small>Experimental spot odds; last cell contract proxy</small></div><div class="horizons" id="horizons"></div></div><div class="card"><div class="tabs"><button data-tab="engine" class="active">30 engines</button><button data-tab="hybrid">Hybrid models</button><button data-tab="paper">Paper lab</button><button data-tab="performance">Backtest & logs</button><button data-tab="setup">Setup & diagnostics</button></div><div id="tab-engine" class="tabview active"><div class="engines" id="engines"></div></div><div id="tab-performance" class="tabview"><div class="notice" style="margin-top:10px">Historical spot backtest uses only preceding closed 1m bars. Forward paper logs are separate. Neither establishes live contract profitability. Local storage may be unavailable in file previews.</div><div class="formrow" style="margin:9px 0"><button id="runBacktest">Run spot backtest</button><button id="exportLog">Export CSV</button><button id="clearLog">Clear paper log</button><label><input type="checkbox" id="adapt" style="width:auto"> Experimental forward calibration</label></div><div id="backtest" class="sub">No backtest run.</div><div id="perf" style="margin:9px 0"></div><div id="perfDetail" class="sub" style="line-height:1.6;margin:9px 0"></div><div class="tablewrap"><table><thead><tr><th>Recorded</th><th>Horizon</th><th>Model UP</th><th>Outcome</th><th>Source</th></tr></thead><tbody id="logRows"></tbody></table></div></div><div class="tabview" id="tab-hybrid"><div class="notice" style="margin:10px 0">Experimental estimates of YES settlement, not trade instructions. Models share inputs and are not statistically independent. The fixed hybrid uses 25% original + 75% quote midpoint; weights selected in prior synthetic research, not fitted to live outcomes.</div><div class="split"><b>MODEL COMPARISON · SAME CONTRACT</b><span id="hybridAgreement">Waiting</span></div><div class="tablewrap"><table><thead><tr><th>Model</th><th>YES estimate</th><th>Direction</th><th>Role</th></tr></thead><tbody id="hybridRows"></tbody></table></div><div class="notice" id="hybridGuard" style="margin:10px 0">Waiting for inputs.</div><div class="split"><b>FORWARD VALIDATION · FIVE-MINUTE CHECKPOINT</b><span id="shadowStatus">Paused</span></div><div class="formrow" style="margin:9px 0"><button id="shadowToggle">Start comparison logging</button><button id="shadowExport">Export comparison journal</button><button id="shadowReset">Reset comparison</button><button id="compareRun">Run fresh synthetic comparison</button></div><div class="sub" id="compareResult">Fresh fixed-seed replay; all models evaluated on the same contracts at five minutes remaining. No live data is used by this simulator.</div><div class="tablewrap"><table><thead><tr><th>Model</th><th>Matched forecasts</th><th>Accuracy</th><th>Brier ↓</th><th>Log loss ↓</th><th>Paper entries</th><th>Win rate</th><th>Net P/L</th></tr></thead><tbody id="compareRows"></tbody></table></div><div class="sub" id="shadowSummary" style="margin:8px 0">No recorded outcomes.</div><div class="tablewrap"><table><thead><tr><th>Model</th><th>Resolved</th><th>Accuracy</th><th>Brier ↓</th><th>Log loss ↓</th><th>Paper entries</th><th>Win rate</th><th>Net P/L</th></tr></thead><tbody id="shadowRows"></tbody></table></div><small>Comparison logging uses first available fresh snapshot between 300 and 280 seconds remaining; all models evaluated together. Missed checkpoints are skipped. One hypothetical contract per model per ticker; comparison ledger is separate from $100 paper account and is not constrained by its loss limits. Official outcomes only; no demo data. Browser must remain open.</small></div><div id="tab-paper" class="tabview"><div class="notice" style="margin-top:10px">Research only • no real orders. Simulator uses synthetic paths, synthetic quotes and synthetic order flow. The live paper account uses observed public quotes and official published outcomes when available; fills are hypothetical.</div><div class="formrow" style="margin:10px 0"><button id="labRun">Run out-of-sample simulator</button><button id="labApply" disabled>Use selected filter for paper only</button></div><div id="labResult" class="sub" style="line-height:1.6">Separate tuning and holdout seeds. Four market regimes. One entry per contract. Hybrid Guard 94 is the experimental default; Precision 94 is the prior synthetic-test candidate; fresh replay below tests it without claiming live accuracy. Click Run.</div><div class="tablewrap"><table><thead><tr><th>Filter</th><th>Test entries</th><th>Win rate</th><th>Net P/L</th><th>95% win CI</th><th>10¢ cost (same entries)</th><th>Coverage</th></tr></thead><tbody id="labRows"></tbody></table></div><hr style="border:0;border-top:1px solid var(--line);margin:14px 0"><div class="split"><b>LIVE PAPER ACCOUNT · VIRTUAL $100</b><span id="paperStatus">Paused</span></div><div class="formrow" style="margin:10px 0"><label>Policy <select id="policySelect"></select></label><button id="paperToggle">Start paper logging</button><button id="paperExport">Export journal</button><button id="paperReset">Reset account</button></div><div id="paperSummary" style="line-height:1.6">No positions.</div><div id="precisionAudit" class="notice" style="margin:10px 0">Real-market validation: no resolved paper positions.</div><div id="policyDetail" class="sub" style="margin:8px 0;line-height:1.6"></div><div id="validationDetail" class="sub" style="margin:8px 0;line-height:1.6"></div><small>One contract per ticker; $5 UTC daily realized loss or three consecutive daily losses pauses new entries until next UTC day. Existing positions still resolve. Paper mode only works while this page is running. Configured fee is a conservative cost assumption (default 2¢); includes any desired slippage allowance. One contract at observed ask, no verified fill. 90% is a research goal, not an estimate of future results.</small><div class="tablewrap"><table><thead><tr><th>Contract</th><th>Side</th><th>Ask</th><th>Model</th><th>Outcome</th><th>P/L</th></tr></thead><tbody id="paperRows"></tbody></table></div></div><div id="tab-setup" class="tabview"><div class="settingsgrid" style="margin-top:9px"><div><b>Contract fallback</b><label>Manual target (USD)<input id="manualTarget" type="number" min="0" step="0.0001" placeholder="Actual Kalshi target"></label><label>Manual expiry (local date/time)<input id="manualExpiry" type="datetime-local"></label><label>Optional YES ask in cents<input id="manualYes" type="number" min="1" max="99" placeholder="e.g. 55"></label><label>Optional NO ask in cents<input id="manualNo" type="number" min="1" max="99" placeholder="e.g. 47"></label><div class="formrow"><button id="applyManual">Use manual</button><button id="autoMarket">Auto Kalshi</button></div><small>Manual targets are unverified; no live action status is issued.</small></div><div><b>Model & data</b><label>All-in paper cost allowance per contract (cents)<input id="fee" type="number" min="0" max="10" step="0.1" value="2"></label><label>Minimum model edge (percentage points)<input id="minEdge" type="number" min="0" max="30" step="1" value="5"></label><label>Optional Kalshi API proxy base URL<input id="proxy" placeholder="https://your-server/trade-api/v2"></label><button id="applyProxy">Apply API base</button><label>Optional trusted index bridge URL<input id="indexURL" placeholder="https://your-server/xrp-index"/></label><button id="applyIndex">Apply index bridge</button><label><input type="checkbox" id="requireIndex"/> Require fresh bridge for paper entries</label><label><input type="checkbox" id="crossCheck"/> Enable Kraken spot cross-check</label><label><input type="checkbox" id="formulaFee" checked/> Apply general taker fee floor (estimated)</label><div class="sub" id="bridgeStatus">Index bridge not configured. Coinbase proxy only.</div><small>Bridge must return JSON {price: positive USD number, timestamp: ISO time, index: exact index identifier}. Verify licensing, identifier and source independently. This is an optional user-supplied feed, not a built-in official integration. No credentials in this page.</small><div class="sub" style="margin-top:8px">Only use a trusted HTTPS server. No keys, account credentials, or trading execution. A backend is needed for a licensed settlement index, continuous logs, authenticated Kalshi streaming and serious training.</div></div></div><div class="notice" style="margin-top:10px" id="diagnostics">Starting…</div><div class="log" id="events"></div><div class="foot" style="margin-top:10px">API references: <a href="https://docs.cdp.coinbase.com/exchange/websocket-feed/channels" target="_blank" rel="noopener">Coinbase Exchange WebSocket</a> · <a href="https://docs.kalshi.com/api-reference/market/get-markets" target="_blank" rel="noopener">Kalshi markets</a> · <a href="https://kalshi.com/markets/kxxrp15m" target="_blank" rel="noopener">XRP contract rules</a>. Open in a real browser; iOS file previews may block network/voice. If needed, host on an HTTPS static site. No API keys required for public calls.</div></div></div><div class="foot">10.3 · Experimental decision support, not investment advice. Not calibrated to actual Kalshi settlement; no guaranteed accuracy. Model probabilities are estimates, not trading instructions. Demo data never enters live logs.</div></section></main>
 <script>
@@ -193,7 +217,7 @@ function xrpMinuteHistory(url,requestedAt){
 // The existing pressure tile uses a heartbeat-verified XRP/USD trade window.
 const exchangeTime=s=>typeof s==='string'?ts(s.replace(/(\.\d{3})\d+(?=Z$)/i,'$1')):NaN;
 const PRESSURE_WINDOW=60000,PRESSURE_STALE=6000;
-let pressureTape=new Map(),pressureAnchor=null,pressureHeartbeat=null,pressurePrior=null,pressureCache=null,pressureJob=null,pressureRetry=0,pressureEpoch=0;
+let pressureTape=new Map(),pressureAnchor=null,pressureHeartbeat=null,pressureCache=null,pressureJob=null,pressureRetry=0,pressureEpoch=0;
 const pressureId=x=>x!==null&&x!==''&&Number.isSafeInteger(Number(x))&&Number(x)>0?Number(x):null;
 function pressureStore(m){
  const id=pressureId(m.trade_id),at=exchangeTime(m.time),p=num(m.price),v=num(m.size),t=now();
@@ -202,15 +226,18 @@ function pressureStore(m){
  if(old){
   // Contradictory feeds for the same ID are not safe to total.
   if(old.at!==at||old.p!==p||old.v!==v||old.aggressor!==q.aggressor){
-   for(const stamp of [old.at,at])if(cueMinutes.delete((Math.floor(stamp/PRESSURE_WINDOW)+1)*PRESSURE_WINDOW))cueRevision++;
-   pressureTape.set(id,{at,v:0,aggressor:''});pressureCache=null;pressurePrior=null;
+   for(const stamp of new Set([old.at,at])){
+    const end=(Math.floor(stamp/PRESSURE_WINDOW)+1)*PRESSURE_WINDOW;
+    if(cueMinutes.delete(end)){cueRevision++;invalidateObserved(end);}
+   }
+   pressureTape.set(id,{at,v:0,aggressor:''});pressureCache=null;
   }
   return;
  }
  pressureTape.set(id,q);pressureCache=null;
 }
 function pressureDisconnect(clear=false){
- pressureEpoch++;pressureAnchor=null;pressureHeartbeat=null;pressurePrior=null;pressureCache=null;pressureRetry=0;
+ pressureEpoch++;pressureAnchor=null;pressureHeartbeat=null;pressureCache=null;pressureRetry=0;
  if(clear){pressureTape.clear();cueMinutes.clear();cueRevision++;trailCache.clear();}
 }
 function pressureMark(m,t){
@@ -219,7 +246,6 @@ function pressureMark(m,t){
  if(pressureHeartbeat&&(at<pressureHeartbeat.at||id<pressureHeartbeat.id))return;
  if(!pressureAnchor||!pressureHeartbeat||at-pressureHeartbeat.at>PRESSURE_STALE||t-pressureHeartbeat.received>PRESSURE_STALE){
   pressureAnchor={id,at};
-  pressurePrior=null;
  }
  pressureHeartbeat={id,at,received:t};
  pressureCache=null;
@@ -249,7 +275,8 @@ function pressureSnapshot(t){
  if(pressureCache)return pressureCache;
  const bins=Array.from({length:12},()=>({buy:0,sell:0}));
  const slices=Array.from({length:3},()=>({buy:0,sell:0,n:0,low:Infinity,high:-Infinity}));
- let n=0,buy=0,sell=0,coverage=0,last=h.at;
+ const minute=emptySplit(),quarter=emptySplit();
+ let coverage=0,last=h.at;
  for(let id=h.id;id>0;id--){
   if(pressureAnchor&&id===pressureAnchor.id){
    coverage=Math.max(coverage,h.at-pressureAnchor.at);
@@ -266,14 +293,14 @@ function pressureSnapshot(t){
   if(!part.n){part.close=q.p;part.last=q.at;}
   part.open=q.p;part.low=Math.min(part.low,q.p);part.high=Math.max(part.high,q.p);
   part[q.aggressor]+=q.v;part.n++;
-  n++;if(q.aggressor==='buy')buy+=q.v;else sell+=q.v;
+  addSize(minute,q);
+  if(age<15000)addSize(quarter,q);
   last=q.at;
  }
- const speeds=tradeSpeeds(bins,coverage);
+ const speeds=tradeSpeeds(bins,coverage),live15=coverage>=15000?quarter:null;
  if(coverage>=PRESSURE_WINDOW){
-  pressureCache={status:'ready',at:h.at,n,buy,sell,total:buy+sell,speeds,slices};
-  pressurePrior=pressureCache;
- }else pressureCache={status:'incomplete',at:h.at,speeds};
+  pressureCache={status:'ready',at:h.at,...minute,live15,speeds,slices};
+ }else pressureCache={status:'incomplete',at:h.at,live15,speeds};
  return pressureCache;
 }
 // Compare closed 1m structure to the existing weighted dial. Executed volume
@@ -285,11 +312,12 @@ function compareDirection(one,broader,d){
  const fast=directionSide(one),slow=directionSide(broader);
  const pressure=d?.status==='ready'&&d.total>0;
  const net=pressure?(d.buy-d.sell)/d.total:NaN;
- const flow=pressure&&d.n>=5&&Math.abs(net)>=.20?Math.sign(net):0;
+ const concentrated=pressure&&dominated(d);
+ const flow=pressure&&!concentrated&&d.n>=5&&Math.abs(net)>=.20?Math.sign(net):0;
  const split=fast*slow<0;
  const opposed=flow*fast<0||flow*slow<0;
  const pending=fast===null||slow===null||!pressure;
- const label=split||opposed?'Conflict':pending?'Checking':fast&&fast===slow&&flow===fast?'Aligned':'Mixed';
+ const label=split||opposed?'Conflict':concentrated?'One trade':pending?'Checking':fast&&fast===slow&&flow===fast?'Aligned':'Mixed';
  const name=s=>s===null?'pending':s>0?'bullish':s<0?'bearish':'mixed';
  const half=pressure?Math.round(d.buy/d.total*1000):0;
  const share=pressure?(half===500?'Even volume':((half>500?half:1000-half)/10).toFixed(1)+'% '+(half>500?'buy':'sell')):d?.status==='ready'?'No trades':'Checking trades';
@@ -298,7 +326,8 @@ function compareDirection(one,broader,d){
   pending?'Waiting for verified candles or a complete minute of trades.':
   label==='Aligned'?'The two trends and the last minute of executed volume agree.':
   !flow?'The last minute has no clear volume lead.':'At least one trend is mixed.';
- return {label,split,headline:'1m '+name(fast)+' · Broader trend '+name(slow),share,reason};
+ return {label,split,headline:'1m '+name(fast)+' · Broader trend '+name(slow),share,
+  reason:concentrated?concentrationNote(d)+(split?' '+reason:' Volume confirmation paused.'):reason};
 }
 function confirmedFrame(sec,t){
  const unit=sec===14400?3600:sec===1800?900:sec,width=sec*1000,step=unit*1000;
@@ -351,6 +380,7 @@ function paintLiveFlow(t,d){
  writeFlow('flowHeadline',available?view.headline:'Live trend comparison paused');
  writeFlow('flowShare',available?'60s · '+view.share:'');
  writeFlow('flowReason',available?view.reason:'Requires the live XRP/USD feed.');
+ if(!available||d.status!=='ready'||!freshTrendFeed(t,state.model))paintComparison(t,d);
  writeFlow('closeReceipt',available&&valid(one)?receiptText(t):'');
  for(let i=0;i<speedWidths.length;i++){
   for(const side of ['buy','sell']){
@@ -368,7 +398,7 @@ function paintLiveFlow(t,d){
 function mountLiveFlow(){
  const info=document.createElement('details');info.id='flowContext';
  info.innerHTML='<summary><b id="flowState">Checking</b><strong id="flowHeadline">Waiting for closed candles</strong><span id="flowShare"></span></summary>'+
-  '<div class="flowHelp"><b id="flowReason"></b> The 1m trend uses closed candles. The broader trend is the weighted dial across all seven timeframes. A volume lead needs at least 60% of executed XRP over 60 seconds and five or more trades. This comparison stays on 1m when you switch charts.<div id="closeReceipt"></div></div>';
+  '<div class="flowHelp"><b id="flowReason"></b> The 1m trend uses closed candles. The broader trend is the weighted dial across all seven timeframes. A volume lead needs at least 60% of executed XRP over 60 seconds, five or more trades and no single trade at 50% or more. This comparison stays on 1m when you switch charts.<div id="closeReceipt"></div></div>';
  $('chartTools').closest('.split').after(info);
  const speed=document.createElement('div');speed.id='pressureSpeed';
  speed.innerHTML='<div class="split"><div class="label">Pressure acceleration</div><small>XRP per second</small></div>'+
@@ -388,7 +418,7 @@ function paintSpotTape(ready,buyTenths,d){
  const side=buyTenths>500?'up':buyTenths<500?'down':'no';
  const pct=(Math.max(buyTenths,1000-buyTenths)/10).toFixed(1);
  const value=ready?pct+'% '+(side==='up'?'BUY':side==='down'?'SELL':'EACH'):'—';
- const note=ready?d.n+' trades · through '+new Date(d.at).toLocaleTimeString():
+ const note=ready?d.n+' trades · through '+new Date(d.at).toLocaleTimeString()+(dominated(d)?' · One trade '+pct(d.largest/d.total):''):
  ({offline:'Trade feed paused',stale:'Trade feed stale',incomplete:'Incomplete trade coverage',ready:'No executed trades',demo:'Live readings off in demo or replay'}[d.status]||'Waiting for verified trades');
  if(h.textContent!==value||h.className!=='medium '+side)put('spotTapeValue',value,'medium '+(ready?side:'no'));
  if(n.textContent!==note)n.textContent=note;
@@ -398,10 +428,8 @@ function pressurePaint(t){
   const demo={status:'demo'};
   paintLiveFlow(t,demo);paintSpotTape(false,NaN,demo);return false;
  }
- const data=pressureSnapshot(t);
- paintLiveFlow(t,data);
- // Keep a recent, complete window during short delivery reordering, with its verified timestamp.
- const d=data.status==='incomplete'&&pressurePrior&&t-pressurePrior.at<=2500?pressurePrior:data;
+ const d=pressureSnapshot(t);
+ paintLiveFlow(t,d);
  const ready=d.status==='ready'&&d.total>0;
  const ratio=ready?d.buy/d.total:NaN, buyTenths=ready?Math.round(ratio*1000):NaN;
  const bar=$('flowBar');
@@ -414,7 +442,7 @@ function pressurePaint(t){
   d.status==='stale'?'Trade feed stale · waiting for a fresh heartbeat':
   d.status==='waiting'?'Waiting for the XRP/USD trade feed':
   'Verifying the last 60s of trades · incomplete volume not scored';
- put('flowNote',note);
+ put('flowNote',note+(ready&&dominated(d)?' · '+concentrationNote(d):''));
  paintSpotTape(ready,buyTenths,d);
  return true;
 }
@@ -768,11 +796,75 @@ function swingRules(rows,pv){
  const crossed=(i,s,p,tol)=>valid(p)&&s*(rows[i-1].c-p)<=tol&&s*(rows[i].c-p)>tol;
  return {tolAt,levelAt,crossed};
 }
+// Keep only matched executions. A single fill is not a unique participant.
+const singleTradeLimit=.50;
+function emptySplit(){return {buy:0,sell:0,n:0,total:0,largest:0,largestSide:''};}
+function addSize(x,q){
+ x[q.aggressor]+=q.v;x.n++;x.total=x.buy+x.sell;
+ if(q.v>x.largest){x.largest=q.v;x.largestSide=q.aggressor;}
+}
+function dominated(d){
+ return !!(d?.total>0&&d.largest/d.total>=singleTradeLimit);
+}
+function concentrationNote(d){
+ if(!dominated(d))return '';
+ const size=speedFormat.format(d.largest);
+ const other=d.total-d.largest,buys=d.buy-(d.largestSide==='buy'?d.largest:0);
+ const rest=other>0?'Remaining volume · '+pct(clamp(buys/other,0,1))+' buy.':'No other trades.';
+ return 'One '+d.largestSide+' accounted for '+pct(d.largest/d.total)+' of XRP volume ('+size+' XRP). '+rest;
+}
+function volumeShare(x){
+ return x<.60&&x>=.5995?'<60%':x>.40&&x<=.4005?'>40%':pct(x);
+}
+function describeSplit(d){
+ if(!d?.total)return 'No verified split.';
+ return [volumeShare(d.buy/d.total)+' buy / '+volumeShare(d.sell/d.total)+' sell',d.n+' trades',
+   speedFormat.format(d.total)+' XRP'].join(' · ')+'.'+(dominated(d)?' '+concentrationNote(d):'');
+}
+// A closed candle uses [start, end). The rolling 60s and 15s windows
+// ending at a heartbeat use (start, end]. Never substitute one for the other.
+function closedVolume(sec,b){
+ const end=b.t+sec*1000,need=sec/60,amount=emptySplit();
+ let have=0,previous=0,continuous=true;
+ for(let at=b.t+60000;at<=end;at+=60000){
+  const q=cueMinutes.get(at);
+  if(!q||q.g!==state.generation||!Number.isSafeInteger(q.n)||q.n<0||
+     ![q.buy,q.sell,q.largest].every(x=>valid(x)&&x>=0)||q.total!==q.buy+q.sell||
+     (q.n===0?q.total!==0:!pressureId(q.firstId)||q.lastId!==q.firstId+q.n-1||
+       !(q.largest>0)||q.largest>q.total))continue;
+  have++;
+  if(!q.n)continue;
+  if(previous&&q.firstId!==previous+1)continuous=false;
+  previous=q.lastId;
+  amount.buy+=q.buy;amount.sell+=q.sell;amount.n+=q.n;
+  if(q.largest>amount.largest){amount.largest=q.largest;amount.largestSide=q.largestSide;}
+ }
+ amount.total=amount.buy+amount.sell;
+ const complete=b.msiFinal&&have===need&&continuous&&amount.total>0&&Math.abs(amount.total-b.v)<=b.v*1e-8;
+ return {full:complete?amount:null,have,need};
+}
+function proofForClose(sec,b){
+ const end=b.t+sec*1000,result=cueMinutes.get(end);
+ if(!result?.total||result.g!==state.generation||!b.msiFinal||!(result.largest>0))return null;
+ const volume=b.lastPartVolume??b.v,epsilon=volume*1e-8;
+ if(sec===60?Math.abs(result.total-volume)>epsilon:result.total>volume+epsilon)return null;
+ const split=closedVolume(sec,b);
+ if(sec===60&&!split.full)return null;
+ return {...result,sec,...split};
+}
 function gradeRetest(proof,s){
  const weak=label=>({strong:false,label});
- if(!proof||!(proof.total>0)||!Number.isSafeInteger(proof.n)||proof.n<1)return weak('Volume unverified');
- const size=s>0?proof.buy:proof.sell,side=s>0?'buying':'selling';
+ if(!proof||!(proof.total>0)||!Number.isSafeInteger(proof.n)||proof.n<1||
+    !(proof.largest>0)||proof.largest>proof.total)return weak('Volume unverified');
+ if(dominated(proof)||dominated(proof.full))return weak('One trade dominates');
  if(proof.n<5)return weak('Fewer than 5 trades');
+ const side=s>0?'buying':'selling',key=s>0?'buy':'sell';
+ const size=proof[key];
+ if(proof.sec>60){
+  if(!proof.full)return weak('Full split unavailable');
+  if((size-proof.total/2)*(proof.full[key]-proof.full.total/2)<0)return weak('Volume conflict');
+  if(proof.full[key]/proof.full.total<.60)return weak('Weak candle support');
+ }
  if(size===proof.total/2)return weak('Even volume');
  if(size<proof.total/2)return weak(s>0?'Sellers led':'Buyers led');
  if(size/proof.total<.60)return weak('Weak '+side);
@@ -780,17 +872,8 @@ function gradeRetest(proof,s){
 }
 function volumeNote(proof){
  if(!proof?.total)return 'Final 60s split unavailable.';
- const volumeShare=x=>x<.6&&x>=.5995?'<60%':x>.4&&x<=.4005?'>40%':pct(x);
- return 'Final 60s · '+volumeShare(proof.buy/proof.total)+' buy / '+volumeShare(proof.sell/proof.total)+' sell · '+
-  proof.n+' trades · '+speedFormat.format(proof.total)+' XRP.';
-}
-function proofForClose(sec,b){
- const result=cueMinutes.get(b.t+sec*1000);
- if(!result?.total||result.g!==state.generation||!b.msiFinal)return null;
- // A larger candle contains the last 60s plus earlier volume. For 1m it
- // must match exactly, allowing only small floating-point summation error.
- const volume=b.lastPartVolume??b.v,epsilon=volume*1e-8;
- return (sec===60?Math.abs(result.total-volume)<=epsilon:result.total<=volume+epsilon)?result:null;
+ const full=proof.sec>60?'Full '+intervalLabel(proof.sec)+' · '+(proof.full?describeSplit(proof.full):'Split unavailable.')+' ':'';
+ return full+'Final 60s · '+describeSplit(proof);
 }
 function readSwingTest(rows,pv,open,proof){
  const n=rows.length-1,tail=rows[n],horizon=breakHorizon;
@@ -823,7 +906,7 @@ function readSwingTest(rows,pv,open,proof){
     const reason=first+'The pullback touched that price and closed '+beyond+' it. ';
     if(!proof||!proof.total)return result('Retest',p,'Volume unverified',reason+'No complete minute of verified trades at that close.','amber');
     const grade=gradeRetest(proof,s);
-    const evidence=reason+volumeNote(proof)+' A strong retest needs at least 60% in the break direction and five or more trades in the final 60s.';
+    const evidence=reason+volumeNote(proof)+' A strong retest needs 60% support in the full candle and its final minute, five final-minute trades and no single trade at 50% or more in either window.';
     return grade.strong?result('Break held',p,grade.label,evidence,s>0?'green':'blue'):result('Retest',p,grade.label,evidence,'amber');
    }
    return result('Still '+beyond,p,after.some(touched)?'After retest':'No retest yet',first+'The latest closed candle stayed '+beyond+' the level.');
@@ -865,7 +948,8 @@ function cueVolume(t){
  if(!h||h.at<end||h.at>t||t-h.at>PRESSURE_STALE||t-h.received>PRESSURE_STALE)return;
  const prior=cueMinutes.get(end);
  if(prior?.g===state.generation&&prior.epoch===pressureEpoch)return;
- let buy=0,sell=0,n=0,at=h.at,complete=false;
+ const minute=emptySplit();
+ let at=h.at,complete=false;
  for(let id=h.id;id>0;id--){
   if(pressureAnchor?.id===id&&pressureAnchor.at<end-PRESSURE_WINDOW){complete=true;break;}
   const q=pressureTape.get(id);
@@ -873,17 +957,57 @@ function cueVolume(t){
   if(q.at<end-PRESSURE_WINDOW){complete=true;break;}
   at=q.at;
   if(at>=end)continue;
-  n++;
-  if(q.aggressor==='buy')buy+=q.v;else sell+=q.v;
+  if(!minute.n)minute.lastId=id;
+  minute.firstId=id;
+  addSize(minute,q);
  }
  if(!complete)return;
- cueMinutes.set(end,{buy,sell,total:buy+sell,n,epoch:pressureEpoch,g:state.generation});
+ cueMinutes.set(end,{...minute,epoch:pressureEpoch,g:state.generation});
  cueRevision++;
- // Retain only session-local evidence that can be shown in the short history.
- for(const k of cueMinutes.keys())if(!frames.some(([,s])=>k%(s*1000)===0&&t-k<64*s*1000))cueMinutes.delete(k);
+ // Two days cover the last closed daily candle and the current one.
+ // Keep only compact sums in memory. Raw executions still expire after 120s.
+ for(const k of cueMinutes.keys())if(end-k>=172800000)cueMinutes.delete(k);
 }
 
-const CONTEXT_HTML='<details id="effortLine"><summary><b id="effortState">Trade pressure</b><span id="effortTrail">Checking trades</span></summary><div id="effortDetail" class="contextDetail"></div></details><details id="breakTrail"><summary><b>Breakout history</b><span id="breakLatest">Checking closes</span></summary><div class="contextDetail"><div id="breakList"></div><div id="breakGuide"></div></div></details>';
+// Compare like units (aggressive buy share) with explicit, different clocks.
+let splitCache=null;
+function comparisonFor(frame){
+ if(!frame?.m||frame.issue)return null;
+ const end=frame.bar.t+frame.sec*1000;
+ if(splitCache?.m!==frame.m||splitCache.g!==state.generation||splitCache.revision!==cueRevision||splitCache.end!==end){
+  splitCache={...closedVolume(frame.sec,frame.bar),sec:frame.sec,m:frame.m,end,g:state.generation,revision:cueRevision};
+ }
+ return splitCache;
+}
+function paintComparison(t,d){
+ const live=state.mode==='live'&&replayClock===null&&state.wsOpen&&!document.hidden;
+ const sec=state.chartTF,label=intervalLabel(sec);
+ const frame=live&&freshTrendFeed(t,state.model)&&splitCache?.g===state.generation&&splitCache?.revision===cueRevision&&
+   splitCache.sec===sec&&splitCache.end===Math.floor(t/(sec*1000))*sec*1000?splitCache:null;
+ const full=frame?.full,minute=live&&d.status==='ready'?d:null,short=live?d.live15:null;
+ const lead=x=>x?.n>=5&&!dominated(x)?(x.buy/x.total>=.6?1:x.sell/x.total>=.6?-1:0):0;
+ const buy=x=>x?.total?volumeShare(x.buy/x.total):'—';
+ writeFlow('closedName',label+' closed');
+ writeFlow('closedShare',full?buy(full):frame&&frame.have<frame.need?frame.have+'/'+frame.need+' min':'—');
+ writeFlow('minuteShare',buy(minute));
+ writeFlow('shortShare',buy(short));
+ const notes=[];
+ for(const [key,q,name] of [['closedShare',full,label],['minuteShare',minute,'60s'],['shortShare',short,'15s']]){
+  const heavy=dominated(q);
+  $(key).dataset.heavy=heavy?'yes':'no';
+  if(heavy)notes.push(name+' · one '+q.largestSide+' '+pct(q.largest/q.total));
+ }
+ if(lead(full)*lead(minute)<0)notes.unshift('Closed candle and live minute disagree');
+ writeFlow('tradeWarning',notes.join('   /   '));
+ const context=!live?'Live feed required.':!frame?'Waiting for a verified '+label+' close.':
+   'Candle ending '+breakTime(frame.end)+' · '+(full?describeSplit(full):
+   frame.have<frame.need?frame.have+' of '+frame.need+' minutes verified. Keep the page open through a full candle.':'The trade sequence or total could not be verified.');
+ const rolling=minute||short?'Live through '+new Date(d.at).toLocaleTimeString()+'. ':'Waiting for live trades. ';
+ writeFlow('splitDetail',context+' '+rolling+'60s · '+describeSplit(minute)+' 15s · '+describeSplit(short)+
+  ' All percentages measure aggressive buy volume. The two live windows overlap. Amber marks one trade at 50% or more.');
+}
+
+const CONTEXT_HTML='<details id="volumeCompare"><summary><b>Buy volume</b><span class="flowCell"><small id="closedName">1M closed</small><strong id="closedShare">—</strong></span><span class="flowCell"><small>60s live</small><strong id="minuteShare">—</strong></span><span class="flowCell"><small>15s live</small><strong id="shortShare">—</strong></span><span id="tradeWarning"></span></summary><div class="contextDetail" id="splitDetail"></div></details><details id="effortLine"><summary><b id="effortState">Trade pressure</b><span id="effortTrail">Checking trades</span></summary><div id="effortDetail" class="contextDetail"></div></details><details id="breakTrail"><summary><b>Breakout history</b><span id="breakLatest">Checking closes</span></summary><div class="contextDetail"><div id="breakList"></div><div id="breakGuide"></div></div></details><details id="breakStats"><summary><b>Breakout results</b><span id="statsLabel">Checking closed candles</span></summary><div class="contextDetail"><div id="statsRange"></div><div id="statsData"></div><p id="statsGuide">Each check starts at a confirmed close and uses the next three closes. A close back through the original level counts as failed. Otherwise, finishing closer to the level counts as faded and finishing as far or farther counts as held. Pending checks are excluded from the percentages.</p><p id="statsLocal"></p></div></details>';
 const levelCue=(()=>{
  const wrap=$('chart').parentElement,group=document.createElement('div');
  group.className='cueChart';wrap.before(group);
@@ -912,14 +1036,14 @@ const levelCue=(()=>{
  function update(t,frame){
   if(replayClock!==null||state.mode!=='live')return wait('Live mode only');
   if(!msiLive(t)||!state.flowHeartbeat||t-state.flowHeartbeat>PRESSURE_STALE||t<state.flowHeartbeat)return wait('Feed paused');
-  cueVolume(t);
+
   if(!frame||frame.issue)return wait(frame?.issue||'Checking candles');
   const sec=frame.sec,step=sec*1000,end=frame.bar.t+step,rows=frame.rows,open=bars(sec).at(-1);
   if(rows.at(-1)?.t!==frame.bar.t||open?.t!==end||open.c!==state.spot||state.spotTime<end||![open.l,open.h,open.o,open.c].every(valid)||open.l<=0||open.l>Math.min(open.c,open.o)||open.h<Math.max(open.c,open.o))return wait('Waiting for current candle');
   const proof=proofForClose(sec,frame.bar);
   const r=readSwingTest(rows,frame.m.pv,open,proof);
   const data=pressureSnapshot(t),live=data.status==='ready'&&data.total>0;
-  const flow=live?'Current 60s volume is '+pct(data.buy/data.total)+' aggressive buying and '+pct(data.sell/data.total)+' aggressive selling.':'Current 60s volume is unverified.';
+  const flow=live?'Current 60s volume is '+pct(data.buy/data.total)+' aggressive buying and '+pct(data.sell/data.total)+' aggressive selling.'+(dominated(data)?' '+concentrationNote(data):''):'Current 60s volume is unverified.';
   const name={RANGING:'ranging',TRENDING:'trending',VOLATILE:'volatile'}[state.model?.regime];
   const market=name&&state.model?.a?.at(-1)?.t===Math.floor(t/60000)*60000-60000?'1m '+name:'';
   show(r,frame.label+' chart. '+flow+(market?' The 1m market is '+name+'.':''),market);
@@ -943,6 +1067,9 @@ function effortAt(t,d){
  const waiting=why=>({label,trail:'Pending',detail:why,warning:false});
  if(d.status!=='ready'||!msiLive(t)||replayClock!==null||!valid(d.at)||t<d.at||t-d.at>PRESSURE_STALE||d.slices?.length!==3)
   return waiting('Waiting for 60 seconds of verified trades and fresh spot data.');
+ if(dominated(d))return {label:'One trade dominates',warning:true,kind:'concentrated',
+  trail:'60s · '+pct(d.largest/d.total)+' in one '+d.largestSide,
+  detail:concentrationNote(d)+' A single trade of at least half the window blocks volume confirmation.'};
  const w=d.slices;
  if(w.some(q=>!q.n||!(q.buy+q.sell>0)))return waiting('At least one 20s interval has no trades.');
  const shares=w.map(q=>q.buy/(q.buy+q.sell));
@@ -1007,10 +1134,10 @@ function elapsedBreak(ms){
 }
 // Replay each break using only the pivots that existed before it. Pin the
 // original level through three later closes. Open wicks never create history.
-function collectBreaks(frame){
+function collectBreaks(frame,depth=breakHistoryDepth,limit=4){
  const {sec,rows,m}=frame,step=sec*1000,events=[];
  const {levelAt,tolAt,crossed}=swingRules(rows,m.pv);
- for(let i=Math.max(23,rows.length-breakHistoryDepth);i<rows.length;i++){
+ for(let i=Math.max(23,rows.length-depth-breakHorizon);i<rows.length;i++){
   const tol=tolAt(i),b=rows[i];
   for(const s of [1,-1]){
    const p=levelAt(i,s);
@@ -1029,14 +1156,14 @@ function collectBreaks(frame){
     const g=gap<=tol?{strong:false,label:'Close too near'}:gradeRetest(proof,s);
     event.stage=g.strong?'held':'retest';
     event.state=g.strong?'Break held':'Retest';
-    event.steps.push({at,close:q.c,proof,label:event.state+' · '+g.label});
+    event.steps.push({at,close:q.c,proof,strong:g.strong,label:event.state+' · '+g.label});
    }
    event.complete=!!event.failedAt||i+breakHorizon<rows.length;
    if(event.complete&&!event.steps.length)event.state='No retest';
    events.push(event);
   }
  }
- return events.slice(-4).reverse();
+ return events.filter(e=>e.i>=rows.length-depth).reverse().slice(0,limit);
 }
 const trailCache=new Map();
 const breakTime=at=>new Date(at).toLocaleString(undefined,{month:'short',day:'numeric',hour:'numeric',minute:'2-digit',second:'2-digit'});
@@ -1058,12 +1185,12 @@ function paintBreakHistory(t,frame){
  const latest=items[0],age=e=>elapsedBreak(t-e.at)+' ago';
  const describe=e=>(e.side>0?'Above ':'Below ')+msiPrice(e.level);
  const match=latest?.steps.at(-1)?.proof;
- const support=latest?.stage==='held'&&match?' · '+pct((latest.side>0?match.buy:match.sell)/match.total)+(latest.side>0?' buy':' sell'):'';
+ const support=latest?.stage==='held'&&match?' · '+pct((latest.side>0?match.buy:match.sell)/match.total)+(latest.side>0?' buy':' sell')+' in final 60s':'';
  const heading=latest?[describe(latest),age(latest),latest.state+support].join(' · '):'No recent breaks';
  writeFlow('breakLatest',!live?'Live mode required':name+' · '+(ready?heading:latest?'Last verified · '+heading:'Checking closes'));
  writeFlow('breakGuide',!live?'Available in live mode.':
    (!ready&&snap?'Last verified through '+breakTime(snap.end)+'. ':'')+
-   'Up to four '+name+' breaks in the last 60 eligible candles. Each tracks the next three closes. A strong retest requires 60% or more supporting volume across at least five trades. Splits use the final 60s of each candle recorded in this session.');
+   'Up to four '+name+' breaks in the last 60 eligible candles. Each tracks the next three closes. A strong retest needs 60% support in both the full candle and its final minute, at least five final-minute trades and no trade at 50% or more of either window. Splits require complete session data.');
  const panel=$('breakTrail');
  if(!panel.open){if(list.childElementCount)list.replaceChildren();return;}
  const ages=items.map(age).join('|');
@@ -1080,11 +1207,171 @@ function paintBreakHistory(t,frame){
  list.replaceChildren(...rows);
 }
 
+// Compare two separate populations. Price breaks can be replayed from
+// completed OHLC bars. Record a volume-confirmed retest only at its close.
+const resultDepth=180,resultMemo=new Map(),resultKey='verified-retests-v1';
+const regimes=['TRENDING','RANGING','VOLATILE'];
+let resultLocal=true,observed=new Map(),markRevision=0;
+const eventKey=(sec,at,side)=>[sec,at,side].join('/');
+function restoreObservations(){
+ try{
+  const entries=JSON.parse(terminalStorage.getItem(resultKey)||'[]');
+  if(!Array.isArray(entries))return;
+  for(const row of entries.slice(-1600)){
+   if(!Array.isArray(row))continue;
+   const [sec,at,side,offset,regime]=row;
+   if(!frames.some(f=>f[1]===sec)||!Number.isSafeInteger(at)||at<=0||at%(sec*1000)!==0||
+      ![1,-1].includes(side)||![1,2,3].includes(offset)||!regimes.includes(regime))continue;
+   observed.set(eventKey(sec,at,side),[sec,at,side,offset,regime]);
+  }
+ }catch{resultLocal=false;}
+}
+function saveObservations(){
+ markRevision++;
+ if(observed.size>1600){
+  const recent=[...observed.values()].sort((a,b)=>b[1]-a[1]).slice(0,1600);
+  observed=new Map(recent.map(r=>[eventKey(r[0],r[1],r[2]),r]));
+ }
+ try{terminalStorage.setItem(resultKey,JSON.stringify([...observed.values()]));}
+ catch{resultLocal=false;}
+}
+function invalidateObserved(end){
+ let changed=false;
+ for(const [key,[sec,at,,offset]] of observed){
+  const test=at+sec*1000*offset;
+  if(end>test-sec*1000&&end<=test){observed.delete(key);changed=true;}
+ }
+ if(changed)saveObservations();
+}
+restoreObservations();
+function classifyRegime(a,m){
+ if(!m)return '—';
+ return m.at/m.p>Math.max(.0015,mean(a.slice(-80,-20).map(b=>(b.h-b.l)/b.c))*2)?'VOLATILE':m.eff>.42?'TRENDING':'RANGING';
+}
+function regimeAt(rows,i){
+ // Truncate first. Neither the pivot nor the regime may use future data.
+ const a=rows.slice(Math.max(0,i-79),i+1);
+ return classifyRegime(a,calc(a));
+}
+function followResult(rows,i,side,level,step){
+ if(i<0||!rows[i]?.msiFinal||!validHistoryBar(rows[i],step)||i+breakHorizon>=rows.length)return 'pending';
+ const ref=side*(rows[i].c-level);
+ if(!(ref>0))return 'pending';
+ let failed=false,distance=ref;
+ for(let j=1;j<=breakHorizon;j++){
+  const q=rows[i+j];
+  if(!q?.msiFinal||q.t!==rows[i].t+j*step||!validHistoryBar(q,step))return 'pending';
+  distance=side*(q.c-level);
+  if(distance<0)failed=true;
+ }
+ const precision=8*Number.EPSILON*Math.max(1,Math.abs(level));
+ return failed?'failed':distance+precision<ref?'faded':'held';
+}
+function newCounts(){
+ return Object.fromEntries([...regimes,'All'].map(name=>[name,{held:0,faded:0,failed:0,pending:0,n:0}]));
+}
+function countResult(counts,regime,outcome){
+ if(!regimes.includes(regime))return;
+ for(const row of [counts[regime],counts.All]){
+  row[outcome]++;
+  if(outcome!=='pending')row.n++;
+ }
+}
+function measureResults(frame,canRecord){
+ const {sec,rows,bar}=frame,step=sec*1000,end=bar.t+step;
+ const price=newCounts(),strong=newCounts();
+ const events=collectBreaks(frame,resultDepth,Infinity);
+ let changed=false;
+ for(const e of events){
+  countResult(price,regimeAt(rows,e.i),followResult(rows,e.i,e.side,e.level,step));
+  const key=eventKey(sec,e.at,e.side);
+  let stamp=observed.get(key);
+  // Freeze one first observed strong retest per original break. Never
+  // recreate a prior decision from a price candle with no trade evidence.
+  if(!stamp&&canRecord&&e.steps.some(x=>x.at===end&&x.strong)){
+   stamp=[sec,e.at,e.side,(end-e.at)/step,regimeAt(rows,rows.length-1)];
+   observed.set(key,stamp);changed=true;
+  }
+  if(!stamp)continue;
+  const at=e.at+stamp[3]*step,i=e.i+stamp[3];
+  const retest=e.steps.find(x=>x.at===at);
+  if(!retest||e.side*(retest.close-e.level)<=0)continue;
+  countResult(strong,stamp[4],followResult(rows,i,e.side,e.level,step));
+ }
+ if(changed)saveObservations();
+ return {sec,end,price,strong,eligible:Math.min(resultDepth,Math.max(0,rows.length-23))};
+}
+function resultTable(name,counts){
+ const table=document.createElement('table');
+ const title=name+' · '+counts.All.pending+' pending';
+ table.append(historyNode('caption',title));
+ const head=document.createElement('tr');
+ for(const col of ['Regime','N','Held','Faded','Failed']){
+  const th=historyNode('th',col);th.scope='col';head.append(th);
+ }
+ const thead=document.createElement('thead');thead.append(head);table.append(thead);
+ const body=document.createElement('tbody');
+ for(const group of [...regimes,'All']){
+  const x=counts[group],row=document.createElement('tr');
+  const th=historyNode('th',group[0]+group.slice(1).toLowerCase());th.scope='row';
+  row.append(th,historyNode('td',String(x.n)));
+  for(const k of ['held','faded','failed']){
+   const cell=historyNode('td',x.n?String(x[k]):'—');
+   if(x.n)cell.append(historyNode('small',pct(x[k]/x.n)));
+   row.append(cell);
+  }
+  body.append(row);
+ }
+ table.append(body);
+ return table;
+}
+function refreshResults(t,frame){
+ const live=state.mode==='live'&&!document.hidden&&replayClock===null;
+ const sec=state.chartTF,g=state.generation;
+ const ready=live&&freshTrendFeed(t,state.model);
+ if(ready){
+  for(const unit of state.model.tf||[]){
+   const key=unit.sec,m=unit.m;
+   if(!m||!key)continue;
+   const old=resultMemo.get(key),end=Math.floor(t/(key*1000))*key*1000;
+   const latestEvidence=cueMinutes.get(end);
+   if(old?.g===g&&old.m===m&&old.end===end&&old.last===latestEvidence&&old.markRevision===markRevision)continue;
+   const f=key===sec?frame:msiFrame(t,key);
+   if(!f?.m||f.issue||f.m!==m)continue;
+   const summary=measureResults(f,true);
+   resultMemo.set(key,{...summary,g,m,last:latestEvidence,markRevision});
+  }
+ }
+ const cached=resultMemo.get(sec),s=live&&cached?.g===g?cached:null;
+ const status=ready&&frame?.m&&frame.m===s?.m?'':'Last verified · ';
+ const label=intervalLabel(sec);
+ const title=s?status+label+' · '+s.price.All.n+' breaks · '+s.strong.All.n+' strong retests':live?label+' · Checking closes':'Live mode required';
+ writeFlow('statsLabel',title);
+ const panel=$('breakStats'),data=$('statsData');
+ if(!panel.open){if(data.childElementCount)data.replaceChildren();return;}
+ if(!s){
+  data.replaceChildren();writeFlow('statsRange','Waiting for verified history.');
+  writeFlow('statsLocal','');return;
+ }
+ writeFlow('statsRange',label+' · '+s.eligible+' eligible candles through '+breakTime(s.end)+'. N counts completed checks. Regime is measured on the selected interval at each signal.');
+ if(data.rendered!==s||!data.childElementCount){
+  data.replaceChildren(resultTable('Closed price breaks',s.price),resultTable('Observed strong retests',s.strong));
+  data.rendered=s;
+ }
+ writeFlow('statsLocal','Price breaks use candle history. Strong retests start a new check at the first verified retest seen here. '+
+   (resultLocal?'Only signal times, direction, interval and regime are saved on this device.':'Local storage unavailable. New retests are session only.')+
+   ' Small or overlapping samples can be misleading. These rates describe past closes only.');
+}
+
 function msiPaint(){
  const t=now(),live=state.mode==='live'&&!document.hidden;
+ if(live&&state.wsOpen&&replayClock===null)cueVolume(t);
  const frame=live?msiFrame(t,state.chartTF):null;
  levelCue.update(t,frame);
+ splitCache=comparisonFor(frame);
+ paintComparison(t,pressureSnapshot(t));
  paintBreakHistory(t,frame);
+ refreshResults(t,frame);
  let out;
  if(!live)out=Array.from({length:4},()=>['Live feed required','No simulated values in this panel.']);
  else{
@@ -1098,7 +1385,7 @@ function msiPaint(){
   if(detail.textContent!==b)detail.textContent=b;
  });
 }
-function model(){let a=analysisBars(60),one=closedFrame(60,a),m=one.m,f=flow(),tf=frames.map(([name,sec,w])=>({name,sec,w,m:sec===60?m:closedFrame(sec,analysisBars(sec)).m})),covered=tf.filter(x=>x.m),alignment=covered.length?covered.reduce((s,x)=>s+x.m.score*x.w,0)/covered.reduce((s,x)=>s+x.w,0):NaN,pat=one.pat,fresh=state.spot>0&&now()-state.spotTime<15000,historyFresh=state.historyTime>0&&now()-state.historyTime<180000,marketFresh=state.contract&&state.contract.close>now()&&now()-state.kalTime<25000,cont=state.contract&&state.contract.close>now()?state.contract:null,minuteSigma=m?sd(m.rr):NaN,sigma=valid(minuteSigma)?Math.max(.00008,minuteSigma):NaN,corr=correlation(a,state.btcHistory),recent=m?mean(m.rr.slice(-5)):NaN,order=valid(f.delta)?f.delta:0,dep=valid(f.depth)?2*f.depth-1:0,pattern=(pat.up||pat.retestUp||pat.bosUp?1:0)-(pat.dn||pat.retestDn||pat.bosDn?1:0),moment=m?clamp(.50*(valid(alignment)?alignment:0)+.22*m.score+.13*order+.07*dep+.08*pattern,-1,1):NaN,drift=valid(sigma)&&valid(moment)?clamp(moment*sigma*.32,-sigma*.45,sigma*.45):NaN,settle=fresh&&historyFresh&&valid(drift)&&cont&&(state.manual||state.mode==='demo'||marketFresh)?settlement(state.spot,cont,sigma,drift):null,fee=clamp(num($('fee').value)||0,0,10)/100,edge=settle&&marketFresh||settle&&state.manual?[valid(cont.yes)?settle.p-cont.yes-fee:NaN,valid(cont.no)?1-settle.p-cont.no-fee:NaN]:[NaN,NaN],opposing=valid(alignment)&&m?Math.sign(alignment)!==Math.sign(m.score)&&Math.abs(m.score)>.18:false,flip=m?clamp(.20+.22*(opposing?1:0)+.18*(pat.fakeUp||pat.fakeDn?1:0)+.14*(valid(f.delta)&&Math.sign(f.delta)!==Math.sign(moment)?Math.abs(f.delta):0)+.18*(1-Math.min(1,Math.abs(moment))),0,1):NaN,regime=m?(m.at/m.p>Math.max(.0015,mean(a.slice(-80,-20).map(b=>(b.h-b.l)/b.c))*2)?'VOLATILE':m.eff>.42?'TRENDING':'RANGING'):'—',minEdge=clamp(num($('minEdge').value)||0,0,30)/100;let action='NO TRADE',why='Waiting for fresh spot and complete history.';if(state.mode==='demo'){action='SIMULATION';why='Illustrative market; not a trade signal.'}else if(!fresh||!historyFresh||covered.length<7)why='Feed stale or fewer than seven usable timeframes.';else if(!marketFresh||!cont?.verified||state.manual)why='No fresh verified Kalshi target / contract.';else if(!settle)why='Insufficient settlement inputs.';else if(settle.T<60)why='Final-minute index unavailable; risk filter active.';else if(!f.book||!valid(f.delta))why='Order flow or book not available.';else if(!valid(edge[0])||!valid(edge[1]))why='Contract quotes unavailable.';else if(flip>.60||opposing)why='Timeframe conflict / reversal warning.';else if(Math.max(...edge)<minEdge)why='Model edge below your threshold.';else{action=edge[0]>edge[1]?'YES WATCH':'NO WATCH';why='Uncalibrated model edge meets filter; review, not a trade recommendation.'}let forecast=H.map(h=>{let p=fresh&&historyFresh&&valid(drift)&&valid(sigma)?clamp(cdf(drift/sigma*Math.sqrt(h/60)),.05,.95):NaN;return {h,raw:p,p:calibrated(p,h)}});return {spot:state.spot,a,m,f,tf,covered,alignment,pat,fresh,historyFresh,marketFresh,cont,sigma,corr,moment,drift,settle,edge,flip,regime,action,why,forecast,opposing,fee}}
+function model(){let a=analysisBars(60),one=closedFrame(60,a),m=one.m,f=flow(),tf=frames.map(([name,sec,w])=>({name,sec,w,m:sec===60?m:closedFrame(sec,analysisBars(sec)).m})),covered=tf.filter(x=>x.m),alignment=covered.length?covered.reduce((s,x)=>s+x.m.score*x.w,0)/covered.reduce((s,x)=>s+x.w,0):NaN,pat=one.pat,fresh=state.spot>0&&now()-state.spotTime<15000,historyFresh=state.historyTime>0&&now()-state.historyTime<180000,marketFresh=state.contract&&state.contract.close>now()&&now()-state.kalTime<25000,cont=state.contract&&state.contract.close>now()?state.contract:null,minuteSigma=m?sd(m.rr):NaN,sigma=valid(minuteSigma)?Math.max(.00008,minuteSigma):NaN,corr=correlation(a,state.btcHistory),recent=m?mean(m.rr.slice(-5)):NaN,order=valid(f.delta)?f.delta:0,dep=valid(f.depth)?2*f.depth-1:0,pattern=(pat.up||pat.retestUp||pat.bosUp?1:0)-(pat.dn||pat.retestDn||pat.bosDn?1:0),moment=m?clamp(.50*(valid(alignment)?alignment:0)+.22*m.score+.13*order+.07*dep+.08*pattern,-1,1):NaN,drift=valid(sigma)&&valid(moment)?clamp(moment*sigma*.32,-sigma*.45,sigma*.45):NaN,settle=fresh&&historyFresh&&valid(drift)&&cont&&(state.manual||state.mode==='demo'||marketFresh)?settlement(state.spot,cont,sigma,drift):null,fee=clamp(num($('fee').value)||0,0,10)/100,edge=settle&&marketFresh||settle&&state.manual?[valid(cont.yes)?settle.p-cont.yes-fee:NaN,valid(cont.no)?1-settle.p-cont.no-fee:NaN]:[NaN,NaN],opposing=valid(alignment)&&m?Math.sign(alignment)!==Math.sign(m.score)&&Math.abs(m.score)>.18:false,flip=m?clamp(.20+.22*(opposing?1:0)+.18*(pat.fakeUp||pat.fakeDn?1:0)+.14*(valid(f.delta)&&Math.sign(f.delta)!==Math.sign(moment)?Math.abs(f.delta):0)+.18*(1-Math.min(1,Math.abs(moment))),0,1):NaN,regime=classifyRegime(a,m),minEdge=clamp(num($('minEdge').value)||0,0,30)/100;let action='NO TRADE',why='Waiting for fresh spot and complete history.';if(state.mode==='demo'){action='SIMULATION';why='Illustrative market; not a trade signal.'}else if(!fresh||!historyFresh||covered.length<7)why='Feed stale or fewer than seven usable timeframes.';else if(!marketFresh||!cont?.verified||state.manual)why='No fresh verified Kalshi target / contract.';else if(!settle)why='Insufficient settlement inputs.';else if(settle.T<60)why='Final-minute index unavailable; risk filter active.';else if(!f.book||!valid(f.delta))why='Order flow or book not available.';else if(!valid(edge[0])||!valid(edge[1]))why='Contract quotes unavailable.';else if(flip>.60||opposing)why='Timeframe conflict / reversal warning.';else if(Math.max(...edge)<minEdge)why='Model edge below your threshold.';else{action=edge[0]>edge[1]?'YES WATCH':'NO WATCH';why='Uncalibrated model edge meets filter; review, not a trade recommendation.'}let forecast=H.map(h=>{let p=fresh&&historyFresh&&valid(drift)&&valid(sigma)?clamp(cdf(drift/sigma*Math.sqrt(h/60)),.05,.95):NaN;return {h,raw:p,p:calibrated(p,h)}});return {spot:state.spot,a,m,f,tf,covered,alignment,pat,fresh,historyFresh,marketFresh,cont,sigma,corr,moment,drift,settle,edge,flip,regime,action,why,forecast,opposing,fee}}
 // 10.3: locked prior candidate plus separately testable conservative model.
 const POLICIES=[{name:'10.0 baseline',min:0,edge:.05,shrink:1,trend:false},{name:'Hybrid Guard 94',min:.94,edge:.05,shrink:1,trend:false,minT:120,hybrid:true},{name:'Hybrid Balanced 75',min:.75,edge:.05,shrink:1,trend:false,minT:120,hybrid:true},{name:'Balanced 75',min:.75,edge:.05,shrink:.85,trend:false},{name:'Confidence 85',min:.85,edge:.05,shrink:.90,trend:false},{name:'Precision 94',min:.94,edge:.05,shrink:1,trend:false,minT:120},{name:'Ultra 96',min:.96,edge:.05,shrink:1,trend:false,minT:120},{name:'Trend 94',min:.94,edge:.05,shrink:1,trend:true,minT:120},{name:'Final 2m 96',min:.96,edge:.05,shrink:1,trend:false,minT:60,maxT:120},{name:'Stress-guard 94',min:.94,edge:.05,shrink:1,trend:false,minT:120,stress:true}];
 function wilson(w,n){if(!n)return [NaN,NaN];let p=w/n,z=1.96,d=1+z*z/n,m=(p+z*z/(2*n))/d,r=z*Math.sqrt(p*(1-p)/n+z*z/(4*n*n))/d;return [Math.max(0,m-r),Math.min(1,m+r)]}
@@ -1208,7 +1495,7 @@ function initSpotMeter(){
 
 initSpotMeter();
 mountLiveFlow();
-$('breakTrail').addEventListener('toggle',()=>{if($('breakTrail').open)msiPaint();});
+for(const panel of [$('breakTrail'),$('breakStats')])panel.addEventListener('toggle',()=>{if(panel.open)msiPaint();});
 function render(){let o=model();let policy=currentPolicy(),d=paperDecision(o,policy,o.fee,clamp(num($('minEdge').value)||0,0,30)/100);if(state.mode==='live'){o.action=d.pick&&!state.manual?(d.pick.side==='yes'?'YES WATCH':'NO WATCH'):'NO TRADE';o.why=state.manual?'Independent research · no automatic trades':d.why;}state.model=o;msiPaint();if(state.mode==='live'&&replayClock===null){const t=now();checkCandleCloses(t);pressureRepair(t);minuteRepair(t,o.a.length);}let {m,f,alignment,covered,pat,settle,cont,edge,marketFresh,fresh,historyFresh,forecast,flip,regime,opposing}=o,mode=state.mode,dir=trend(alignment),p=state.manual?settle?.p:policy.hybrid?hybridModels(o)?.p.hybrid:settle?.p;edge=valid(p)&&cont?[p-cont.yes-effectiveFee(cont.yes,o.fee),1-p-cont.no-effectiveFee(cont.no,o.fee)]:[NaN,NaN];put('modeBadge',mode==='demo'?'DEMO • SIMULATED':'LIVE REQUESTED', 'pill '+(mode==='demo'?'warn':'accent'));put('feedBadge',mode==='demo'?'SYNTHETIC':fresh?(state.wsOpen?'SPOT LIVE':'SPOT REST'):'SPOT OFFLINE','pill '+(mode==='demo'?'warn':fresh?'up':'down'));put('direction',dir==='BULL'?'↑ UP':dir==='BEAR'?'↓ DOWN':dir==='FLAT'?'NEUTRAL':'—','big '+(dir==='BULL'?'up':dir==='BEAR'?'down':'no'));const missing=frames.filter(([,sec])=>!covered.some(x=>x.sec===sec)).map(([name,sec])=>{
  const ready=analysisBars(sec).length;
  return name+(ready?' '+ready+'/24 closed':' awaiting latest close');
@@ -1516,7 +1803,14 @@ const side=(p,k)=>p>k?"UP":p<k?"DOWN":"TIE";
 const set=(id,v)=>{el(id).textContent=v};
 const table=(id,data)=>{el(id).replaceChildren(...data.map(a=>{const tr=document.createElement("tr");for(const v of a){const td=document.createElement("td");td.textContent=String(v);tr.append(td)}return tr}))};
 const priceAt=(t,tol=6000)=>{const s=state.samples;for(let i=s.length-1;i>=0;i--){const q=s[i];if(q.t<=t)return t-q.t<=tol?q.p:NaN}return NaN};
-function sumFlow(a){let b=0,s=0;for(const q of a){if(q.side==="buy")b+=q.v;else if(q.side==="sell")s+=q.v}return {n:a.length,v:b+s,b,s,d:b+s?(b-s)/(b+s):NaN}}
+function sumFlow(a){
+ let b=0,s=0,largest=0;
+ for(const q of a){
+  if(q.side==='buy')b+=q.v;else if(q.side==='sell')s+=q.v;else continue;
+  largest=Math.max(largest,q.v);
+ }
+ return {n:a.length,v:b+s,b,s,largest,d:b+s?(b-s)/(b+s):NaN};
+}
 function tapeEvidence(f,old,recent,depth,covered){
  if(!covered||old.n<5||recent.n<5||!(old.v>0&&recent.v>0))return null;
  const shift=(recent.d-old.d)*50;
@@ -1655,7 +1949,10 @@ function structureClosed(bar,t){
  return !!(bar&&[bar.t,bar.o,bar.h,bar.l,bar.c,bar.v].every(Number.isFinite)&&bar.t%STRUCTURE_MINUTE===0&&bar.t+STRUCTURE_MINUTE<=t&&bar.l>0&&bar.l<=Math.min(bar.o,bar.c)&&bar.h>=Math.max(bar.o,bar.c)&&bar.v>=0);
 }
 function structureBacked(tape,side){
- return !!(tape&&tape.recent.n>=5&&tape.prior.n>=5&&tape.prior.v>0&&tape.recent.v>=tape.prior.v&&side*tape.recent.d>=.20);
+ if(!tape)return false;
+ const {recent,prior}=tape;
+ return recent.n>=5&&prior.n>=5&&prior.v>0&&recent.v>=prior.v&&
+  recent.largest>0&&recent.largest/recent.v<singleTradeLimit&&side*recent.d>=.20;
 }
 function structureAdvance(s,bar,pat,tol,t,tape,rest=new Map(),coverage=0){
  const fresh=structureClosed(bar,t)&&t<bar.t+2*STRUCTURE_MINUTE;
