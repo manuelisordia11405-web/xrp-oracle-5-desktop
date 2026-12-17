@@ -61,8 +61,18 @@ async function check(){
  ok(!valid(verifiedTrends(T,model).broader),'incomplete 30m');
  state.history=allFrames();state.history[60].at(-2).msiFinal=false;
  ok(!valid(verifiedTrends(T,model).one),'no provisional close');
+ paintSpotMeter(T,.22,7,true,true);
+ ok($('spotMeterCaption').textContent==='Checking · 6/7 verified'&&$('spotSplit').textContent.endsWith('· 1M'),'pending minute is named even when seven histories loaded');
+ state.history[300].at(-2).msiFinal=false;
+ paintSpotMeter(T,.22,7,true,true);
+ ok($('spotMeterCaption').textContent==='Checking · 5/7 verified'&&$('spotSplit').textContent.endsWith('· 1M, 5M'),'two simultaneous closes pending');
+ state.history[60].at(-2).msiFinal=true;
+ paintSpotMeter(T,.22,7,true,true);
+ ok($('spotSplit').textContent.endsWith('· 5M'),'remaining pending frame named');
  state.history=allFrames();
  ok(!valid(verifiedTrends(T+6001,model).broader),'stale ticker');
+ paintSpotMeter(T+6001,.22,7,true,true);
+ ok($('spotMeterCaption').textContent==='Checking live feed','stale ticker distinct from unverified history');
  // Assign increasing exchange IDs to trades from oldest to newest.
  const ages=[0,999,4999,5000,9999,10000,14999,15000,20000,24999,29999,30000,35999,44999,50000,55000,59999,60000,65000];
  const ticks=ages.map((age,i)=>({trade_id:100-i,price:.74,size:(i+1)*10,side:i%2?'buy':'sell',time:new Date(T-age).toISOString()}));
@@ -121,7 +131,7 @@ async function check(){
   for(const key of historyKeys)historyJobs.set(key,{g:state.generation,through:at,at,tries:1,promise:null});
  };
  const settle=()=>Promise.all([...historyJobs.values()].map(j=>j.promise));
- const isMinute=r=>r.url.endsWith('XRP-USD/candles?granularity=60');
+ const isMinute=r=>/XRP-USD\/candles\?granularity=60(?:&|$)/.test(r.url);
  // Simulate all sixty possible page-open offsets with a 1s render tick.
  for(let offset=0;offset<60;offset++){
   resetJobs(T-m+offset*1000);
@@ -143,6 +153,35 @@ async function check(){
  time=T+7500;checkCandleCloses(time);await settle();
  time=T+15000;checkCandleCloses(time);await settle();
  ok(calls.filter(isMinute).length===2&&!confirmedFrame(60,time),'bounded retry and no manufactured candle');
+ // A streamed open bar can be present even when the broad history omits
+ // its final version. Recover the correct time range and time that retry.
+ resetJobs(T-5000);
+ state.history[60]=Array.from({length:30},(_,i)=>bar(T-(30-i)*m));
+ state.history[60].at(-1).msiFinal=false;
+ response=url=>url.includes('&start=')?raw:[[T/1000-120,.72,.75,.73,.74,100]];
+ time=T+1700;checkCandleCloses(time);await settle();
+ ok(!confirmedFrame(60,time)&&!receiptText(time),'older response cannot confirm a provisional bar');
+ time=T+7700;checkCandleCloses(time);await settle();
+ const retried=calls.filter(isMinute).map(q=>decodeURIComponent(q.url));
+ ok(retried.length===2&&retried[1].endsWith('&start='+new Date(T-24*m).toISOString()+'&end='+new Date(T).toISOString()),'receives explicit closed time range');
+ ok(confirmedFrame(60,time)&&receiptText(time).includes('7.7s later'),'actual first successful retry is measured');
+ time=T+9000;response=()=>raw;await requestHistoryFrame(60,true);
+ ok(receiptText(time).includes('7.7s later'),'redundant updates never overwrite first receipt');
+ resetJobs(T-5000);time=T+15000;await requestHistoryFrame(60);
+ ok(!receiptText(time),'return to tab after close is not a timing sample');
+ time=T+24000;await requestHistoryFrame(60,true);
+ ok(!receiptText(time),'manual reload cannot create a scheduled sample');
+ resetJobs(T-5000);time=T+2100;response=()=>{throw Error('timeout')};
+ checkCandleCloses(time);await settle();
+ time=T+8400;response=()=>raw;checkCandleCloses(time);await settle();
+ ok(confirmedFrame(60,time)&&receiptText(time).includes('8.4s later'),'recovery from failed request');
+ ok(calls.filter(isMinute)[1].url.includes(encodeURIComponent(new Date(T-298*m).toISOString())),'rebuilds full history on initial failure');
+ ok(calls.filter(q=>q.url.includes('BTC-USD')).length===1,'no additional BTC polling');
+ for(const sec of baseFrames){
+  const end=Math.floor(T/(sec*1000))*sec*1000;
+  const url=historyUrl(sec,T,{g:state.generation,through:T});
+  ok(sec===60?!url.includes('&start='):url.endsWith('&end='+encodeURIComponent(new Date(end).toISOString())),'correct boundary '+sec);
+ }
  resetJobs(T-5000);time=T+1500;document.hidden=true;checkCandleCloses(time);
  document.hidden=false;state.mode='demo';checkCandleCloses(time);state.mode='live';replayClock=T;checkCandleCloses(time);
  ok(!calls.length,'hidden, demo and replay are idle');replayClock=null;

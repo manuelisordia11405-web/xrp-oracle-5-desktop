@@ -128,13 +128,12 @@ function lateOpenFill(price,time,size){
 }
 function addTrade(m,liveMatch=false){if(state.mode==='live')pressureStore(m);let time=exchangeTime(m.time),price=num(m.price),size=num(m.size),id=String(m.trade_id??(m.time+'-'+m.price+'-'+m.size+'-'+m.side));if(!valid(time)||!(size>0)||!(price>0)||!['buy','sell'].includes(m.side)||state.tradeIDs.has(id)||time<now()-120000||time>now()+10000)return;state.tradeIDs.add(id);if(state.tradeIDs.size>30000)state.tradeIDs=new Set([...state.tradeIDs].slice(-15000));state.trades.push({t:time,p:price,v:size,side:m.side==='sell'?'buy':'sell'});state.trades=state.trades.filter(x=>x.t>=now()-120000);if(time<state.spotTime)lateOpenFill(price,time,size);else tick(price,time,size);if(liveMatch)msiObserveMatch(price,time)}
 let xrpMinuteJob=null, noteStructureHistory=()=>{}, noteStructureDisconnect=()=>{};
-function xrpMinuteHistory(){
+function xrpMinuteHistory(url,requestedAt){
  const g=state.generation;
  if(xrpMinuteJob?.g===g)return xrpMinuteJob.promise;
- const requestedAt=historyThrough(now());
  minuteRegularAttempt=requestedAt;
  const job={g,promise:null};
- job.promise=json(`${CB}/products/XRP-USD/candles?granularity=60`,12000)
+ job.promise=json(url,12000)
   .then(raw=>{const a=readHistoryRows(raw,60000,requestedAt);if(g===state.generation)noteStructureHistory(a,requestedAt);return a;})
   .finally(()=>{if(xrpMinuteJob===job)xrpMinuteJob=null;});
  xrpMinuteJob=job;
@@ -442,20 +441,32 @@ function mergeFrameHistory(key,rows,t){
  if(approved.some(b=>b.msiFinal&&t-(b.t+width)<width))state.historyTime=t;
  return true;
 }
-function requestHistoryFrame(key){
+function historyUrl(key,through,old){
+ const product=key==='btc'?'BTC-USD':'XRP-USD',sec=key==='btc'?60:key;
+ const url=CB+'/products/'+product+'/candles?granularity='+sec;
+ const width=sec*1000,end=Math.floor(through/width)*width;
+ if(key==='btc'||old?.g!==state.generation||old.through<end||confirmedFrame(sec,through))return url;
+ // A streamed candle occupies its time slot even if the default history
+ // response omitted the close. Ask for a bounded window ending at that close.
+ const count=state.history[sec]?.length>=24?24:298;
+ const iso=n=>encodeURIComponent(new Date(n).toISOString());
+ return url+'&start='+iso(end-count*width)+'&end='+iso(end);
+}
+function requestHistoryFrame(key,scheduled=false){
  const g=state.generation,old=historyJobs.get(key);
  if(old?.g===g&&old.promise)return old.promise;
  const t=now(),minute=Math.floor(t/60000)*60000,through=historyThrough(t);
  const job={g,at:t,through,tries:old?.g===g&&old.at>=minute?old.tries+1:1};
- const product=key==='btc'?'BTC-USD':'XRP-USD',sec=key==='btc'?60:key;
- const request=key===60?xrpMinuteHistory():
-  json(CB+'/products/'+product+'/candles?granularity='+sec,12000).then(raw=>readHistoryRows(raw,sec*1000,through));
+ if(key===60&&old?.g===g&&through>=minute&&(old.measure===minute||scheduled&&old.through<minute))job.measure=minute;
+ const sec=key==='btc'?60:key,url=historyUrl(key,through,old);
+ const request=key===60?xrpMinuteHistory(url,through):
+  json(url,12000).then(raw=>readHistoryRows(raw,sec*1000,through));
  job.promise=request.then(rows=>{
   if(g!==state.generation||state.mode!=='live')return false;
   const received=now(),merged=mergeFrameHistory(key,rows,received);
   // Measure a scheduled close once. Opening the page in the middle of a
   // minute or refreshing an already verified bar is not a latency sample.
-  if(key===60&&merged&&old?.g===g&&old.through<minute&&through>=minute&&
+  if(key===60&&merged&&job.measure===minute&&!(minuteReceipt?.g===g&&minuteReceipt.end===minute)&&
      rows.some(b=>b.t===minute-60000&&b.msiFinal)&&received<minute+60000)
    minuteReceipt={g,end:minute,at:received};
   return merged;
@@ -475,7 +486,7 @@ function requestHistoryFrame(key){
 }
 async function loadHistory(){
  if(state.mode!=='live')return;
- const g=state.generation,ok=(await Promise.all(historyKeys.map(requestHistoryFrame))).filter(Boolean).length;
+ const g=state.generation,ok=(await Promise.all(historyKeys.map(key=>requestHistoryFrame(key)))).filter(Boolean).length;
  if(g!==state.generation)return;
  log('Historical feeds: '+ok+'/'+historyKeys.length+' loaded');
 }
@@ -488,7 +499,7 @@ function checkCandleCloses(t){
   if(j?.g!==state.generation||j.promise||key===60&&minuteRepairJob)continue;
   const due=j.through<minute;
   const retry=!due&&key!=='btc'&&minute%(key*1000)===0&&j.tries<2&&t-j.at>=5500&&!confirmedFrame(key,t);
-  if(due||retry)requestHistoryFrame(key);
+  if(due||retry)requestHistoryFrame(key,true);
  }
 }
 // Keep streamed depth atomic; an invalid batch must never refresh the book.
@@ -946,16 +957,18 @@ function paintSpotMeter(t,score,covered,spotFresh,historyFresh){
  const reading=spotMeter(score,covered,spotFresh&&historyFresh&&valid(verified.broader));
  const sides=reading?state.model.tf.map(x=>directionSide(x.m?.score)):[];
  const count=side=>sides.filter(s=>s===side).length;
- const split=reading?count(1)+' bullish · '+count(-1)+' bearish · '+count(0)+' flat':'Waiting for verified closed candles';
+ const pending=reading?[]:frames.filter(([,sec],i)=>!state.model?.tf?.[i]?.m||!confirmedFrame(sec,t)).map(([name])=>name);
+ const split=reading?count(1)+' bullish · '+count(-1)+' bearish · '+count(0)+' flat':
+  pending.length?'Awaiting verification · '+pending.reverse().join(', '):'Waiting for fresh live data';
  writeFlow('spotSplit',split);
- const key=reading?score+'|'+split:'wait|'+covered;
+ const key=reading?score+'|'+split:'wait|'+split;
  if(key===lastSpotMeterKey)return;lastSpotMeterKey=key;
  arc.style.visibility=reading?'visible':'hidden';
  const number=reading?`${reading.score>0?'+':''}${reading.score}/100`:'—';
  num.textContent=reading?reading.side.toUpperCase():'—';
  num.setAttribute('fill',reading?.side==='Bullish'?'var(--green)':reading?.side==='Bearish'?'var(--red)':'var(--muted)');
  if(reading){arc.setAttribute('cx',reading.x.toFixed(2));arc.setAttribute('cy',reading.y.toFixed(2));}
- const detail=reading?`${number} · 7/7 loaded`:`Checking · ${covered}/7 loaded`;
+ const detail=reading?`${number} · 7/7 loaded`:pending.length?`Checking · ${frames.length-pending.length}/7 verified`:'Checking live feed';
  $('spotMeterCaption').textContent=detail;
  meter.setAttribute('aria-label',`Closed-candle technical alignment. ${reading?.side??'Unavailable'}. ${detail}. ${split}. Not a settlement probability.`);
 }
@@ -1509,7 +1522,7 @@ function updateStructure(t){
   return structurePending(e)&&wanted<=structureEnd(e)&&t>=wanted+STRUCTURE_MINUTE+(e.status==='Unresolved'?0:6000)&&t<wanted+6*STRUCTURE_MINUTE&&!structureRest.has(wanted);
  })){
   structureHistoryRetry=t+5000;
-  requestHistoryFrame(60);
+  requestHistoryFrame(60,true);
  }
 }
 const structureTime=t=>new Date(t).toLocaleTimeString([], {hour:'2-digit',minute:'2-digit',second:'2-digit'});
