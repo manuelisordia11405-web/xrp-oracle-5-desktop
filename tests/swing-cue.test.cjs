@@ -256,6 +256,10 @@ function testReliability(ok){
    record(sec,b,d);
    ok($('tradeWarning').textContent.includes('96.0%')&&$('minuteShare').textContent===(s>0?'96.0%':'4.0%'),'share remains visible '+s+sec);
    ok($('splitDetail').textContent.includes('Remaining volume'),'discloses remaining volume '+s+sec);
+   $('flowBar').parentElement={style:{}};
+   pressurePaint(T);
+   ok($('spotTapeValue').textContent==='96.0% '+side.toUpperCase()&&$('spotTapeNote').textContent.includes('One trade 96.0%'),'dominant trade reaches the top summary '+s+sec);
+   ok($('flowNote').textContent.includes('accounted for 96.0%')&&$('flowState').textContent==='One trade','pressure and summary share the warning '+s+sec);
   }
   ok(!gradeRetest(stream(s,['half']).proof,s).strong,'50% is included '+s);
   ok(gradeRetest(stream(s,['below']).proof,s).strong,'49.99% is below limit '+s);
@@ -271,6 +275,10 @@ function testReliability(ok){
   ok(!proofForClose(300,{...b,msiFinal:false}),'open candle excluded '+s);
   const confirmed=stream(s,[70,70,70,70,70]);
   ok(gradeRetest(confirmed.proof,s).strong,'verified full support '+s);
+  pressurePaint(T);
+  ok(!$('spotTapeNote').textContent.includes('One trade')&&$('spotTapeValue').textContent==='70.0% '+side.toUpperCase(),'top warning clears with distributed trade flow '+s);
+  const displayTotal=25644.1889,exact=displayTotal.toLocaleString(undefined,{maximumFractionDigits:4})+' XRP';
+  ok(describeSplit({...confirmed.d,total:displayTotal,buy:displayTotal*.7,sell:displayTotal*.3}).includes(exact),'detail matches pressure bar precision '+s);
   const middle=cueMinutes.get(T-2*M);
   cueMinutes.delete(T-2*M);cueRevision++;
   const hole=proofForClose(300,b);

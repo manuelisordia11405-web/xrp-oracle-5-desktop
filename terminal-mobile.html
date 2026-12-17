@@ -120,6 +120,7 @@ table td,table th,.log div{border-color:#342844}details summary{color:#c6afff}
 
 #flowContext[data-signal="One trade"]{--tone:var(--amber);background:#302331}
 #volumeCompare summary{display:grid;grid-template-columns:minmax(0,1.15fr) repeat(3,minmax(0,1fr)) auto;gap:4px 6px;padding:8px 10px;align-items:center}
+#volumeCompare summary>b{grid-row:1;grid-column:1}
 #volumeCompare summary:after{grid-row:1;grid-column:5}
 #volumeCompare summary .flowCell{grid-row:1;display:grid;gap:1px;text-align:center;border-left:1px solid #433155}
 #volumeCompare small{font-size:11px;color:#bcadcf}
@@ -359,6 +360,7 @@ function trendSplit(t,o){
  return directionSide(one)*directionSide(broader)<0;
 }
 const speedFormat=new Intl.NumberFormat('en-US',{maximumSignificantDigits:4});
+const xrpVolume=new Intl.NumberFormat(undefined,{maximumFractionDigits:4});
 function formatSpeed(pair){
  if(!pair)return {text:'—',from:'Pending',change:'pending'};
  const a=speedFormat.format(pair.current),b=speedFormat.format(pair.previous);
@@ -416,8 +418,8 @@ function mountLiveFlow(){
 function paintSpotTape(ready,buyTenths,d){
  const h=$('spotTapeValue'),n=$('spotTapeNote');
  const side=buyTenths>500?'up':buyTenths<500?'down':'no';
- const pct=(Math.max(buyTenths,1000-buyTenths)/10).toFixed(1);
- const value=ready?pct+'% '+(side==='up'?'BUY':side==='down'?'SELL':'EACH'):'—';
+ const leadShare=(Math.max(buyTenths,1000-buyTenths)/10).toFixed(1);
+ const value=ready?leadShare+'% '+(side==='up'?'BUY':side==='down'?'SELL':'EACH'):'—';
  const note=ready?d.n+' trades · through '+new Date(d.at).toLocaleTimeString()+(dominated(d)?' · One trade '+pct(d.largest/d.total):''):
  ({offline:'Trade feed paused',stale:'Trade feed stale',incomplete:'Incomplete trade coverage',ready:'No executed trades',demo:'Live readings off in demo or replay'}[d.status]||'Waiting for verified trades');
  if(h.textContent!==value||h.className!=='medium '+side)put('spotTapeValue',value,'medium '+(ready?side:'no'));
@@ -436,7 +438,7 @@ function pressurePaint(t){
  put('buy',ready?(buyTenths/10).toFixed(1)+'% BUY':'BUY —');put('sell',ready?((1000-buyTenths)/10).toFixed(1)+'% SELL':'SELL —');
  bar.style.width=(ready?ratio*100:0)+'%';
  bar.parentElement.style.backgroundColor=ready?'':'var(--line)';
- const note=ready?d.n+' trades · '+d.total.toLocaleString(undefined,{maximumFractionDigits:4})+' XRP · 60s through '+new Date(d.at).toLocaleTimeString():
+ const note=ready?d.n+' trades · '+xrpVolume.format(d.total)+' XRP · 60s through '+new Date(d.at).toLocaleTimeString():
   d.status==='ready'?'No executed trades in the verified 60s window':
   d.status==='offline'?'Trade feed paused or disconnected · no pressure reading':
   d.status==='stale'?'Trade feed stale · waiting for a fresh heartbeat':
@@ -808,7 +810,7 @@ function dominated(d){
 }
 function concentrationNote(d){
  if(!dominated(d))return '';
- const size=speedFormat.format(d.largest);
+ const size=xrpVolume.format(d.largest);
  const other=d.total-d.largest,buys=d.buy-(d.largestSide==='buy'?d.largest:0);
  const rest=other>0?'Remaining volume · '+pct(clamp(buys/other,0,1))+' buy.':'No other trades.';
  return 'One '+d.largestSide+' accounted for '+pct(d.largest/d.total)+' of XRP volume ('+size+' XRP). '+rest;
@@ -819,7 +821,7 @@ function volumeShare(x){
 function describeSplit(d){
  if(!d?.total)return 'No verified split.';
  return [volumeShare(d.buy/d.total)+' buy / '+volumeShare(d.sell/d.total)+' sell',d.n+' trades',
-   speedFormat.format(d.total)+' XRP'].join(' · ')+'.'+(dominated(d)?' '+concentrationNote(d):'');
+   xrpVolume.format(d.total)+' XRP'].join(' · ')+'.'+(dominated(d)?' '+concentrationNote(d):'');
 }
 // A closed candle uses [start, end). The rolling 60s and 15s windows
 // ending at a heartbeat use (start, end]. Never substitute one for the other.
@@ -1199,7 +1201,7 @@ function paintBreakHistory(t,frame){
  const rows=items.map(e=>{
   const row=document.createElement('article');row.dataset.stage=e.stage;
   row.append(historyNode('strong',describe(e)+' · '+e.state+' · '+age(e)),
-   historyNode('p',breakTime(e.at)+' · Closed at '+msiPrice(e.close)+' · '+speedFormat.format(e.volume)+' XRP in candle. '+volumeNote(e.proof)));
+   historyNode('p',breakTime(e.at)+' · Closed at '+msiPrice(e.close)+' · '+xrpVolume.format(e.volume)+' XRP in candle. '+volumeNote(e.proof)));
   for(const item of e.steps)row.append(historyNode('p',breakTime(item.at)+' · '+item.label+' at '+msiPrice(item.close)+'. '+volumeNote(item.proof)));
   if(e.complete&&!e.failedAt)row.append(historyNode('p','Three-candle check complete.'));
   return row;
