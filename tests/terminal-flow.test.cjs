@@ -1,0 +1,160 @@
+// Run from the repository root with node tests/terminal-flow.test.cjs.
+// Execute the page's real functions with a controlled clock and simulated feeds.
+const fs=require('node:fs'),vm=require('node:vm'),assert=require('node:assert/strict');
+const html=fs.readFileSync(process.argv[2]||'terminal-mobile.html','utf8');
+const source=html.split('<script>')[1].split('</script>')[0];
+new vm.Script(source);
+const core=source.slice(0,source.indexOf('function bookRows('));
+const dial=source.slice(source.indexOf('function spotMeter('),source.indexOf('function initSpotMeter('));
+const nodes=new Map();
+const document={hidden:false,createElement(){return {style:{},append(){},setAttribute(){},querySelectorAll(){return [];}};},addEventListener(){},getElementById(id){
+ if(!nodes.has(id))nodes.set(id,{style:{setProperty(){}},dataset:{},parentElement:{style:{},append(){},before(){}},
+  setAttribute(k,v){this[k]=v;},querySelectorAll(){return [];},replaceChildren(){}});
+ return nodes.get(id);
+}};
+let checks=0;
+const env={document,window:{localStorage:{getItem(){return null;}}},
+ ok:(value,why)=>{assert.ok(value,why);checks++},console};
+async function check(){
+ const m=60000,T=Date.UTC(2026,11,17,16,30);
+ let time=T;
+ Date.now=()=>time;
+ state.mode='live';state.wsOpen=true;
+ const ready=(buy,n=7)=>({status:'ready',n,buy,sell:100-buy,total:100});
+ for(const s of [1,-1]){
+  const one=.5*s,broad=.22*s;
+  const d=compareDirection(-one,broad,ready(s===1?25:75));
+  ok(d.label==='Conflict'&&d.split,'opposite trends');
+  ok(d.headline===(s===1?'1m bearish · Broader trend bullish':'1m bullish · Broader trend bearish'),'both directions named');
+  ok(compareDirection(one,broad,ready(s===1?40:60)).label==='Conflict','60% opposing executions');
+  ok(compareDirection(one,broad,ready(s===1?60:40)).label==='Aligned','60% aligned executions');
+  ok(compareDirection(one,broad,ready(50)).label==='Mixed','even trade pressure');
+  ok(compareDirection(one,broad,ready(s===1?40.1:59.9)).label==='Mixed','small imbalance');
+  ok(compareDirection(one,broad,ready(s===1?75:25,4)).label==='Mixed','too few trades');
+  ok(compareDirection(one,broad,{status:'incomplete'}).label==='Checking','missing pressure is not agreement');
+  ok(compareDirection(one,-broad,{status:'incomplete'}).label==='Conflict','known conflict survives missing volume');
+  ok(compareDirection(one,null,ready(s===1?60:40)).label==='Checking','partial alignment');
+  ok(compareDirection(.15*s,-.15*s,ready(50)).label==='Mixed','dial threshold');
+ }
+ ok(compareDirection(-.75,.22,ready(25.9)).share==='74.1% sell','volume is not a probability');
+ ok(compareDirection(null,null,{status:'offline'}).label==='Checking','no data');
+ ok(compareDirection(1,1,{status:'ready',n:0,total:0}).label==='Checking','no trades');
+ // Check the native frame requirements, including every component of 30m and 4h.
+ function bar(t,v=100){return {t,o:.73,l:.72,h:.75,c:.74,v,msiFinal:true};}
+ state.spot=.74;state.spotTime=T;state.flowHeartbeat=T;
+ const allFrames=()=>Object.fromEntries(baseFrames.map(u=>{
+  const step=u*1000,end=Math.floor(T/step)*step;
+  return [u,Array.from({length:12},(_,i)=>bar(end-(11-i)*step))];
+ }));
+ state.history=allFrames();
+ const scores=[-.6,-.7,.8,.9,.9,0,-.6];
+ const model={historyFresh:true,m:{score:-.6},a:[bar(T-m)],covered:frames,alignment:.22,tf:scores.map(score=>({m:{score}}))};
+ state.model=model;
+ ok(verifiedTrends(T,model).broader===.22,'verified dial');
+ ok(trendSplit(T,model)&&!trendSplit(T,{...model,alignment:.10}),'same threshold on the dial and conflict checks');
+ paintSpotMeter(T,.22,7,true,true);
+ ok($('spotMeterCaption').textContent==='+22/100 · 7/7 loaded','coverage label');
+ ok($('spotSplit').textContent==='3 bullish · 3 bearish · 1 flat','coverage distinct from vote');
+ state.history[3600].at(-3).msiFinal=false;
+ ok(!valid(verifiedTrends(T,model).broader),'incomplete 4h');
+ state.history=allFrames();state.history[900].at(-3).msiFinal=false;
+ ok(!valid(verifiedTrends(T,model).broader),'incomplete 30m');
+ state.history=allFrames();state.history[60].at(-2).msiFinal=false;
+ ok(!valid(verifiedTrends(T,model).one),'no provisional close');
+ state.history=allFrames();
+ ok(!valid(verifiedTrends(T+6001,model).broader),'stale ticker');
+ // Assign increasing exchange IDs to trades from oldest to newest.
+ const ages=[0,999,4999,5000,9999,10000,14999,15000,20000,24999,29999,30000,35999,44999,50000,55000,59999,60000,65000];
+ const ticks=ages.map((age,i)=>({trade_id:100-i,price:.74,size:(i+1)*10,side:i%2?'buy':'sell',time:new Date(T-age).toISOString()}));
+ const mark=()=>pressureMark({last_trade_id:100,time:new Date(T).toISOString()},T);
+ function feed(skip=-1){
+  pressureDisconnect(true);for(const [i,q] of ticks.entries())if(i!==skip)pressureStore(q);mark();return pressureSnapshot(T);
+ }
+ let d=feed();
+ ok(d.status==='ready'&&d.n===17,'complete 60 seconds excluding old endpoint');
+ for(const w of [5,15,30]){
+  const row=d.speeds.find(q=>q.seconds===w);
+  for(const side of ['buy','sell']){
+   const expected=(a,b)=>ticks.reduce((v,q,i)=>v+(ages[i]>=a*1000&&ages[i]<b*1000&&q.side!==side?q.size:0),0)/w;
+   ok(row[side].current===expected(0,w),'current '+side+w);
+   ok(row[side].previous===expected(w,2*w),'previous '+side+w);
+  }
+ }
+ for(const side of ['buy','sell'])ok(Math.abs(30*(d.speeds[2][side].current+d.speeds[2][side].previous)-d[side])<1e-9,'30s pair matches 60s '+side);
+ ok(pressureSnapshot(T)===d,'snapshot cached');
+ pressureStore(ticks[2]);ok(pressureSnapshot(T).n===17,'duplicate ignored');
+ paintLiveFlow(T,d);
+ ok($('flowState').textContent==='Conflict','conflict painted');
+ ok($('speed-buy-5').dataset.change==='slower'&&$('speed-buy-5-prior').textContent==='was 10','buy rate compared in XRP/s');
+ ok($('speed-sell-5').textContent.includes('4'),'seller rate in XRP/s');
+ ok(formatSpeed({current:1,previous:0}).change==='faster','new selling or buying after quiet period');
+ ok(formatSpeed({current:0,previous:0}).change==='steady','zero vs zero');
+ ok(formatSpeed(null).text==='—','missing is not zero');
+ d=feed(13);
+ ok(d.status==='incomplete'&&d.speeds[0]&&d.speeds[1]&&!d.speeds[2],'older gap preserves only independently complete slices');
+ d=feed(6);ok(d.speeds[0]&&!d.speeds[1]&&!d.speeds[2],'only 5s complete');
+ d=feed(2);ok(d.speeds.every(x=>x===null),'recent gap hides all speeds');
+ pressureStore(ticks[2]);ok(pressureSnapshot(T).status==='ready','gap recovered');
+ pressureStore({...ticks[2],size:1});ok(!pressureSnapshot(T).speeds[0],'contradictory ID clears speed');
+ feed();ok(pressureSnapshot(T+6001).status==='stale','stale heartbeat clears data');
+ document.hidden=true;pressurePaint(T);ok($('speed-buy-5').textContent==='—'&&$('flowState').textContent==='Paused','app switch clears labels');document.hidden=false;
+ pressureDisconnect(true);ok(!pressureSnapshot(T).speeds,'reconnect waits for heartbeat');
+ state.mode='demo';pressurePaint(T);ok($('flowState').textContent==='Demo'&&$('speed-sell-15').textContent==='—','no live speeds in demo');state.mode='live';
+ replayClock=T;pressurePaint(T);ok($('flowState').textContent==='Demo','no live speeds in replay');replayClock=null;
+ // Candle history. Only real aligned post-close responses may promote a candle.
+ const raw=[[T/1000-60,.72,.75,.73,.74,100]];
+ ok(readHistoryRows(raw,m,T)[0].msiFinal,'valid close');
+ ok(!readHistoryRows(raw,m,T-1)[0].msiFinal,'open bar not final');
+ ok(!readHistoryRows(raw.concat(raw),m,T).length,'duplicate candle rejected');
+ for(const row of [[T/1000-60,.72,.73,.73,.74,100],[T/1000-60,.72,.75,.73,.74,0],[T/1000-59,.72,.75,.73,.74,100],[T/1000-60,0,.75,.73,.74,100]]){
+  ok(!readHistoryRows([row],m,T).length,'malformed candle excluded');
+ }
+ state.history={60:[bar(T-m),bar(T)]};
+ mergeFrameHistory(60,[{...bar(T-m),c:.721,msiFinal:false}],T+5);
+ ok(state.history[60][0].c===.74&&state.history[60][0].msiFinal,'late partial response cannot overwrite final');
+ const calls=[];
+ let response=()=>raw;
+ json=async url=>{calls.push({url,time});return response(url);};
+ const resetJobs=(at)=>{
+  state.generation++;state.history={};state.btcHistory=[];state.mode='live';pressureDisconnect(true);
+  calls.length=0;historyJobs.clear();xrpMinuteJob=null;time=at;
+  for(const key of historyKeys)historyJobs.set(key,{g:state.generation,through:at,at,tries:1,promise:null});
+ };
+ const settle=()=>Promise.all([...historyJobs.values()].map(j=>j.promise));
+ const isMinute=r=>r.url.endsWith('XRP-USD/candles?granularity=60');
+ // Simulate all sixty possible page-open offsets with a 1s render tick.
+ for(let offset=0;offset<60;offset++){
+  resetJobs(T-m+offset*1000);
+  for(let i=0;i<=3;i++){time=T+i*1000;checkCandleCloses(time);await settle();}
+  await settle();
+  const first=calls.filter(isMinute);
+  ok(receiptText(time).includes('2.0s later')&&!receiptText(T+m),'receipt timestamp '+offset);
+  ok(first.length===1&&first[0].time===T+2000&&confirmedFrame(60,time),'offset '+offset);
+ }
+ resetJobs(T+25000);await requestHistoryFrame(60);ok(receiptText(time)==='','startup is not counted as latency');
+ resetJobs(T-1);time=T+1199;checkCandleCloses(time);ok(!calls.length,'no early request');
+ time=T+1200;pressureHeartbeat={id:9,at:T-100,received:time};checkCandleCloses(time);
+ ok(!calls.length,'lagging exchange time waits');pressureHeartbeat.at=time;checkCandleCloses(time);checkCandleCloses(time);await settle();
+ ok(calls.filter(isMinute).length===1,'single request at boundary');
+ time=T+10000;checkCandleCloses(time);await settle();
+ ok(calls.filter(isMinute).length===1,'no retry after success');
+ resetJobs(T-5000);time=T+1500;response=()=>[];checkCandleCloses(time);await settle();
+ time=T+4500;checkCandleCloses(time);await settle();ok(calls.filter(isMinute).length===1,'retry throttled');
+ time=T+7500;checkCandleCloses(time);await settle();
+ time=T+15000;checkCandleCloses(time);await settle();
+ ok(calls.filter(isMinute).length===2&&!confirmedFrame(60,time),'bounded retry and no manufactured candle');
+ resetJobs(T-5000);time=T+1500;document.hidden=true;checkCandleCloses(time);
+ document.hidden=false;state.mode='demo';checkCandleCloses(time);state.mode='live';replayClock=T;checkCandleCloses(time);
+ ok(!calls.length,'hidden, demo and replay are idle');replayClock=null;
+ let finish;response=()=>new Promise(r=>finish=r);
+ const pending=requestHistoryFrame(60);ok(requestHistoryFrame(60)===pending,'requests coalesced');
+ state.generation++;finish(raw);await pending;ok(!state.history[60],'discard stale generation');
+ resetJobs(T-1);time=T+1700;
+ response=url=>url.includes('BTC-USD')?new Promise(r=>finish=r):raw;
+ checkCandleCloses(time);await historyJobs.get(60).promise;
+ ok(confirmedFrame(60,time)&&historyJobs.get('btc').promise,'1m independent of slow BTC');
+ finish([]);await settle();
+}
+vm.runInNewContext(core+'\n'+dial+'\n('+check.toString()+')()',env,{timeout:30000})
+ .then(()=>console.log(checks+' flow and candle checks passed'))
+ .catch(error=>{console.error(error);process.exitCode=1;});
