@@ -18,6 +18,23 @@ aside .sub,aside small,aside .muted{color:var(--muted)}aside .label,.label{color
 .tf{border-color:#342844}.tftrack{background:#302642}.tftrack i{background:#a58bdd}
 .bar{background:#cf526d}.bar>div{background:#3bd5a0}.notice{background:#241b37;border-color:#f4cb7d;color:#e9ddf9}
 table td,table th,.log div{border-color:#342844}details summary{color:#c6afff}
+/* One line at the edge of the chart. The matching dot marks the original swing. */
+.cueChart{min-width:0;container-type:inline-size}
+#levelCue{background:#211931;border-radius:8px 8px 0 0;--cue:var(--blue)}
+#levelCue+.chartwrap{border-radius:0 0 8px 8px}
+#levelCue summary{display:flex;align-items:center;flex-wrap:wrap;gap:3px 6px;padding:8px 9px;font-size:12px;font-weight:500;line-height:1.4;list-style:none;color:#ded6ee}
+#levelCue summary::-webkit-details-marker{display:none}
+#levelCue summary::before,.cueMark{content:"";width:7px;height:7px;border-radius:50%;background:var(--cue);box-shadow:0 0 0 2px #100d1b}
+#levelCue summary::after{content:"";height:5px;width:5px;border:solid #bfaee0;border-width:0 1.5px 1.5px 0;transform:rotate(45deg);margin:-3px 3px 0 0}
+#levelCue[open] summary::after{transform:rotate(225deg);margin-top:3px}
+#levelCue b{color:var(--cue);font-weight:700}
+#levelCue strong{color:#fff;font-variant-numeric:tabular-nums}
+#levelCue .cueWhy{margin-right:auto}
+#levelCue .cueRegime{font-size:11px;color:var(--amber);padding-right:4px}
+#levelCue .cueDetail{padding:0 10px 9px;line-height:1.5;font-size:12px;color:#d3c8e6}
+.cueMark{position:absolute;right:63px;transform:translateY(-50%);pointer-events:none}
+@container (max-width:359px){#levelCue .cueRegime{display:none}}
+@container (max-width:402px){#levelCue summary{font-size:11px;column-gap:4px;padding-inline:6px}}
 .right>.metrics{order:-30}.right>.mainchart{order:-29}.right>.lower{order:-28}.right>#terminalResearch{order:-27}
 .lower{grid-template-columns:minmax(0,1fr)}.lower .card{min-width:0}.lower .card.v151-unverified{display:none!important}
 #v151Panel{border:1px solid #6b517d}#rev154Panel{overflow-x:auto}aside .card{overflow-x:auto}
@@ -92,7 +109,10 @@ function pressureStore(m){
  const q={at,v,aggressor:m.side==='sell'?'buy':'sell'},old=pressureTape.get(id);
  if(old){
   // Contradictory feeds for the same ID are not safe to total.
-  if(old.at!==at||old.v!==v||old.aggressor!==q.aggressor){pressureTape.set(id,{at,v:0,aggressor:''});pressureCache=null;pressurePrior=null;}
+  if(old.at!==at||old.v!==v||old.aggressor!==q.aggressor){
+   for(const stamp of [old.at,at])cueMinutes.delete((Math.floor(stamp/PRESSURE_WINDOW)+1)*PRESSURE_WINDOW);
+   pressureTape.set(id,{at,v:0,aggressor:''});pressureCache=null;pressurePrior=null;
+  }
   return;
  }
  pressureTape.set(id,q);pressureCache=null;
@@ -432,14 +452,177 @@ function msiRiskView(frame,t){
  if(absent.length)return ['Reversal checks incomplete',absent.join(' · ')];
  return ['No reversal warning detected',frame.label+' candle checks + 1M live trade and order-book evidence'];
 }
+// The existing swing rule uses two closed bars on either side of a pivot.
+// Limit the search at each decision so a later pivot cannot move a past break.
+function readSwingTest(rows,pv,open,proof){
+ const n=rows.length-1,tail=rows[n],horizon=3;
+ const tolAt=i=>Math.max(atr(rows.slice(i-14,i+1)),rows[i].c*.00005)*.18;
+ const levelAt=(i,side)=>{
+  const piv=side>0?pv.hi:pv.lo;
+  for(let k=piv.length-1;k>=0;k--)if(piv[k].i+2<i)return piv[k].p;
+ };
+ const result=(title,price,why,detail,tone='blue')=>({title,price,why,detail,tone});
+ const sides=[1,-1];
+ const words=s=>s>0?['above','below','resistance','Buyers']:['below','above','support','Sellers'];
+ // Check a break plus the same three subsequent candles as the structure panel.
+ for(let i=Math.max(23,n-horizon);i<=n;i++){
+  const tol=tolAt(i);
+  for(const s of sides){
+   const p=levelAt(i,s),dist=x=>s*(x-p);
+   if(!valid(p)||dist(rows[i-1].c)>tol||dist(rows[i].c)<=tol)continue;
+   const after=rows.slice(i+1);
+   // A close back through this swing ends the event, even if price later recovers.
+   if(after.slice(0,-1).some(b=>dist(b.c)<0))continue;
+   const [beyond,back,kind,who]=words(s);
+   const first='A candle closed '+beyond+' '+kind+'. ';
+   if(dist(tail.c)<0)
+    return result('Break failed',p,'Closed '+back,first+'A later candle closed back '+back+' the original level.','red');
+   if(after.length<horizon&&dist(open.c)<0)
+    return result('Break at risk',p,'Back '+back,first+'Price crossed back while the candle is still open.','amber');
+   const touched=b=>b.l<=p&&p<=b.h;
+   if(after.length<horizon&&touched(open))
+    return result('Retesting',p,'Candle open',first+'The open candle touched the original level. Wait for its close.','amber');
+   if(i===n)return result('Closed '+beyond,p,'Awaiting retest',first+'The break candle cannot confirm its own retest.');
+   if(touched(tail)){
+    if(dist(tail.c)<=tol)
+     return result('Retest',p,'Close too near',first+'The retest closed at the level or within the swing tolerance.','amber');
+    const reason=first+'The pullback touched that price and closed '+beyond+' it. ';
+    if(!proof||!proof.total)return result('Retest',p,'Volume unverified',reason+'No complete minute of trades at that close.','amber');
+    const flow=s*(Math.round(1000*proof.buy/proof.total)-500);
+    const lead=flow>0?who:words(-s)[3];
+    const part=flow===0?'Even volume':lead+' led';
+    const evidence=reason+'In the final 60s of that candle, aggressive buys were '+pct(proof.buy/proof.total)+' of executed XRP volume and sells were '+pct(proof.sell/proof.total)+'.';
+    return flow>0?result('Break held',p,part,evidence,s>0?'green':'blue'):result('Retest',p,part,evidence,'amber');
+   }
+   return result('Still '+beyond,p,after.some(touched)?'After retest':'No retest yet',first+'The latest closed candle stayed '+beyond+' the level.');
+  }
+ }
+ const tol=tolAt(n);
+ const levels=sides.map(s=>({s,p:levelAt(n+1,s)})).filter(({s,p})=>valid(p)&&s*(tail.c-p)<=tol);
+ const nearest=levels.sort((a,b)=>Math.abs(a.p-open.c)-Math.abs(b.p-open.c))[0];
+ if(nearest&&nearest.s*(open.c-nearest.p)>=-tol){
+  const {s,p}=nearest,kind=words(s)[2];
+  return result('Testing '+kind,p,'Still open','Price reached the swing area. Only a closed candle can establish a break.','amber');
+ }
+ const probes=levels.filter(({s,p})=>s*(tail.c-p)<=0&&s*((s>0?open.h:open.l)-p)>tol);
+ if(probes.length===2)return result('Both swings tested',null,'Still open','The candle traded through both levels and is still open.','amber');
+ if(probes.length){
+  const {s,p}=probes[0],[beyond,back,kind]=words(s);
+  return result('Back '+back,p,'Still open','Price traded '+beyond+' '+kind+' and returned. No candle has closed beyond that level in this test.','amber');
+ }
+ const hits=sides.filter(s=>{
+  const p=levelAt(n,s);
+  return valid(p)&&s*(rows[n-1].c-p)<=0&&s*((s>0?tail.h:tail.l)-p)>tol&&s*(tail.c-p)<=0;
+ });
+ if(hits.length===2)return result('Both swings tested',null,'Closed inside','The last candle crossed both levels and closed back inside.','amber');
+ if(hits.length){
+  const s=hits[0],p=levelAt(n,s),[beyond,back,kind]=words(s);
+  return result('Wick only',p,tail.c===p?'Closed at level':'Closed '+back,'Price crossed '+kind+' but did not close '+beyond+' it.','amber');
+ }
+ if(!nearest)return result('No active test',null,'Waiting for swing','No eligible swing level is in range.');
+ const {s,p}=nearest;
+ return result('Watching',p,s>0?'Swing high':'Swing low','This is the nearest eligible swing. The latest price is away from the level.');
+}
+
+// Use the original match IDs and the heartbeat watermark. A rolling window
+// from after a retest must never be credited to the closed candle.
+const cueMinutes=new Map();
+function cueVolume(t){
+ const end=Math.floor(t/PRESSURE_WINDOW)*PRESSURE_WINDOW,h=pressureHeartbeat;
+ if(!h||h.at<end||h.at>t||t-h.at>PRESSURE_STALE||t-h.received>PRESSURE_STALE)return;
+ const prior=cueMinutes.get(end);
+ if(prior?.epoch===pressureEpoch)return;
+ let buy=0,sell=0,at=h.at,complete=false;
+ for(let id=h.id;id>0;id--){
+  if(pressureAnchor?.id===id&&pressureAnchor.at<end-PRESSURE_WINDOW){complete=true;break;}
+  const q=pressureTape.get(id);
+  if(!q||!q.aggressor||q.at>at)return;
+  if(q.at<end-PRESSURE_WINDOW){complete=true;break;}
+  at=q.at;
+  if(at>=end)continue;
+  if(q.aggressor==='buy')buy+=q.v;else sell+=q.v;
+ }
+ if(!complete)return;
+ cueMinutes.set(end,{buy,sell,total:buy+sell,epoch:pressureEpoch});
+ for(const k of cueMinutes.keys())if(!frames.some(([,s])=>k===Math.floor(t/(s*1000))*s*1000))cueMinutes.delete(k);
+}
+
+const levelCue=(()=>{
+ const wrap=$('chart').parentElement,group=document.createElement('div');
+ group.className='cueChart';wrap.before(group);
+ const cue=document.createElement('details'),mark=document.createElement('i');
+ cue.id='levelCue';
+ cue.innerHTML='<summary><b></b><strong></strong><span class="cueWhy"></span><span class="cueRegime"></span></summary><div class="cueDetail"></div>';
+ mark.className='cueMark';mark.hidden=true;mark.setAttribute('aria-hidden','true');
+ group.append(cue,wrap);wrap.append(mark);
+ const [title,price,why,regime,detail]=cue.querySelectorAll('b,strong,span,div');
+ const set=(node,value)=>{if(node.textContent!==value)node.textContent=value;};
+ let level=null,tf=null,projection=null;
+ function show(r,context='',market=''){
+  const color='var(--'+(r.tone||'blue')+')';
+  level=r.price;tf=state.chartTF;
+  place();
+  cue.style.setProperty('--cue',color);mark.style.setProperty('--cue',color);
+  set(title,r.title);set(price,r.price?'$'+r.price.toFixed(6).replace(/0{1,2}$/,''):'');
+  set(why,r.why?'· '+r.why:'');set(detail,r.detail+' '+context);set(regime,market);
+ }
+ function wait(why){show({title:'Swing check',why,detail:'Waiting for fresh XRP trades and consecutive closed candles.'});}
+ function update(t,frame){
+  if(replayClock!==null||state.mode!=='live')return wait('Live mode only');
+  if(!msiLive(t)||!state.flowHeartbeat||t-state.flowHeartbeat>PRESSURE_STALE||t<state.flowHeartbeat)return wait('Feed paused');
+  cueVolume(t);
+  if(!frame||frame.issue)return wait(frame?.issue||'Checking candles');
+  const sec=frame.sec,step=sec*1000,end=frame.bar.t+step,rows=analysisBars(sec),open=bars(sec).at(-1);
+  if(rows.at(-1)?.t!==frame.bar.t||open?.t!==end||open.c!==state.spot||state.spotTime<end||![open.l,open.h,open.o,open.c].every(valid)||open.l<=0||open.l>Math.min(open.c,open.o)||open.h<Math.max(open.c,open.o))return wait('Waiting for current candle');
+  const unit=sec===14400?3600:sec===1800?900:sec;
+  const volume=cueMinutes.get(end),parts=sec/unit;
+  // Verify native parts of each aggregate. Older unusable bars cannot block
+  // a new run of 24 consecutive, verified candles.
+  const native=(state.history[unit]||[]).filter(b=>b.t>=rows[0].t&&b.t<end);
+  if(native.length!==rows.length*parts)return wait('Checking closed candles');
+  const v=native.at(-1).v,epsilon=v*1e-8;
+  const consistent=valid(volume?.total)&&(unit===60?Math.abs(volume.total-v)<=epsilon:volume.total<=v+epsilon);
+  const proof=volume?.epoch===pressureEpoch&&consistent?volume:null;
+  const liveMinute=unit===60&&msiCoverage>0&&msiCoverage<=frame.bar.t&&state.flowSince>0&&state.flowSince<=frame.bar.t&&proof?.total>0;
+  let first=0;
+  for(let i=native.length-1;i>=0;i--){
+   const b=native[i];
+   if(b.t!==rows[0].t+i*unit*1000||![b.o,b.l,b.h,b.c,b.v].every(valid)||b.l<=0||
+      b.l>Math.min(b.o,b.c)||b.h<Math.max(b.o,b.c)||b.v<=0||!(b.msiFinal===true||i===native.length-1&&liveMinute)){
+    first=Math.floor(i/parts)+1;break;
+   }
+  }
+  if(rows.length-first<24)return wait('Checking closed candles');
+  const eligible=first?rows.slice(first):rows;
+  const r=readSwingTest(eligible,first?pivots(eligible):frame.m.pv,open,proof);
+  const data=pressureSnapshot(t),live=data.status==='ready'&&data.total>0;
+  const flow=live?'Current 60s volume is '+pct(data.buy/data.total)+' aggressive buying and '+pct(data.sell/data.total)+' aggressive selling.':'Current 60s volume is unverified.';
+  const name={RANGING:'ranging',TRENDING:'trending',VOLATILE:'volatile'}[state.model?.regime];
+  const market=name&&state.model?.a?.at(-1)?.t===Math.floor(t/60000)*60000-60000?'1m '+name:'';
+  show(r,frame.label+' chart. '+flow+(market?' The 1m market is '+name+'.':''),market);
+ }
+ function position(y,top,bot){
+  projection={y,top,bot,sec:state.chartTF};place();
+ }
+ function place(){
+  if(!projection||!level||projection.sec!==tf){mark.hidden=true;return;}
+  const {y,top,bot}=projection,pos=y(level);
+  mark.hidden=!valid(pos)||pos<top||pos>bot;
+  if(!mark.hidden)mark.style.top=pos+'px';
+ }
+ return {update,position};
+})();
+
 function msiPaint(){
  const t=now(),live=state.mode==='live'&&!document.hidden;
  if(msiLive(t)){if(!msiCoverage)msiCoverage=t;}
  else msiCoverage=0;
+ const frame=live?msiFrame(t,state.chartTF):null;
+ levelCue.update(t,frame);
  let out;
  if(!live)out=Array.from({length:4},()=>['Live feed required','No simulated values in this panel.']);
  else{
-  const frame=msiFrame(t,state.chartTF),snapshot=readMsiHistory();
+  const snapshot=readMsiHistory();
   const history=state.chartTF===60?snapshot?.history:null;
   out=[msiDeveloping(frame,t,snapshot?.fresh?history:null),msiConfirmed(frame,history,snapshot?.fresh),msiTargetView(t),msiRiskView(frame,t)];
  }
@@ -496,6 +679,7 @@ function paintSwingLines(ctx,t,shown,geo){
  const detail=levels.map(l=>l.label+' '+price(l.p)).join(' · ')||'Swing levels unavailable until closed candles are verified';
  if(summary.textContent!==detail)summary.textContent=detail;
  const {right,left,top,bot,x,y}=geo;
+ levelCue.position(y,top,bot);
  ctx.save();ctx.font='600 11px system-ui';ctx.textAlign='right';
  let used=[];
  for(const l of levels){
