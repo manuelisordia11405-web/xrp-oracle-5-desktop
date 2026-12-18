@@ -162,7 +162,13 @@ table td,table th,.log div{border-color:#342844}details summary{color:#c6afff}
 #roundEvaluation{margin-top:8px}
 #roundEvaluation summary{display:block;background:transparent;border:none;padding:2px 0;cursor:pointer}
 #roundEvaluation summary::after{display:none}
-#roundEvaluation select{width:100%;min-height:36px}
+#roundEvaluation select,#roundEvaluation input{width:100%;min-height:36px}
+#roundValidationProgress{font-size:13px;font-weight:700;color:#f2e9ff;margin:5px 0}
+#roundValidationDetails{white-space:pre-line;font-size:11px;color:#cdbfdf}
+#roundEvalRows{overflow-wrap:anywhere}
+#roundProgressBar{height:6px;background:#392a50;border-radius:4px;overflow:hidden;margin:6px 0}
+#roundProgressBar>div{height:100%;width:0;background:#a58ae1}
+#roundOutcomeMessage{min-height:0;color:var(--amber)}
 #roundEvaluation .controls{flex-wrap:wrap}
 #roundEvaluation button{min-height:36px}
 #roundEvalRows{white-space:pre-line;font-size:12px;line-height:1.5}
@@ -2591,7 +2597,7 @@ function getRound(c){
  const key=c.close+'|'+c.target;
  let r=archive.find(q=>q.key===key);
  if(!r){
-  r={key,close:c.close,target:c.target,points:{},outcome:null};
+  r={key,close:c.close,target:c.target,points:{},outcome:null,enteredAt:valid(c.appliedAt)?c.appliedAt:null};
   // Retain old checkpoint observations without scoring them as scenarios.
   try{const old=JSON.parse(terminalStorage.getItem('round-outlook-v1')||'null');
    if(old?.key===key)for(const h of checkpoints){
@@ -2599,8 +2605,8 @@ function getRound(c){
     if(q&&valid(q.t)&&q.t>=due&&q.t<due+grace&&valid(q.through)&&q.through>=due&&q.through<=q.t&&valid(q.spot)&&q.spot>0&&[-1,0,1].includes(q.s)&&typeof q.label==='string'&&typeof q.reason==='string'&&typeof q.volume==='string')r.points[h]={...q,legacy:true};
    }
   }catch{}
-  archive.push(r);if(archive.length>200)archive.shift();
- }
+  archive.push(r);if(archive.length>200)archive.shift();saveRounds();
+ }else if(!valid(r.enteredAt)&&valid(c.appliedAt)){r.enteredAt=c.appliedAt;saveRounds();}
  return r;
 }
 function recordPoint(round,c,t,seen,d,view,diagnostic){
@@ -2615,35 +2621,119 @@ function recordPoint(round,c,t,seen,d,view,diagnostic){
   saveRounds();
  }
 }
+// Validation-only accounting; this does not alter scenario inputs, paths,
+// horizon timing, warning rules, or frozen forecast values.
+const validationGoal=100;
+function scoredPoint(p,h,r){
+ const q=p?.scenario,due=r.close-h*1000;
+ return !!(q?.rule===scenarioRule&&valid(q.share)&&q.share>=0&&q.share<=1&&valid(q.baseShare)&&q.baseShare>=0&&q.baseShare<=1&&
+  valid(q.low)&&valid(q.high)&&q.low>0&&q.high>=q.low&&valid(p.spot)&&p.spot>0&&valid(p.t)&&p.t>=due&&p.t<due+grace&&valid(p.through)&&p.through>=due&&p.through<=p.t);
+}
+function isResolved(r){return r.outcome===0||r.outcome===1;}
+function validationRoster(rows){
+ const byClose=new Map(),bad=[];
+ for(const r of rows){
+  if(!r||!valid(r.close)||r.close%900000!==0||!valid(r.target)||r.target<=0||Math.abs(r.target*10000-rounded4(r.target))>1e-6){bad.push(r);continue;}
+  if(!byClose.has(r.close))byClose.set(r.close,[]);
+  byClose.get(r.close).push(r);
+ }
+ const unique=[],ambiguous=[];
+ for(const group of byClose.values()){
+  const resolved=group.filter(isResolved);
+  // Multiple manually labeled targets for the same closing time must not
+  // inflate the contract sample or select a winner by seeing the outcome.
+  if(resolved.length===1)unique.push(resolved[0]);
+  else if(group.length===1)unique.push(group[0]);
+  else ambiguous.push(group);
+ }
+ return {unique,ambiguous,bad};
+}
+function validationMetrics(rows,t){
+ const {unique,ambiguous,bad}=validationRoster(rows),closed=unique.filter(r=>r.close<=t);
+ const has=(r,h)=>scoredPoint(r.points?.[h],h,r);
+ const resolved=closed.filter(r=>isResolved(r)&&checkpoints.some(h=>has(r,h)));
+ const full=resolved.filter(r=>checkpoints.every(h=>has(r,h)));
+ const pending=closed.filter(r=>!isResolved(r)&&checkpoints.some(h=>has(r,h))).length;
+ const empty=closed.filter(r=>!checkpoints.some(h=>has(r,h))).length;
+ const byH=checkpoints.map(h=>{
+  let recorded=0,expiredSaved=0,eligible=0,unknown=0,resolved=0,hits=0,baseHits=0,sse=0,baseSse=0,spotHits=0,calls=0,baseCalls=0,changed=0,intervalN=0,intervalHit=0,patternN=0,patternHit=0,patternCalls=0,warningN=0,warningAgainst=0;
+  for(const r of unique){
+   const p=r.points?.[h],good=has(r,h),due=r.close-h*1000,expired=r.close<=t;
+   if(expired){
+    if(good||valid(r.enteredAt)&&r.enteredAt<=due)eligible++;
+    else if(!valid(r.enteredAt))unknown++;
+    if(good)expiredSaved++;
+   }
+   if(!good)continue;
+   recorded++;if(!expired||!isResolved(r))continue;
+   resolved++;const f=p.scenario.share,b=p.scenario.baseShare,y=r.outcome;
+   const spotSide=+(rounded4(p.spot)>=rounded4(r.target));
+   if(f!==.5){calls++;hits+=+(+(f>.5)===y);}
+   if(b!==.5){baseCalls++;baseHits+=+(+(b>.5)===y);}
+   spotHits+=+(spotSide===y);sse+=(f-y)**2;baseSse+=(b-y)**2;changed+=+(f!==b);
+   // An official price can only be used if it is consistent with the saved
+   // outcome and 4 decimal rule. Its interval is a *spot* proxy, not RTI.
+   const v=r.settlementPrice;
+   if(valid(v)&&v>0&&Math.abs(v*10000-rounded4(v))<=1e-6&&+(rounded4(v)>=rounded4(r.target))===y){intervalN++;intervalHit+=+(v>=p.scenario.low&&v<=p.scenario.high);}
+   if(typeof p.pattern==='string'&&p.pattern.trim()&&!/^(No eligible|Checking|Waiting)/i.test(p.pattern)){patternN++;if(f!==.5){patternCalls++;patternHit+=+(+(f>.5)===y);}}
+   if(/^(Reversal risk|Fading)$/.test(p.label||'')){warningN++;warningAgainst+=+(spotSide!==y);}
+  }
+  return {h,recorded,expiredSaved,eligible,unknown,missed:eligible-expiredSaved,resolved,hits,baseHits,calls,baseCalls,spotHits,sse,baseSse,changed,intervalN,intervalHit,patternN,patternCalls,patternHit,warningN,warningAgainst};
+ });
+ return {full:full.length,resolved:resolved.length,partial:resolved.length-full.length,pending,empty,ambiguous:ambiguous.length,bad:bad.length,byH};
+}
+function officialValue(input,outcome,target){
+ const text=String(input??'').trim();
+ if(!text)return {ok:true,value:null};
+ const v=Number(text);
+ if(!valid(v)||v<=0||Math.abs(v*10000-rounded4(v))>1e-6)return {ok:false,why:'Enter the positive official average rounded to four decimals.'};
+ if(+(rounded4(v)>=rounded4(target))!==outcome)return {ok:false,why:'The final value and selected official outcome disagree. Check the contract and target.'};
+ return {ok:true,value:rounded4(v)/10000};
+}
 function resolveRound(outcome){
  const r=archive.find(q=>q.key===$('roundPending').value);
- if(!r||r.close>now()||r.outcome!==null||!Object.keys(r.points).length)return;
- if(!confirm('Save actual Kalshi '+(outcome?'YES':'NO')+' result for this expired round? This manual label is not independently verified.'))return;
- r.outcome=outcome;r.resolvedAt=now();r.outcomeSource='Manual official result (unverified)';saveRounds();lastEvaluation=-Infinity;drawEvaluation(now());
+ if(!r||r.close>now()||![0,1].includes(outcome))return;
+ const already=isResolved(r);
+ if(already&&(r.outcome!==outcome||valid(r.settlementPrice)))return;
+ // An earlier manual label may be supplemented with its official numeric
+ // result, but its original outcome and resolution time stay immutable.
+ const v=officialValue($('roundOfficialPrice').value,outcome,r.target);
+ if(!v.ok||already&&v.value===null){set('roundOutcomeMessage',v.why||'Enter the official final average to supplement this outcome.');return;}
+ if(!confirm((already?'Supplement the saved result with official average '+price(v.value):'Save actual Kalshi '+(outcome?'YES':'NO')+' result for the round ending '+new Date(r.close).toLocaleString()+' (target '+price(r.target)+')'+(v.value!==null?' · final '+price(v.value):''))+'? This manual entry is not independently verified.'))return;
+ if(!already){r.outcome=outcome;r.resolvedAt=now();r.outcomeSource='Manual official result (unverified)';}
+ if(v.value!==null){r.settlementPrice=v.value;r.settlementPriceEnteredAt=now();}
+ saveRounds();$('roundOfficialPrice').value='';set('roundOutcomeMessage','Saved. The frozen forecasts were not changed.');lastEvaluation=-Infinity;drawEvaluation(now());
 }
 let lastEvaluation=-Infinity;
 function drawEvaluation(t){
  if(t-lastEvaluation<750)return;
  lastEvaluation=t;
- const lines=checkpoints.map(h=>{
-  let recorded=0,resolved=0,hits=0,baseHits=0,sse=0,baseSse=0,spotHits=0,calls=0,baseCalls=0;
-  for(const r of archive){const p=r.points[h];if(p?.scenario?.rule!==scenarioRule)continue;recorded++;
-   if(r.outcome!==0&&r.outcome!==1)continue;
-   resolved++;const f=p.scenario.share,b=p.scenario.baseShare,y=r.outcome;
-   if(f!==.5){calls++;hits+=+(+(f>.5)===y);}if(b!==.5){baseCalls++;baseHits+=+(+(b>.5)===y);}spotHits+=+(+(rounded4(p.spot)>=rounded4(r.target))===y);
-   sse+=(f-y)**2;baseSse+=(b-y)**2;
-  }
-  const accuracy=(n,d=resolved)=>d?Math.round(100*n/d)+'% ('+n+'/'+d+')':'—';
-  return h/60+'m · '+recorded+' saved / '+resolved+' resolved'+(resolved?' · scenario '+accuracy(hits,calls)+' / no drift '+accuracy(baseHits,baseCalls)+' / spot side '+accuracy(spotHits)+' · Brier '+(sse/resolved).toFixed(3)+' vs '+(baseSse/resolved).toFixed(3):'');
+ const m=validationMetrics(archive,t);
+ set('roundValidationProgress',m.full+' / '+validationGoal+' fully recorded resolved contracts');
+ const progress=$('roundProgressBar');progress.setAttribute('aria-valuenow',String(Math.min(validationGoal,m.full)));progress.firstElementChild.style.width=Math.min(100,m.full/validationGoal*100)+'%';
+ set('roundValidationDetails',m.resolved+' unique resolved with forecasts · '+m.partial+' partial · '+m.pending+' pending · '+m.empty+' no forecast'+(m.ambiguous?' · '+m.ambiguous+' duplicate-close group(s) excluded':'')+(m.bad?' · '+m.bad+' invalid record(s) excluded':'')+'.\nGoal counts one complete, separately resolved round once. Open/late or unavailable checkpoints are not backfilled.');
+ const lines=m.byH.map(x=>{
+  const accuracy=(n,d)=>d?Math.round(100*n/d)+'% ('+n+'/'+d+')':'—';
+  const stats=x.resolved?' · scenario '+accuracy(x.hits,x.calls)+' / no drift '+accuracy(x.baseHits,x.baseCalls)+' / spot side '+accuracy(x.spotHits,x.resolved)+' · Brier '+(x.sse/x.resolved).toFixed(3)+' vs '+(x.baseSse/x.resolved).toFixed(3)+' · model changed '+x.changed+'/'+x.resolved:'';
+  return x.h/60+'m · '+x.recorded+' saved / '+x.resolved+' resolved'+stats+'\nExpired coverage '+x.expiredSaved+'/'+x.eligible+' eligible · '+x.missed+' missed'+(x.unknown?' · '+x.unknown+' earlier timing unknown':'')+
+   ' · spot range contains official value '+(x.intervalN?x.intervalHit+'/'+x.intervalN:'—')+(x.patternN?' · pattern-tagged direction '+accuracy(x.patternHit,x.patternCalls):'')+
+   (x.warningN?' · warning-associated settlement flips '+x.warningAgainst+'/'+x.warningN:'');
  });
- set('roundEvalRows',lines.join('\n'));
- const pending=archive.filter(r=>r.close<=t&&r.outcome===null&&Object.values(r.points).some(q=>q.scenario)),select=$('roundPending'),old=select.value;
- if([...select.options].map(o=>o.value).join('|')!==pending.map(r=>r.key).join('|')){
-  select.replaceChildren(...pending.map(r=>new Option(clock(r.close)+' · '+new Date(r.close).toLocaleDateString()+' · '+price(r.target),r.key)));
+ set('roundEvalRows',lines.join('\n\n'));
+ // A completed row without numeric price remains selectable for a supplement.
+ // All expired tracked rounds can receive a manual label, including missed ones.
+ const pending=archive.filter(r=>r.close<=t&&(!isResolved(r)||!valid(r.settlementPrice))),select=$('roundPending'),old=select.value;
+ const labels=pending.map(r=>clock(r.close)+' · '+new Date(r.close).toLocaleDateString()+' · '+price(r.target)+(isResolved(r)?' · '+(r.outcome?'YES':'NO')+' saved; add final value':''));
+ if([...select.options].map(o=>o.value+'|'+o.textContent).join('\n')!==pending.map((r,i)=>r.key+'|'+labels[i]).join('\n')){
+  select.replaceChildren(...pending.map((r,i)=>new Option(labels[i],r.key)));
   if(pending.some(r=>r.key===old))select.value=old;
+  else $('roundOfficialPrice').value='';
  }
- $('roundOutcomeYes').disabled=$('roundOutcomeNo').disabled=!pending.length;
- set('roundStorage',(archiveSaved?'Saved in this browser; latest 200 rounds.':'Storage unavailable; export first.')+' Accuracy uses manually entered outcomes, not independently verified settlements. Only the current rounding rule is scored; 50/50 calls are excluded from hit rate but included in Brier. Missed checkpoints are not reconstructed.');
+ const selected=pending.find(r=>r.key===select.value),fixed=selected&&isResolved(selected),filled=$('roundOfficialPrice').value.trim()!=='';
+ $('roundOfficialPrice').disabled=!selected;
+ $('roundOutcomeYes').disabled=!selected||fixed&&(selected.outcome!==1||!filled);
+ $('roundOutcomeNo').disabled=!selected||fixed&&(selected.outcome!==0||!filled);
+ set('roundStorage',(archiveSaved?'Saved in this browser; latest 200 rounds. Export periodically.':'Storage unavailable; export first.')+' Outcomes and final prices are manual; not independently verified by the Terminal. Current-rule forecasts only. 50/50 path shares are excluded from hits but included in Brier. Pattern/warning groups are descriptive, not verified recognition or reversal accuracy.');
 }
 
 function pointStatus(round,c,t,h,seen){
@@ -2681,9 +2771,14 @@ box.innerHTML=`
   <p>In the final minute the price test switches to the estimated average. Each completed second uses the latest verified Coinbase trade, up to 5 seconds old. The estimate assumes the last price holds for the remaining samples. The required average would bring the estimate exactly to target.</p>
   <p>Simulation uses recent verified 1m returns, a zero-drift comparator and a limited, decaying drift only when trend, trade imbalance and rate change agree. It uses fresh prints for elapsed final-minute seconds. The scenario counts YES-proxy paths whose final average rounded to 4 decimals meets or exceeds the contract target. This uncalibrated share is not a win probability or official settlement. Wick and formation labels are observations; no formation alone changes the forecast.</p>
   <details id="roundEvaluation">
-   <summary>Review frozen scenario forecasts</summary>
+   <summary>Validation journal · 100-contract goal</summary>
+   <div id="roundValidationProgress" role="status"></div>
+   <div id="roundProgressBar" role="progressbar" aria-label="Fully recorded resolved contracts" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><div></div></div>
+   <p id="roundValidationDetails"></p>
    <p id="roundEvalRows"></p>
    <label>Expired round (enter the actual result from Kalshi)<select id="roundPending"></select></label>
+   <label>Official final average in USD (optional)<input id="roundOfficialPrice" type="number" min="0.0001" step="0.0001" inputmode="decimal" placeholder="e.g. 0.7693"></label>
+   <p id="roundOutcomeMessage" role="status"></p>
    <div class="controls"><button id="roundOutcomeYes">Official YES</button><button id="roundOutcomeNo">Official NO</button><button id="roundExport">Export scenario journal</button></div>
    <p id="roundStorage"></p>
   </details>
@@ -2698,8 +2793,10 @@ form.hidden=true;
 let current=null,seen=null;
 $('roundOutcomeYes').onclick=()=>resolveRound(1);
 $('roundOutcomeNo').onclick=()=>resolveRound(0);
+$('roundPending').onchange=()=>{ $('roundOfficialPrice').value='';set('roundOutcomeMessage','');lastEvaluation=-Infinity;drawEvaluation(now()); };
+$('roundOfficialPrice').oninput=()=>{lastEvaluation=-Infinity;drawEvaluation(now());};
 $('roundExport').onclick=()=>{
- const u=URL.createObjectURL(new Blob([JSON.stringify({version:2,source:'Coinbase spot proxy; manual outcome',rounds:archive},null,2)],{type:'application/json'}));
+ const u=URL.createObjectURL(new Blob([JSON.stringify({version:3,source:'Coinbase spot proxy; manual outcome / optional final value',goal:100,rounds:archive},null,2)],{type:'application/json'}));
  const a=document.createElement('a');a.href=u;a.download='xrp-round-scenario-journal.json';a.click();setTimeout(()=>URL.revokeObjectURL(u),1000);
 };
 function showForm(open){
