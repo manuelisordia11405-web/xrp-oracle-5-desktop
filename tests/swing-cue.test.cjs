@@ -99,6 +99,23 @@ function testLogic(assert){
   assert(read('hold',{buy:50,sell:50,total:100}).title==='Retest','even flow');
   assert(read('hold',{buy:proof.sell,sell:proof.buy,total:100}).title==='Retest','opposition');
   assert(read('hold',{buy:0,sell:0,total:0}).title==='Retest','zero flow');
+  // The wick on the first break becomes a new pivot after two more closes.
+  for(const [name,sec] of frames){
+   const p=x=>s===1?x:Number((1.54-x).toFixed(4));
+   const bars=Array.from({length:23},(_,i)=>[.7679,i===19?.7695:.7683,.7676,.7679]);
+   bars.push([.7679,.7731,.7678,.7701],[.7701,.7714,.77,.771],[.771,.7725,.7708,.772],
+    [.772,.7739,.7719,.7736],[.7736,.7739,.7735,.7738]);
+   const rows=bars.map(([o,h,l,c],i)=>({o:p(o),h:p(s>0?h:l),l:p(s>0?l:h),c:p(c),
+    t:fixedEnd+(i-27)*sec*1000,v:100,msiFinal:i!==27}));
+   const open=rows.pop(),pv=pivots(rows),old=rows.slice(0,-1),oldPv=pivots(old);
+   const before=collectBreaks({rows:old,sec,m:{pv:oldPv}})[0];
+   const cue=readSwingTest(rows,pv,open,null),events=collectBreaks({sec,rows,m:{pv}});
+   const label=name+' overlapping levels '+s;
+   assert(!before.complete&&before.level===p(.7695),label+' first break active');
+   assert(cue.price===p(.7731)&&cue.why==='Awaiting retest',label+' newer cue');
+   assert(events[0].level===cue.price&&!events[0].complete,label+' marker and history agree');
+   assert(events[1].complete&&events[1].level===before.level&&events[1].at===before.at,label+' original retained');
+  }
  }
 }
 // No network. Supply deterministic native candle histories and trade messages.
