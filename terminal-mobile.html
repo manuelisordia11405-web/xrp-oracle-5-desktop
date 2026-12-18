@@ -2583,14 +2583,100 @@ function outlook(t,c,d){
   'The 1m trend and trade pressure agree. The lead can still reverse.');
 }
 
+// Historical candle replay: independent research only. It neither changes the
+// existing scenario nor claims to reproduce the official final-minute index.
+const analogRule='XRP-1m-analog-OHLC4-v1',analogLookback=12,analogMin=8,analogMax=16,analogDistance=1.25;
+function analogFeatures(rows){
+ if(rows.length!==analogLookback+1||rows.some(b=>!b.msiFinal||!validHistoryBar(b,60000))||rows.some((b,i)=>i&&b.t!==rows[i-1].t+60000))return null;
+ const rr=returns(rows),scale=Math.sqrt(mean(rr.map(x=>x*x)));
+ if(!valid(scale)||scale<1e-7)return null;
+ const body=rows.slice(1),meanVol=mean(body.map(b=>b.v));
+ if(!valid(meanVol)||meanVol<=0)return null;
+ // Scale-free return path, candle-body geometry, relative activity, and
+ // short-horizon efficiency: features only use candles before the anchor.
+ const limit=n=>clamp(n,-3,3),shape=rr.map(x=>limit(x/scale)),
+  candleBody=body.map(b=>(b.c-b.o)/Math.max(b.h-b.l,b.c*1e-8)),
+  wick=body.map(b=>((Math.min(b.o,b.c)-b.l)-(b.h-Math.max(b.o,b.c)))/Math.max(b.h-b.l,b.c*1e-8));
+ const features=[...shape,...[candleBody,wick].flatMap(xs=>[mean(xs.slice(-4)),mean(xs)]),limit(Math.log(Math.max(1e-9,mean(body.slice(-4).map(b=>b.v))/meanVol))),limit(rr.reduce((a,b)=>a+b,0)/(scale*Math.sqrt(rr.length)))];
+ return {features,scale};
+}
+function historicalAnalog(rows,{due,h,spot,target}){
+ const unavailable=(reason,extra={})=>({rule:analogRule,status:'insufficient',reason,...extra});
+ if(!checkpoints.includes(h)||!valid(due)||due%60000!==0||![spot,target].every(x=>valid(x)&&x>0))return unavailable('Invalid checkpoint inputs.');
+ const n=h/60,window=analogLookback+1;
+ // Use verified, contiguous rows whose candle end is at or before the
+ // checkpoint. Freeze once on capture; no future bars or later backfill.
+ if(!Array.isArray(rows))return unavailable('Verified candle history unavailable.');
+ const filtered=rows.filter(b=>b.t+60000<=due);
+ let end=filtered.length,start=end,want=due-60000;
+ while(start>0){const b=filtered[start-1];if(b.t!==want||!b.msiFinal||!validHistoryBar(b,60000))break;start--;want-=60000;}
+ const a=filtered.slice(start,end).slice(-500),size=a.length,queryStart=size-window;
+ if(queryStart<0)return unavailable('Need a consecutive verified 13-candle query.',{bars:size});
+ const query=analogFeatures(a.slice(queryStart));
+ if(!query)return unavailable('Current candle shape or volatility unavailable.',{bars:size});
+ const candidates=[];
+ for(let i=0;i+window+n<=queryStart;i++){
+  const anchor=i+window-1,last=anchor+n,feature=analogFeatures(a.slice(i,anchor+1));
+  if(!feature||feature.scale/query.scale<.5||feature.scale/query.scale>2)continue;
+  const distance=Math.sqrt(mean(feature.features.map((x,j)=>(x-query.features[j])**2)));
+  if(!valid(distance)||distance>analogDistance)continue;
+  // Historical OHLC4 of the last future 1m bar is a *proxy*: no
+  // per-second index data or simulated settlement outcomes are invented.
+  const b=a[last],v=(b.o+b.h+b.l+b.c)/4,anchorPrice=a[anchor].c;
+  const projected=spot*(v/anchorPrice);
+  if(!valid(projected)||projected<=0)continue;
+  candidates.push({i,last,from:a[i].t,anchor:a[anchor].t+60000,through:b.t+60000,distance,projected});
+ }
+ candidates.sort((a,b)=>a.distance-b.distance||b.anchor-a.anchor);
+ const picked=[];
+ for(const q of candidates){
+  // Selection depends on similarity, never on the outcome. Disjoint
+  // feature + outcome spans avoid repeated counting of the same episode.
+  if(picked.some(p=>q.i<=p.last&&p.i<=q.last))continue;
+  picked.push(q);if(picked.length===analogMax)break;
+ }
+ if(picked.length<analogMin)return unavailable('Need at least '+analogMin+' non-overlapping similar episodes.',{bars:size,n:picked.length,eligible:candidates.length});
+ const sorted=picked.map(q=>q.projected).sort((a,b)=>a-b),k=sorted.filter(v=>rounded4(v)>=rounded4(target)).length,quantile=p=>sorted[Math.floor((sorted.length-1)*p)];
+ return {rule:analogRule,status:'ready',bars:size,n:picked.length,eligible:candidates.length,above:k,share:k/picked.length,low:quantile(.1),mid:quantile(.5),high:quantile(.9),at:due,h,spot,target,matches:picked.map(({from,anchor,through,distance,projected})=>({from,anchor,through,distance,projected}))};
+}
+function validAnalog(q,h,r){
+ if(!(q?.rule===analogRule&&q.status==='ready'&&q.h===h&&q.at===r.close-h*1000&&q.target===r.target&&valid(q.spot)&&q.spot>0&&Number.isInteger(q.n)&&q.n>=analogMin&&q.n<=analogMax&&Number.isInteger(q.above)&&q.above>=0&&q.above<=q.n&&q.share===q.above/q.n&&[q.low,q.mid,q.high].every(valid)&&q.low>0&&q.low<=q.mid&&q.mid<=q.high&&Array.isArray(q.matches)&&q.matches.length===q.n))return false;
+ if(q.matches.some(m=>!m||typeof m!=='object'))return false;
+ const spans=q.matches.slice().sort((a,b)=>a.from-b.from);
+ if(spans.some((m,i)=>![m.from,m.anchor,m.through,m.distance,m.projected].every(valid)||m.projected<=0||m.distance<0||m.distance>analogDistance||m.anchor-m.from!==(analogLookback+1)*60000||m.through-m.anchor!==h*1000||m.through>q.at-(analogLookback+1)*60000||i&&m.from<spans[i-1].through))return false;
+ return spans.filter(m=>rounded4(m.projected)>=rounded4(r.target)).length===q.above;
+}
+function analogStats(rounds,t){
+ const unique=validationRoster(rounds).unique;
+ return checkpoints.map(h=>{
+  let recorded=0,insufficient=0,paired=0,analogError=0,originalError=0,analogCalls=0,analogHits=0;
+  for(const r of unique){
+   const p=r.points?.[h],q=p?.analog;
+   if(!scoredPoint(p,h,r)||q?.rule!==analogRule)continue;
+   if(q.spot!==p.spot||!validAnalog(q,h,r)){insufficient++;continue;}
+   recorded++;
+   if(r.close>t||!isResolved(r))continue;
+   paired++;analogError+=(q.share-r.outcome)**2;originalError+=(p.scenario.share-r.outcome)**2;
+   if(q.share!==.5){analogCalls++;analogHits+=+(+(q.share>.5)===r.outcome);}
+  }
+  return {h,recorded,insufficient,paired,analogError,originalError,analogCalls,analogHits};
+ });
+}
+function analogRead(q){
+ if(!q)return 'Not collected (earlier checkpoint).';
+ if(q.status!=='ready')return q.reason+(Number.isInteger(q.n)?' '+q.n+' matched.':'')+(Number.isInteger(q.bars)?' '+q.bars+' verified bars.':'');
+ return q.above+'/'+q.n+' matched episodes reached target on a historical OHLC4 proxy · empirical 10th–90th percentiles '+price(q.low)+'–'+price(q.high)+'. Not a settlement probability.';
+}
+
 // Each contract/checkpoint is immutable after capture. Keep the existing v1
 // history separately; never mix its old rule with scenario results.
-let archive=[],archiveSaved=true;
+let archive=[],archiveSaved=true,analogArchiveRevision=0;
 try{
  const raw=JSON.parse(terminalStorage.getItem(storageKey)||'[]');
  if(Array.isArray(raw))archive=raw.filter(r=>r&&typeof r.key==='string'&&valid(r.close)&&r.target>0&&r.points&&typeof r.points==='object'&&(r.outcome===null||r.outcome===0||r.outcome===1)).slice(-200);
 }catch{archiveSaved=false;}
 function saveRounds(){
+ analogArchiveRevision++;
  try{terminalStorage.setItem(storageKey,JSON.stringify(archive.slice(-200)));}catch{archiveSaved=false;}
 }
 function getRound(c){
@@ -2618,6 +2704,10 @@ function recordPoint(round,c,t,seen,d,view,diagnostic){
   const {s,label,spot,reason,volume}=view;
   const p=diagnostic.scenario;
   round.points[h]={t,s,label,spot,reason,volume,through:d.at,scenario:p,pattern:diagnostic.pattern,rate:diagnostic.rate};
+  // Freeze the research comparison only alongside a newly captured point.
+  // If it fails or has too few matches, still retain the original forecast.
+  try{round.points[h].analog=historicalAnalog(analysisBars(60,t),{due,h,spot,target:c.target});}
+  catch{round.points[h].analog={rule:analogRule,status:'insufficient',reason:'Historical replay unavailable.'};}
   saveRounds();
  }
 }
@@ -2704,7 +2794,7 @@ function resolveRound(outcome){
  if(v.value!==null){r.settlementPrice=v.value;r.settlementPriceEnteredAt=now();}
  saveRounds();$('roundOfficialPrice').value='';set('roundOutcomeMessage','Saved. The frozen forecasts were not changed.');lastEvaluation=-Infinity;drawEvaluation(now());
 }
-let lastEvaluation=-Infinity;
+let lastEvaluation=-Infinity,analogMetricsKey=null,analogMetricsCache=[];
 function drawEvaluation(t){
  if(t-lastEvaluation<750)return;
  lastEvaluation=t;
@@ -2720,6 +2810,11 @@ function drawEvaluation(t){
    (x.warningN?' · warning-associated settlement flips '+x.warningAgainst+'/'+x.warningN:'');
  });
  set('roundEvalRows',lines.join('\n\n'));
+ const analogKey=analogArchiveRevision+'|'+Math.floor(t/900000);
+ if(analogKey!==analogMetricsKey){analogMetricsCache=analogStats(archive,t);analogMetricsKey=analogKey;}
+ set('roundAnalogScores',analogMetricsCache.map(x=>x.h/60+'m · '+x.recorded+' usable / '+x.insufficient+' insufficient · '+x.paired+' paired resolved'+(x.paired?' · Brier replay '+(x.analogError/x.paired).toFixed(3)+' / original '+(x.originalError/x.paired).toFixed(3)+' · direction '+x.analogHits+'/'+x.analogCalls+' non-tied calls':'')).join('\n'));
+ const points=current?.points||{};
+ set('roundAnalogCurrent',checkpoints.map(h=>h/60+'m · '+(points[h]?analogRead(points[h].analog):'No frozen checkpoint.')).join('\n'));
  // A completed row without numeric price remains selectable for a supplement.
  // All expired tracked rounds can receive a manual label, including missed ones.
  const pending=archive.filter(r=>r.close<=t&&(!isResolved(r)||!valid(r.settlementPrice))),select=$('roundPending'),old=select.value;
@@ -2776,6 +2871,12 @@ box.innerHTML=`
    <div id="roundProgressBar" role="progressbar" aria-label="Fully recorded resolved contracts" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><div></div></div>
    <p id="roundValidationDetails"></p>
    <p id="roundEvalRows"></p>
+   <details id="roundAnalogPanel">
+    <summary>Historical replay · research only</summary>
+    <p id="roundAnalogCurrent" style="white-space:pre-line;overflow-wrap:anywhere"></p>
+    <p id="roundAnalogScores" style="white-space:pre-line;overflow-wrap:anywhere"></p>
+    <p>Matches use closed 1m return shape, relative volume, candle geometry and volatility. At least 8 non-overlapping episodes are required (up to 16, from at most 500 verified minutes). Small samples and nearby market history can be misleading. Outcomes use the historical final candle's OHLC4, not the Kalshi settlement index or a true 60-second price average. Results are frozen only for new checkpoints; no earlier round is reconstructed. Paired Brier errors compare the replay share and original scenario against the same manually resolved outcomes. No validated edge.</p>
+   </details>
    <label>Expired round (enter the actual result from Kalshi)<select id="roundPending"></select></label>
    <label>Official final average in USD (optional)<input id="roundOfficialPrice" type="number" min="0.0001" step="0.0001" inputmode="decimal" placeholder="e.g. 0.7693"></label>
    <p id="roundOutcomeMessage" role="status"></p>
