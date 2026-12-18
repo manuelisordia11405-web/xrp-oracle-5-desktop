@@ -2382,8 +2382,13 @@ function closingMinute(d,c){
 function scenarioSeed(close){
  let n=2166136261;for(const ch of String(close))n=Math.imul(n^ch.charCodeAt(0),16777619);return n>>>0;
 }
+// KXXRP15M contract rules: 60 RTI values averaged, rounded to
+// four decimals, YES for an average that is at least the stated target.
+// Coinbase simulations remain a proxy, never an official result.
+const scenarioRule='KXXRP15M-4dp-at-least';
+const rounded4=p=>Math.round((p+Number.EPSILON)*10000);
 function scenarioPaths({spot,target,close,at,sigma,drift=0,known=0,sum=0,n=256}){
- if(![spot,target,close,at,sigma,drift,known,sum].every(valid)||spot<=0||target<=0||sigma<=0||close<=at||close-at>900000||!Number.isInteger(known)||known<0||known>=60||sum<0||(known===0?sum!==0:sum<=0)||!Number.isInteger(n)||n<16||n>2048||known!==Math.max(0,Math.floor((at-(close-60000))/1000)))return null;
+ if(![spot,target,close,at,sigma,drift,known,sum].every(valid)||spot<=0||target<=0||Math.abs(target*10000-rounded4(target))>1e-6||sigma<=0||close<=at||close-at>900000||!Number.isInteger(known)||known<0||known>=60||sum<0||(known===0?sum!==0:sum<=0)||!Number.isInteger(n)||n<16||n>2048||known!==Math.max(0,Math.floor((at-(close-60000))/1000)))return null;
  // Start each path at the last verified trade price. Simulate correlated
  // log-price increments only at actual future averaging boundaries.
  const start=close-60000,steps=[];
@@ -2408,11 +2413,11 @@ function scenarioPaths({spot,target,close,at,sigma,drift=0,known=0,sum=0,n=256})
   }
   a/=60;b/=60;
   if(!valid(a)||!valid(b)||a<=0||b<=0)return null;
-  sample.push(a);baseline.push(b);over+=+(a>target);baseOver+=+(b>target);ties+=+(a===target);
+  sample.push(a);baseline.push(b);over+=+(rounded4(a)>=rounded4(target));baseOver+=+(rounded4(b)>=rounded4(target));ties+=+(rounded4(a)===rounded4(target));
  }
  sample.sort((a,b)=>a-b);baseline.sort((a,b)=>a-b);
  const q=(a,k)=>a[Math.floor((a.length-1)*k)];
- return {low:q(sample,.1),mid:q(sample,.5),high:q(sample,.9),share:over/n,baseShare:baseOver/n,ties,n,drift,sigma};
+ return {low:q(sample,.1),mid:q(sample,.5),high:q(sample,.9),share:over/n,baseShare:baseOver/n,ties,n,drift,sigma,rule:scenarioRule};
 }
 function roundCandlePattern(b,previous){
  if(!b||!previous||![b.o,b.h,b.l,b.c,previous.o,previous.c].every(valid)||b.l<=0||b.h<Math.max(b.o,b.c)||b.l>Math.min(b.o,b.c))return '';
@@ -2489,14 +2494,14 @@ function roundDiagnostic(t,c,d,view){
   drift=clamp(slope,-sigma*.5,sigma*.5);
  const known=final?view.minute.have:0,sum=known?view.minute.avg*known:0;
  result.scenario=scenarioPaths({spot:view.spot,target:c.target,close:c.close,at:view.at,sigma,drift,known,sum});
- result.reason=result.scenario?(drift?'Agreement-conditioned drift, fading over time.':'Zero drift: evidence is mixed or incomplete.'):'Scenario inputs unavailable.';
+ result.reason=result.scenario?(drift?'Agreement-conditioned drift, fading over time.':'Zero drift: evidence is mixed or incomplete.'):(Math.abs(c.target*10000-rounded4(c.target))>1e-6?'Enter the exact 4-decimal KXXRP15M contract target.':'Scenario inputs unavailable.');
  return result;
 }
 function drawProjection(x){
  const p=x?.scenario;
  $('roundProjection').hidden=!x;
  set('roundRange',p?price(p.low)+' – '+price(p.high):'Range unavailable');
- set('roundScenario',p?'Median '+price(p.mid)+' · '+Math.round(p.share*p.n)+'/'+p.n+' simulated paths above target; no drift '+Math.round(p.baseShare*p.n)+'/'+p.n+'. '+x.reason:x?.reason||'');
+ set('roundScenario',p?'Median '+price(p.mid)+' · '+Math.round(p.share*p.n)+'/'+p.n+' simulated paths meet rounded target; no drift '+Math.round(p.baseShare*p.n)+'/'+p.n+'. '+x.reason:x?.reason||'');
  set('roundPattern',x?'1m pattern: '+x.pattern:'');
  const r=x?.rate,f=n=>(n>0?'+':'')+speedFormat.format(n);
  set('roundAccel',r?'Change vs prior 20s: buy '+f(r.buy)+' / sell '+f(r.sell)+' XRP/s. Rate-change acceleration: '+f(r.buyAccel)+' / '+f(r.sellAccel)+' XRP/s per 20s.':'Pressure acceleration: waiting for 3 complete trade windows.');
@@ -2621,15 +2626,15 @@ function drawEvaluation(t){
  if(t-lastEvaluation<750)return;
  lastEvaluation=t;
  const lines=checkpoints.map(h=>{
-  let recorded=0,resolved=0,hits=0,baseHits=0,sse=0,baseSse=0,spotHits=0;
-  for(const r of archive){const p=r.points[h];if(!p?.scenario)continue;recorded++;
+  let recorded=0,resolved=0,hits=0,baseHits=0,sse=0,baseSse=0,spotHits=0,calls=0,baseCalls=0;
+  for(const r of archive){const p=r.points[h];if(p?.scenario?.rule!==scenarioRule)continue;recorded++;
    if(r.outcome!==0&&r.outcome!==1)continue;
    resolved++;const f=p.scenario.share,b=p.scenario.baseShare,y=r.outcome;
-   hits+=+(+(f>.5)===y);baseHits+=+(+(b>.5)===y);spotHits+=+(+(p.spot>r.target)===y);
+   if(f!==.5){calls++;hits+=+(+(f>.5)===y);}if(b!==.5){baseCalls++;baseHits+=+(+(b>.5)===y);}spotHits+=+(+(rounded4(p.spot)>=rounded4(r.target))===y);
    sse+=(f-y)**2;baseSse+=(b-y)**2;
   }
-  const accuracy=n=>resolved?Math.round(100*n/resolved)+'%':'—';
-  return h/60+'m · '+recorded+' saved / '+resolved+' resolved'+(resolved?' · scenario '+accuracy(hits)+' / no drift '+accuracy(baseHits)+' / spot side '+accuracy(spotHits)+' · Brier '+(sse/resolved).toFixed(3)+' vs '+(baseSse/resolved).toFixed(3):'');
+  const accuracy=(n,d=resolved)=>d?Math.round(100*n/d)+'% ('+n+'/'+d+')':'—';
+  return h/60+'m · '+recorded+' saved / '+resolved+' resolved'+(resolved?' · scenario '+accuracy(hits,calls)+' / no drift '+accuracy(baseHits,baseCalls)+' / spot side '+accuracy(spotHits)+' · Brier '+(sse/resolved).toFixed(3)+' vs '+(baseSse/resolved).toFixed(3):'');
  });
  set('roundEvalRows',lines.join('\n'));
  const pending=archive.filter(r=>r.close<=t&&r.outcome===null&&Object.values(r.points).some(q=>q.scenario)),select=$('roundPending'),old=select.value;
@@ -2638,7 +2643,7 @@ function drawEvaluation(t){
   if(pending.some(r=>r.key===old))select.value=old;
  }
  $('roundOutcomeYes').disabled=$('roundOutcomeNo').disabled=!pending.length;
- set('roundStorage',(archiveSaved?'Saved in this browser; latest 200 rounds.':'Storage unavailable; export first.')+' Accuracy uses manually entered outcomes, not independently verified settlements. Missed checkpoints are not reconstructed.');
+ set('roundStorage',(archiveSaved?'Saved in this browser; latest 200 rounds.':'Storage unavailable; export first.')+' Accuracy uses manually entered outcomes, not independently verified settlements. Only the current rounding rule is scored; 50/50 calls are excluded from hit rate but included in Brier. Missed checkpoints are not reconstructed.');
 }
 
 function pointStatus(round,c,t,h,seen){
@@ -2674,7 +2679,7 @@ box.innerHTML=`
   <p>Set the target before a checkpoint and keep the tab visible. The first usable scenario within 10 seconds is saved, even if the heuristic is mixed. A late start or missing data can leave a checkpoint marked Missed.</p>
   <p>Before the final minute, a lean needs movement away from the target, at least 60% supporting XRP volume and a matching 1m trend. With 5m left, the 5m trend must also agree. A narrow lead or a reversal warning can cancel a lean.</p>
   <p>In the final minute the price test switches to the estimated average. Each completed second uses the latest verified Coinbase trade, up to 5 seconds old. The estimate assumes the last price holds for the remaining samples. The required average would bring the estimate exactly to target.</p>
-  <p>Simulation uses recent verified 1m returns, a zero-drift comparator and a limited, decaying drift only when trend, trade imbalance and rate change agree. It uses fresh prints for elapsed final-minute seconds. The path share is an uncalibrated assumption-dependent estimate, not a win probability or official settlement. Wick and formation labels are observations; no formation alone changes the forecast.</p>
+  <p>Simulation uses recent verified 1m returns, a zero-drift comparator and a limited, decaying drift only when trend, trade imbalance and rate change agree. It uses fresh prints for elapsed final-minute seconds. The scenario counts YES-proxy paths whose final average rounded to 4 decimals meets or exceeds the contract target. This uncalibrated share is not a win probability or official settlement. Wick and formation labels are observations; no formation alone changes the forecast.</p>
   <details id="roundEvaluation">
    <summary>Review frozen scenario forecasts</summary>
    <p id="roundEvalRows"></p>
@@ -2741,7 +2746,7 @@ function drawHistory(c,t){
  for(const h of checkpoints){
   const q=pointStatus(current,c,t,h,seen);
   set('roundPoint'+h,q.label,tone(q.s));
-  if(q.t)rows.push(h/60+'m · '+clock(q.t)+' · '+q.label+' · '+price(q.spot)+' · '+q.volume+'. '+q.reason+(q.scenario?' · simulated '+price(q.scenario.low)+'–'+price(q.scenario.high)+'; '+Math.round(q.scenario.share*q.scenario.n)+'/'+q.scenario.n+' paths above target.':' · scenario unavailable.'));
+  if(q.t)rows.push(h/60+'m · '+clock(q.t)+' · '+q.label+' · '+price(q.spot)+' · '+q.volume+'. '+q.reason+(q.scenario?' · simulated '+price(q.scenario.low)+'–'+price(q.scenario.high)+'; '+Math.round(q.scenario.share*q.scenario.n)+'/'+q.scenario.n+(q.scenario.rule===scenarioRule?' paths meet rounded target.':' paths above target (earlier rule; not scored).'):' · scenario unavailable.'));
  }
  if(!archiveSaved)rows.push('Storage unavailable. Checkpoints stay in this tab only.');
  set('roundRecord',rows.join('\n'));
