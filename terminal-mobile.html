@@ -656,6 +656,7 @@ function requestHistoryFrame(key,scheduled=false,recent=0){
   return merged;
  }).catch(()=>false).then(ok=>{
   job.ok=ok;
+  job.finishedAt=now();
   if(g===state.generation){
    const loaded=historyKeys.map(k=>historyJobs.get(k));
    if(loaded.every(j=>j?.g===g&&typeof j.ok==='boolean')){
@@ -690,7 +691,17 @@ function checkCandleCloses(t){
    requestHistoryFrame(key,true,targeted?32:0);
    continue;
   }
-  if(!closing||j.tries>=3||t-j.at<1500)continue;
+  if(!closing){
+   // Higher frames can fail at startup between closes. Retry only the
+   // incomplete source once, allowing time for the first request to settle.
+   if(key==='btc'||j.tries!==1||j.checkedWarmup||t-j.finishedAt<5500)continue;
+   j.checkedWarmup=true;
+   const derived=key===900?1800:key===3600?14400:0;
+   if(analysisBars(key,t).length<24||(derived&&analysisBars(derived,t).length<24))
+    requestHistoryFrame(key,false,derived?24*(derived/key)+derived/key:25);
+   continue;
+  }
+  if(j.tries>=3||t-j.at<1500)continue;
   const final=confirmedFrame(key,t);
   if(final){
    // A price candle can arrive before its final volume. Only a complete
