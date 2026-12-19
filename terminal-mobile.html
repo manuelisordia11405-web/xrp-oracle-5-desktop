@@ -523,8 +523,18 @@ function pressurePaint(t){
  onRoundPressure(t,d);
  return true;
 }
+// A normal 15s retry can outlast the entire 10s capture window.
+// Allow one early retry per upcoming checkpoint for an actual tape gap.
+let lastUrgentRepair=null;
 function pressureRepair(t){
- if(state.mode!=='live'||!state.wsOpen||document.hidden||pressureJob||t<pressureRetry||pressureSnapshot(t).status!=='incomplete')return;
+ if(state.mode!=='live'||!state.wsOpen||document.hidden||pressureJob||pressureSnapshot(t).status!=='incomplete')return;
+ const c=state.manual&&state.contract?.source==='Manual'?state.contract:null;
+ const due=c&&c.close-c.open===900000&&t>=c.open&&t<c.close?
+  [600,300,120,60].map(h=>c.close-h*1000).find(x=>t>=x-2000&&t<x+8000):null;
+ if(t<pressureRetry){
+  if(!due||due===lastUrgentRepair||pressureRetry-t>12000)return;
+  lastUrgentRepair=due;
+ }
  const e=pressureEpoch,g=state.generation,w=state.ws;
  pressureRetry=t+15000;
  const job=json(`${CB}/products/XRP-USD/trades?limit=250`,6500).then(rows=>{
@@ -2369,15 +2379,18 @@ function closingMinute(d,c){
  const start=c.close-60000;
  if(d.status!=='ready'||!valid(d.at)||d.at<start||d.at>=c.close)return null;
  const elapsed=Math.floor((d.at-start)/1000),left=60-elapsed;
- let cursor=0,last=d.prior,sum=0,have=0;
+ let cursor=0,last=d.prior,sum=0,have=0,firstGap=null;
  for(let i=1;i<=elapsed;i++){
   const end=start+i*1000;
   while(cursor<d.prints.length&&d.prints[cursor].t<end)last=d.prints[cursor++];
   if(last&&last.t<end&&end-last.t<=5000&&valid(last.p)&&last.p>0){
    sum+=last.p;have++;
+  }else if(!firstGap){
+   firstGap={second:i,ageMs:last&&valid(last.t)?end-last.t:null,
+    kind:!last?'missing':end-last.t>5000?'stale':'invalid'};
   }
  }
- if(have!==elapsed)return {have,elapsed,left};
+ if(have!==elapsed)return {have,elapsed,left,firstGap};
  const spot=d.prints.at(-1)?.p;
  return {have,elapsed,left,avg:have?sum/have:null,need:(60*c.target-sum)/left,
   flat:(sum+spot*left)/60};
@@ -2490,7 +2503,7 @@ function roundDiagnostic(t,c,d,view){
  const rr=returns(rows.slice(-61)),sigma=sd(rr);
  if(!valid(sigma)||sigma<=0){result.reason='Recent verified volatility unavailable.';return result;}
  const final=view.at>=c.close-60000;
- if(final&&(!view.minute||view.minute.have!==view.minute.elapsed)){result.reason='Incomplete final-minute samples.';return result;}
+ if(final&&(!view.minute||view.minute.have!==view.minute.elapsed)){result.reason='Verified '+(view.minute?.have??0)+' of '+(view.minute?.elapsed??0)+' elapsed seconds. No substitutes used.';return result;}
  // No drift unless short-term price, closed trend and actual tape agree.
  // An unvalidated formation label is journaled, not treated as direction.
  const trend=verifiedTrends(t,state.model).one,slope=mean(rr.slice(-5)),side=Math.sign(slope);
@@ -2513,6 +2526,16 @@ function drawProjection(x){
  set('roundAccel',r?'Change vs prior 20s: buy '+f(r.buy)+' / sell '+f(r.sell)+' XRP/s. Rate-change acceleration: '+f(r.buyAccel)+' / '+f(r.sellAccel)+' XRP/s per 20s.':'Pressure acceleration: waiting for 3 complete trade windows.');
 }
 
+function gapReason(m){
+ const g=m?.firstGap;
+ if(!g)return 'Incomplete final-minute samples. Forecast paused.';
+ const detail=g.kind==='stale'?'last verified trade was '+g.ageMs+' ms old (limit 5000 ms)':g.kind==='missing'?'no earlier verified trade':'invalid price';
+ return 'Final minute, second '+g.second+' of 60: '+detail+'. Average and forecast paused.';
+}
+function trendReason(sec,score,side,volume){
+ const trend=directionSide(score);
+ return 'Closed '+sec+'m trend '+(trend===0?'is neutral':trend>0?'points up':'points down')+' · '+volume+' over 60s · spot '+(side>0?'above':'below')+' target. '+(trend===0?'Trend has not confirmed the move.':'Trend opposes the move.');
+}
 function outlook(t,c,d){
  const waiting=reason=>({label:'Waiting',s:0,reason,ready:false});
  if(state.mode!=='live'||replayClock!==null||document.hidden||t>=c.close||t<c.open)
@@ -2533,7 +2556,7 @@ function outlook(t,c,d){
  const observation={at:d.at,spot,minute,volume};
  const read=(s,reason,label=sideName(s))=>({...observation,s,label,reason,ready:true});
  if(final&&(!minute||minute.have!==minute.elapsed))
-  return {...waiting('Missing one or more price samples. The average and forecast are paused.'),...observation};
+  return {...waiting(gapReason(minute)),...observation};
  if(Math.sign(state.spot-c.target)!==side)
   return {...waiting('Price crossed the target. Checking the latest trade.'),...observation};
  const estimate=final?minute.flat:spot;
@@ -2575,8 +2598,8 @@ function outlook(t,c,d){
  if(d.live15?.n>=5&&d.live15.total>0&&(side>0?d.live15.sell:d.live15.buy)/d.live15.total>=.60)
   return read(0,'The last 15s of trades oppose the full minute.','Reversal risk');
  if(!final){
-  if(directionSide(one)!==side)return read(0,'The closed 1m trend and live pressure do not agree.');
-  if(late&&directionSide(five)!==side)return read(0,'The 5m trend has not confirmed the 1m move.');
+  if(directionSide(one)!==side)return read(0,trendReason(1,one,side,volume));
+  if(late&&directionSide(five)!==side)return read(0,trendReason(5,five,side,volume));
  }
  return read(side,final?'The estimate stays '+sideOf(margin)+' target if spot holds. Trade pressure agrees.':
   late?'The 1m and 5m trends agree with executed volume.':
@@ -2695,15 +2718,31 @@ function getRound(c){
  }else if(!valid(r.enteredAt)&&valid(c.appliedAt)){r.enteredAt=c.appliedAt;saveRounds();}
  return r;
 }
+// Keep failed checks separate from frozen points and all accuracy counts.
+function recordBlock(round,h,t,d,view,diagnostic){
+ const gap=view.minute?.firstGap;
+ const reason=gap?gapReason(view.minute):d.status==='ready'&&d.at<round.close-h*1000?'Waiting for a heartbeat at the checkpoint.':d.status!=='ready'?'Trade window '+d.status+'.':
+  !view.spot?view.reason:diagnostic?.reason||view.reason||'Waiting for verified data.';
+ const blocks=round.checkpointIssues??={},old=blocks[h];
+ if(old?.reason===reason||old?.firstGap&&!gap)return;
+ blocks[h]={at:t,reason,firstGap:gap?{...gap}:null};
+ saveRounds();
+}
 function recordPoint(round,c,t,seen,d,view,diagnostic){
  if(!valid(seen)||!valid(c.appliedAt)||t>=c.close||document.hidden||state.mode!=='live'||replayClock!==null)return;
  for(const h of checkpoints){
   const due=c.close-h*1000;
   if(round.points[h]||seen>due||c.appliedAt>due||t<due||t>=due+grace)continue;
-  if(!diagnostic?.scenario||!valid(view.spot)||!valid(d.at)||d.at>t||d.at<due)continue;
+  if(!diagnostic?.scenario||!valid(view.spot)||!valid(d.at)||d.at>t||d.at<due){
+   recordBlock(round,h,t,d,view,diagnostic);continue;
+  }
   const {s,label,spot,reason,volume}=view;
   const p=diagnostic.scenario;
+  if(round.checkpointIssues?.[h])delete round.checkpointIssues[h];
   round.points[h]={t,s,label,spot,reason,volume,through:d.at,scenario:p,pattern:diagnostic.pattern,rate:diagnostic.rate};
+  const o=state.model;
+  const one=verifiedTrends(t,o).one,five=confirmedFrame(300,t)?o?.tf?.find(x=>x.sec===300)?.m?.score:null;
+  round.points[h].trendContext={one:valid(one)?one:null,five:valid(five)?five:null,threshold:.15};
   // Freeze the research comparison only alongside a newly captured point.
   // If it fails or has too few matches, still retain the original forecast.
   try{round.points[h].analog=historicalAnalog(analysisBars(60,t),{due,h,spot,target:c.target});}
@@ -2809,7 +2848,8 @@ function drawEvaluation(t){
    ' · spot range contains official value '+(x.intervalN?x.intervalHit+'/'+x.intervalN:'—')+(x.patternN?' · pattern-tagged direction '+accuracy(x.patternHit,x.patternCalls):'')+
    (x.warningN?' · warning-associated settlement flips '+x.warningAgainst+'/'+x.warningN:'');
  });
- set('roundEvalRows',lines.join('\n\n'));
+ const issues=archive.filter(r=>r.close<=t&&r.checkpointIssues).flatMap(r=>checkpoints.filter(h=>!r.points[h]&&r.checkpointIssues[h]?.reason).map(h=>new Date(r.close).toLocaleString()+' · '+h/60+'m · '+r.checkpointIssues[h].reason)).slice(-3);
+ set('roundEvalRows',lines.join('\n\n')+(issues.length?'\n\nRecent missed checkpoint observations\n'+issues.join('\n'):''));
  const analogKey=analogArchiveRevision+'|'+Math.floor(t/900000);
  if(analogKey!==analogMetricsKey){analogMetricsCache=analogStats(archive,t);analogMetricsKey=analogKey;}
  set('roundAnalogScores',analogMetricsCache.map(x=>x.h/60+'m · '+x.recorded+' usable / '+x.insufficient+' insufficient · '+x.paired+' paired resolved'+(x.paired?' · Brier replay '+(x.analogError/x.paired).toFixed(3)+' / original '+(x.originalError/x.paired).toFixed(3)+' · direction '+x.analogHits+'/'+x.analogCalls+' non-tied calls':'')).join('\n'));
@@ -2944,6 +2984,12 @@ function drawHistory(c,t){
  for(const h of checkpoints){
   const q=pointStatus(current,c,t,h,seen);
   set('roundPoint'+h,q.label,tone(q.s));
+  if(q.label==='Missed'){
+   const issue=current.checkpointIssues?.[h],due=c.close-h*1000;
+   const why=issue?'Observed at '+clock(issue.at)+' · '+issue.reason:
+    valid(current.enteredAt)&&current.enteredAt>due?'Target entered after checkpoint.':'No eligible snapshot recorded.';
+   rows.push(h/60+'m · Missed · '+why);
+  }
   if(q.t)rows.push(h/60+'m · '+clock(q.t)+' · '+q.label+' · '+price(q.spot)+' · '+q.volume+'. '+q.reason+(q.scenario?' · simulated '+price(q.scenario.low)+'–'+price(q.scenario.high)+'; '+Math.round(q.scenario.share*q.scenario.n)+'/'+q.scenario.n+(q.scenario.rule===scenarioRule?' paths meet rounded target.':' paths above target (earlier rule; not scored).'):' · scenario unavailable.'));
  }
  if(!archiveSaved)rows.push('Storage unavailable. Checkpoints stay in this tab only.');
