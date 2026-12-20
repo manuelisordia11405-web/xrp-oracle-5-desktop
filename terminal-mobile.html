@@ -158,7 +158,7 @@ table td,table th,.log div{border-color:#342844}details summary{color:#c6afff}
 #roundProjection{margin-top:8px;border:1px solid #43315f;border-radius:7px;background:#130e20;padding:8px}
 #roundProjection small,#roundProjection p,#roundEvaluation p{color:#cdbfdf;font-size:11px;line-height:1.45;margin:3px 0}
 #roundRange{font-size:14px;font-weight:700;color:#f4efff;overflow-wrap:anywhere}
-#roundPattern,#roundAccel{font-size:12px;color:#e5dbfb;margin-top:5px}
+#turtle20,#turtle55,#turtleGap,#roundPattern,#roundAccel{font-size:12px;color:#e5dbfb;margin-top:5px}
 #roundEvaluation{margin-top:8px}
 #roundEvaluation summary{display:block;background:transparent;border:none;padding:2px 0;cursor:pointer}
 #roundEvaluation summary::after{display:none}
@@ -1610,9 +1610,12 @@ function paintSpotMeter(t,score,covered,spotFresh,historyFresh){
  const reading=spotMeter(score,covered,spotFresh&&historyFresh&&valid(verified.broader));
  const sides=reading?state.model.tf.map(x=>directionSide(x.m?.score)):[];
  const count=side=>sides.filter(s=>s===side).length;
- const pending=reading?[]:frames.filter(([,sec],i)=>!state.model?.tf?.[i]?.m||!confirmedFrame(sec,t)).map(([name])=>name);
+ const pending=reading?[]:frames.filter(([,sec],i)=>!state.model?.tf?.[i]?.m||!confirmedFrame(sec,t)).map(([name,sec])=>{
+  const n=(closedFrameCache.get(sec)?.inputs.length??0)/6;
+  return n<24?name+' '+n+'/24':name+' pending';
+ });
  const split=reading?count(1)+' bullish · '+count(-1)+' bearish · '+count(0)+' flat':
-  pending.length?'Awaiting verification · '+pending.reverse().join(', '):'Waiting for fresh live data';
+  pending.length?'Consecutive closes needed · '+pending.reverse().join(', '):'Waiting for fresh live data';
  writeFlow('spotSplit',split);
  const key=reading?score+'|'+split:'wait|'+split;
  if(key===lastSpotMeterKey)return;lastSpotMeterKey=key;
@@ -2487,6 +2490,50 @@ function roundFormation(rows,spot){
  }
  return '';
 }
+// The current candle never sets either boundary. Compare a closed break
+// to its original channel before checking the new rolling extremes.
+function turtleRead(rows,n,spot,prints,unit){
+ if(rows.length<n)return n+'m · waiting for '+n+' consecutive closes';
+ const bounds=a=>[Math.min(...a.map(b=>b.l)),Math.max(...a.map(b=>b.h))];
+ const [lo,hi]=bounds(rows.slice(-n)),last=rows.at(-1);
+ const prefix=n+'m · '+price(lo)+' – '+price(hi)+' · ';
+ const move=(side,level,label)=>{
+  const size=side*(spot-level);
+  return label+(side>0?' up':' down')+' through '+price(level)+(unit>0?' · '+(size/unit).toFixed(2)+' ATR beyond':'');
+ };
+ if(rows.length>n){
+  const [low,high]=bounds(rows.slice(-n-1,-1));
+  const side=last.c>high?1:last.c<low?-1:0;
+  if(side){
+   const level=side>0?high:low;
+   if(side*(spot-level)>0)return prefix+move(side,level,'Holding closed break');
+   if(spot>=lo&&spot<=hi)return prefix+(side>0?'Upside':'Downside')+' break back inside · open';
+  }
+  if(rows.length>n+1&&spot>=lo&&spot<=hi){
+   const [l,h]=bounds(rows.slice(-n-2,-2)),prev=rows.at(-2);
+   if(prev.c>h&&last.c>h&&spot>h)return prefix+move(1,h,"Held two closes");
+   if(prev.c<l&&last.c<l&&spot<l)return prefix+move(-1,l,"Held two closes");
+   if(prev.c>h&&last.c<=h)return prefix+'Upside break failed on close at '+price(h);
+   if(prev.c<l&&last.c>=l)return prefix+'Downside break failed on close at '+price(l);
+  }
+ }
+ if(spot>hi||spot<lo)return prefix+move(spot>hi?1:-1,spot>hi?hi:lo,'Developing');
+ const up=prints.some(q=>q.p>hi),down=prints.some(q=>q.p<lo);
+ return prefix+(up||down?(up&&down?'Both sides probed':up?'Upper probe':'Lower probe')+' · back inside, open':'Inside range');
+}
+function paintTurtle(t,d,c){
+ const last=d.prints?.at(-1),start=Math.floor(t/60000)*60000;
+ const ok=d.status==='ready'&&last&&last.t>=start&&last.t<=d.at&&d.at<=t&&t-last.t<=PRESSURE_STALE&&
+  last.p>0&&freshTrendFeed(t,state.model)&&confirmedFrame(60,t);
+ const rows=ok?analysisBars(60,t):[];
+ if(rows.length<20){
+  set('turtle20',ok?'Waiting for 20 consecutive 1m closes':'Waiting for fresh verified trades and 1m closes');
+  set('turtle55','');set('turtleGap','');return;
+ }
+ const unit=atr(rows,14),prints=d.prints.filter(q=>q.t>=start);
+ for(const n of [20,55])set('turtle'+n,turtleRead(rows,n,last.p,prints,unit));
+ set('turtleGap',c&&unit>0?'Spot to target · '+(Math.abs(last.p-c.target)/unit).toFixed(2)+' × 1m ATR (14)'+(c.close-t<=60000?' · final average may differ':''):'');
+}
 function roundRate(d){
  const w=d?.slices;
  if(d?.status!=='ready'||w?.length!==3||w.some(x=>x.n<5||!valid(x.buy)||!valid(x.sell)||x.buy<0||x.sell<0||x.buy+x.sell<=0))return null;
@@ -2897,6 +2944,10 @@ box.innerHTML=`
   <button id="roundEdit" aria-controls="i14Panel" aria-expanded="false">Set target</button>
  </div>
  <div id="roundGap"></div><div id="roundWhy"></div>
+ <details id="turtleRanges"><summary>Breakout watch · 1m candles</summary>
+  <div id="turtle20"></div><div id="turtle55"></div><div id="turtleGap"></div>
+  <small>Coinbase spot · prior 20 and 55 closed candles. ATR measures recent movement, not settlement odds.</small>
+ </details>
  <div id="roundProjection" hidden>
   <small>Simulated final-minute spot average · middle 80% of illustrative paths</small>
   <div id="roundRange">—</div><p id="roundScenario"></p>
@@ -3011,6 +3062,7 @@ function paint(t,d){
  const c=live&&state.manual&&state.contract?.source==='Manual'?state.contract:null;
  const validRound=c&&valid(c.close)&&valid(c.target)&&c.target>0&&c.open===c.close-900000&&t>=c.open;
  const active=validRound&&c.close>t;
+ paintTurtle(t,d,active?c:null);
  if(!live||document.hidden||!state.wsOpen)seen=null;
  else if(seen===null)seen=t;
  edit.disabled=!live;
