@@ -2881,7 +2881,7 @@ function recordBlock(round,h,t,d,view,diagnostic){
  blocks[h]={at:t,reason,firstGap:gap?{...gap}:null};
  saveRounds();
 }
-function recordPoint(round,c,t,seen,d,view,diagnostic){
+function recordPoint(round,c,t,seen,d,view,diagnostic,desk){
  if(!valid(seen)||!valid(c.appliedAt)||t>=c.close||document.hidden||state.mode!=='live'||replayClock!==null)return;
  for(const h of checkpoints){
   const due=c.close-h*1000;
@@ -2895,6 +2895,7 @@ function recordPoint(round,c,t,seen,d,view,diagnostic){
   round.points[h]={t,s,label,spot,reason,volume,through:d.at,scenario:p,pattern:diagnostic.pattern,rate:diagnostic.rate};
   const o=state.model;
   const one=verifiedTrends(t,o).one,five=confirmedFrame(300,t)?o?.tf?.find(x=>x.sec===300)?.m?.score:null;
+  if(desk)round.points[h].desk={rule:desk.rule,s:desk.s,reason:desk.skeptic,agree:desk.agree,ratio:desk.ratio,news:desk.news};
   round.points[h].trendContext={one:valid(one)?one:null,five:valid(five)?five:null,threshold:.15};
   // Freeze the research comparison only alongside a newly captured point.
   // If it fails or has too few matches, still retain the original forecast.
@@ -2991,6 +2992,7 @@ function drawEvaluation(t){
  if(t-lastEvaluation<750)return;
  lastEvaluation=t;
  const m=validationMetrics(archive,t);
+ set('deskStats',deskStats(archive,t));
  set('roundValidationProgress',m.full+' / '+validationGoal+' fully recorded resolved contracts');
  const progress=$('roundProgressBar');progress.setAttribute('aria-valuenow',String(Math.min(validationGoal,m.full)));progress.firstElementChild.style.width=Math.min(100,m.full/validationGoal*100)+'%';
  set('roundValidationDetails',m.resolved+' unique resolved with forecasts · '+m.partial+' partial · '+m.pending+' pending · '+m.empty+' no forecast'+(m.ambiguous?' · '+m.ambiguous+' duplicate-close group(s) excluded':'')+(m.bad?' · '+m.bad+' invalid record(s) excluded':'')+'.\nGoal counts one complete, separately resolved round once. Open/late or unavailable checkpoints are not backfilled.');
@@ -3038,6 +3040,12 @@ box.innerHTML=`
   <div><div class="label">15m outlook · Coinbase</div><strong id="roundCall"></strong><span id="roundTime"></span></div>
   <button id="roundEdit" aria-controls="i14Panel" aria-expanded="false">Set target</button>
  </div>
+ <style>#desk15 details[open]+#deskWhy{display:none}</style><div id="desk15" hidden style="border-top:1px solid #49335f;margin-top:6px;padding:6px 0;font-size:12px;line-height:1.5">
+  <details><summary style="cursor:pointer"><b id="deskTitle"></b></summary>
+  <div style="margin:6px 0;overflow-wrap:anywhere"><b style="color:#d0bbfa">Chief</b> · <span id="deskRow0"></span></div><div style="margin:6px 0;overflow-wrap:anywhere"><b style="color:#d0bbfa">Scout</b> · <span id="deskRow1"></span></div><div style="margin:6px 0;overflow-wrap:anywhere"><b style="color:#d0bbfa">News · Coinbase Exchange</b> · <span id="deskRow2"></span></div><div style="margin:6px 0;overflow-wrap:anywhere"><b style="color:#d0bbfa">Sentiment · trades</b> · <span id="deskRow3"></span></div><div style="margin:6px 0;overflow-wrap:anywhere"><b style="color:#d0bbfa">Charts</b> · <span id="deskRow4"></span></div><div style="margin:6px 0;overflow-wrap:anywhere"><b style="color:#d0bbfa">Skeptic</b> · <span id="deskRow5"></span></div>
+  <small>Local rules · Coinbase spot proxy. News covers exchange incidents only. Unchecked notices cannot block a call. No validated accuracy.</small></details>
+  <div id="deskWhy" style="color:#d8cbe9"></div>
+ </div>
  <div id="roundGap"></div><div id="roundWhy"></div>
  <details id="turtleRanges"><summary>Breakout watch · 1m candles</summary>
   <div id="turtle20"></div><div id="turtle55"></div><div id="turtleGap"></div>
@@ -3067,6 +3075,7 @@ box.innerHTML=`
    <div id="roundValidationProgress" role="status"></div>
    <div id="roundProgressBar" role="progressbar" aria-label="Fully recorded resolved contracts" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><div></div></div>
    <p id="roundValidationDetails"></p>
+   <details><summary>6-role review · results by time left</summary><p id="deskStats" style="white-space:pre-line"></p><p>New captured reviews with manually entered outcomes only. Waits are excluded from directional accuracy.</p></details>
    <p id="roundEvalRows"></p>
    <details><summary>Quote timing · local replay</summary><p>Live Kalshi quotes disconnected. Choose your own synchronized CSV for one XRP contract, one fresh snapshot per second on a shared clock. Use Unix seconds and dollar prices.</p><p style="overflow-wrap:anywhere">unix_s,ticker,xrp_usd,yes_bid,yes_ask</p><input type="file" id="timingFile" accept=".csv,text/csv" aria-label="Paired spot and quote CSV"><p role="status" id="timingResult"></p><p>Checks non-overlapping ±5s windows around XRP moves of at least 0.03% in one second. Both YES bid and ask must move in the same direction as XRP in a single second. Coincidence is possible. No fee or execution estimate. Stays on this device.</p></details>
    <details id="roundAnalogPanel">
@@ -3148,10 +3157,84 @@ function drawHistory(c,t){
     valid(current.enteredAt)&&current.enteredAt>due?'Target entered after checkpoint.':'No eligible snapshot recorded.';
    rows.push(h/60+'m · Missed · '+why);
   }
+  if(q.desk?.rule===deskRule)rows.push(h/60+'m review · '+(q.desk.s?sideName(q.desk.s):'Wait')+' · '+q.desk.reason);
   if(q.t)rows.push(h/60+'m · '+clock(q.t)+' · '+q.label+' · '+price(q.spot)+' · '+q.volume+'. '+q.reason+(q.scenario?' · simulated '+price(q.scenario.low)+'–'+price(q.scenario.high)+'; '+Math.round(q.scenario.share*q.scenario.n)+'/'+q.scenario.n+(q.scenario.rule===scenarioRule?' paths meet rounded target.':' paths above target (earlier rule; not scored).'):' · scenario unavailable.'));
  }
  if(!archiveSaved)rows.push('Storage unavailable. Checkpoints stay in this tab only.');
  set('roundRecord',rows.join('\n'));
+}
+// Six local roles. Each uses the same snapshot as the 15m outlook.
+// The forecast never feeds back into the input signals or scenario paths.
+const deskRule='xrp-desk-1';
+let bulletin=null,newsCheck=0,newsBusy=false;
+function reviewNews(items){
+ if(!Array.isArray(items))throw Error('Invalid incident list');
+ const notices=items.filter(x=>x&&typeof x.name==='string'&&x.status!=='resolved'&&
+  (/\bXRP[-/]USD\b/i.test(x.name)||/\b(websocket|api|market data|exchange connectivity|matching engine)\b/i.test(x.name+' '+(x.components||[]).map(q=>q.name).join(' '))));
+ const risk=notices.find(x=>['critical','major'].includes(x.impact)||/\b(outage|suspend(ed)?|suspension|halt(ed)?|degraded|delays?)\b/i.test(x.name));
+ return {block:!!risk,text:(risk||notices[0])?.name.slice(0,135)||'No matching XRP/USD or feed notice'};
+}
+async function checkNews(t){
+ if(newsBusy||document.hidden||t-newsCheck<120000)return;
+ newsBusy=true;newsCheck=t;
+ try{
+  const data=await json('https://status.exchange.coinbase.com/api/v2/incidents/unresolved.json',6500);
+  if(data.page?.id!=='bklmvp2c52bl')throw Error('Unknown source');
+  bulletin={...reviewNews(data.incidents),at:now()};
+ }catch{bulletin=null}finally{newsBusy=false}
+}
+function deskRead(c,t,d,v,x,rows,news){
+ const q=x?.scenario,side=v.s||0,final=c.close-t<=60000;
+ const amount=rows.slice(-20).map(b=>b.v),avg=mean(amount);
+ const ratio=amount.length===20&&avg>0?d.total/avg:null;
+ const bins=d.slices||[],votes=bins.map(b=>b.n>=2&&b.buy+b.sell>0?Math.sign(b.buy-b.sell):0);
+ const agree=votes.filter(z=>z===side&&side).length;
+ const trend=rows.length>=24?ribbonPoint(rows.slice(-24)):null;
+ const scout=valid(ratio)?ratio.toFixed(2)+'× normal volume (60s vs 20 closed minutes)'+(ratio>=2?' · surge':''):'Volume baseline unavailable';
+ const sentiment=v.volume+' · '+votes.map(z=>z>0?'buy':z<0?'sell':'mixed').join(' → ')+' (20s each)';
+ const charts=trend?'1m ribbon '+(trend.side>0?'bullish':trend.side<0?'bearish':'flat')+' · '+(x?.pattern||'Pattern unavailable'):'Waiting for verified 1m candles';
+ const newsText=news?news.text+' · checked '+clock(news.at):'Exchange notices unavailable · unchecked';
+ let veto='';
+ if(c.close%900000!==0)veto='Check the quarter-hour expiration.';
+ else if(news?.block)veto='Exchange notice may affect this feed.';
+ else if(!side)veto=v.reason;
+ else if(!q||!valid(q.share)||!valid(q.baseShare)||!trend||!valid(ratio))veto='Waiting for the average estimate and verified candles.';
+ else if(side*(q.share-.5)<=0||side*(q.baseShare-.5)<=0)veto='The simulated finish does not agree under both assumptions.';
+ else if(!final&&trend.side!==side)veto='The 1m ribbon conflicts with the lead.';
+ else if(!final&&ratio<.5)veto='Less than half the usual volume.';
+ else if(agree<2||votes[2]===-side)veto='The last three 20s windows lack sustained support.';
+ const s=veto?0:side;
+ const skeptic=veto||'No veto · '+agree+'/3 windows agree. '+(final?'Remaining prints can change the average.':'A return to '+price(c.target)+' would erase the lead.');
+ const chief=(s>0?'At or above target':s<0?'Below target':'Wait')+(q?' · simulated median '+price(q.mid)+' vs '+price(c.target):'');
+ return {rule:deskRule,s,chief,scout,charts,sentiment,newsText,skeptic,news:news?news.block?'alert':'checked':'unknown',agree,ratio};
+}
+function paintDesk(t,c,d,v,x){
+ const panel=$('desk15');
+ panel.hidden=!c;
+ if(!c)return null;
+ checkNews(t);
+ const news=bulletin&&t>=bulletin.at&&t-bulletin.at<=180000?bulletin:null;
+ const desk=v.ready&&x&&t-d.at<=2500&&d.prints.at(-1)?.t>=t-PRESSURE_STALE?deskRead(c,t,d,v,x,analysisBars(60,t),news):null;
+ set('deskTitle','6-role review · original outlook: '+v.label,'neutral');
+ set('deskWhy',desk&&desk.skeptic!==v.reason?'Skeptic · '+desk.skeptic:'');
+ const info=[desk?.chief,desk?.scout,desk?.newsText||(news?.text||'Exchange notices unavailable'),desk?.sentiment,desk?.charts,desk?.skeptic];
+ info.forEach((value,i)=>set('deskRow'+i,value||'Waiting for a verified snapshot'));
+ return desk;
+}
+function deskStats(rows,t){
+ const done=validationRoster(rows).unique.filter(r=>r.close<=t&&isResolved(r));
+ return checkpoints.map(h=>{
+  let calls=0,hits=0,wait=0,avoided=0,missed=0,baseHits=0,baseCalls=0;
+  for(const r of done){
+   const p=r.points?.[h],a=p?.desk;
+   if(a?.rule!==deskRule||!scoredPoint(p,h,r)||![-1,0,1].includes(a.s))continue;
+   if(p.s){baseCalls++;baseHits+=+(+(p.s>0)===r.outcome)}
+   if(a.s){calls++;hits+=+(+(a.s>0)===r.outcome)}
+   else{wait++;if(p.s){if(+(p.s>0)===r.outcome)missed++;else avoided++}}
+  }
+  if(!calls&&!wait)return h/60+'m · No resolved reviews yet';
+  return h/60+'m · '+hits+'/'+calls+' correct · original '+baseHits+'/'+baseCalls+' · '+wait+' waits · vetoed '+avoided+' wrong and '+missed+' correct outlooks';
+ }).join('\n');
 }
 function paint(t,d){
  const live=state.mode==='live'&&replayClock===null;
@@ -3172,6 +3255,7 @@ function paint(t,d){
   if(!active)drawHistory(c,t);
  }
  if(!active){
+  paintDesk(t,null);
   drawMath(null);
   $('roundProjection').hidden=true;
   drawEvaluation(t);
@@ -3190,7 +3274,11 @@ function paint(t,d){
  drawMath(view.minute,view.at);
  const diagnostic=roundDiagnostic(t,c,d,view);
  drawProjection(diagnostic);
- recordPoint(current,c,t,seen,d,view,diagnostic);
+ const desk=paintDesk(t,c,d,view,diagnostic);
+ set('roundCall',desk?.s?sideName(desk.s):'WAIT',tone(desk?.s||0));
+ if(!desk&&view.ready)set('roundWhy','Waiting for a fresh forecast snapshot.');
+ if(desk&&!desk.s&&view.s)set('roundWhy','Original outlook · '+view.reason);
+ recordPoint(current,c,t,seen,d,view,diagnostic,desk);
  drawHistory(c,t);
  drawEvaluation(t);
 }
