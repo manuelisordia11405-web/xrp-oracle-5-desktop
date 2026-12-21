@@ -13,14 +13,14 @@ PAGE = ORIGIN + "/xrp-oracle-5-desktop/bitcoin-mobile.html"
 ADDRESS = ("127.0.0.1", 17352)
 API = "https://external-api.kalshi.com/trade-api/v2/markets"
 FIELDS = ("ticker","event_ticker","status","open_time","close_time","floor_strike",
-          "strike_type","result","expiration_value","custom_strike")
+          "strike_type","result","expiration_value","custom_strike","yes_ask_dollars","no_ask_dollars")
 cache = {}
 
 def markets(group):
-    limit = 5 if group == "open" else 100
-    url = f"{API}?series_ticker=KXBTC15M&limit={limit}&status={group}"
+    limit = 5 if group != "settled" else 100
+    url = f"{API}?series_ticker=KXBTC15M&limit={limit}&status={group if group != 'quote' else 'open'}"
     ts, rows = cache.get(group, (0, None))
-    if time.monotonic()-ts < 8 and rows is not None:
+    if group != "quote" and time.monotonic()-ts < 8 and rows is not None:
         return rows
     request = Request(url, headers={"Accept":"application/json"})
     with urlopen(request, timeout=7) as response:
@@ -35,7 +35,7 @@ def markets(group):
 class Reader(BaseHTTPRequestHandler):
     def allowed(self):
         return (self.headers.get("Host") == "127.0.0.1:17352" and
-                self.headers.get("Origin") == ORIGIN and self.path in ("/open","/settled"))
+                self.headers.get("Origin") == ORIGIN and self.path in ("/open","/settled","/quote"))
 
     def reply(self, code, body=b""):
         self.send_response(code)
