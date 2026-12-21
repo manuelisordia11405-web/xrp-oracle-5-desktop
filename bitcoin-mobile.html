@@ -2519,7 +2519,7 @@ async function requestAsk(r,p){
   const m=hits[0];
   if(m.floor_strike!==r.target||r.ticker&&m.ticker!==r.ticker||m.status!=='active'||m.result)return;
   if(lockQuote(r,p,askUnits(m.yes_ask_dollars,10000),askUnits(m.no_ask_dollars,10000),'helper',t)){
-   r.ticker=m.ticker;saveRounds();
+   r.ticker=m.ticker;contextQuote={...p.quote,close:r.close,target:r.target,ticker:m.ticker,gen:state.generation};saveRounds();
   }
  }catch{}finally{clearTimeout(timer)}
 }
@@ -3198,11 +3198,17 @@ box.innerHTML=`
  </div>
  <details id="marketSync" class="sub" style="margin-top:6px;overflow-wrap:anywhere">
  <summary style="cursor:pointer">Kalshi sync · <span id="syncStatus">Manual mode</span></summary>
- <p>Use the same computer as the <a href="https://github.com/manuelisordia11405-web/xrp-oracle-5-desktop/blob/main/btc_market_helper.py" target="_blank" rel="noopener noreferrer" style="color:#d8bbff">read-only Python helper</a>. Run it with Python 3, keep this tab visible and enable sync each visit. Access is limited to the current BTC contract and recent final results.</p>
+ <p>Use the same computer as the <a href="https://github.com/manuelisordia11405-web/xrp-oracle-5-desktop/blob/main/btc_market_helper.py" target="_blank" rel="noopener noreferrer" style="color:#d8bbff">read-only Python helper</a>. Run it with Python 3, keep this tab visible and enable sync each visit. The helper checks current BTC asks about every 10 seconds outside checkpoints and retrieves the target and recent final results.</p>
  <label><input type="checkbox" id="syncToggle" style="width:auto;min-height:0"> Enable computer helper</label><div id="syncResult"></div>
  <p>On mobile, set the target directly or paste the JSON from <a href="https://external-api.kalshi.com/trade-api/v2/markets?series_ticker=KXBTC15M&amp;limit=5&amp;status=open" target="_blank" rel="noopener noreferrer" style="color:#d8bbff">open market</a> or <a href="https://external-api.kalshi.com/trade-api/v2/markets?series_ticker=KXBTC15M&amp;limit=5&amp;status=settled" target="_blank" rel="noopener noreferrer" style="color:#d8bbff">recent results</a>. Import saves matching unresolved results. Verify the source first.</p>
  <textarea id="syncData" rows="2" aria-label="Kalshi market JSON" placeholder="Paste public market JSON" style="width:100%;background:#171127;color:white"></textarea>
  <button id="syncImport">Import BTC data</button><div id="importNote" role="status"></div></details>
+ <div style="margin:6px 0;padding:7px 9px;background:#19132a;border-left:2px solid #ad8bf2;font-size:12px;line-height:1.5;overflow-wrap:anywhere">
+  <b style="color:#d9c6ff">Large BTC fills · Coinbase · 60s · $10k+</b>
+  <div id="bigFills"></div><div id="contractRead"></div>
+  <details><summary>Small fills, index and data age</summary><div id="smallFills"></div><div id="indexRead"></div>
+  <small>Single executions in USD by aggressive side. One order can split into many fills. Trader identity is unknown. Ask prices show offers, not executed volume or win odds. Age is measured from receipt for quotes. These observations do not vote on direction.</small></details>
+ </div>
  <div id="paired15" class="sub" style="margin-top:5px"></div>
  <div style="font-size:12px;line-height:1.55;overflow-wrap:anywhere;margin-top:5px">
   <div style="color:#f2d6a0;margin-bottom:4px"><b>1m swing watch</b> · <span id="rejection15"></span></div>
@@ -3466,6 +3472,80 @@ function deskStats(rows,t){
 }
 // Optional desktop connection. Never send targets, local history or account data.
 let syncEpoch=0,syncBusy=false,nextOpen=0,nextResults=0;
+// Context only. These observations never become paper fills or settlement labels.
+const largeUSD=10000;
+function sizeFlow(d,t){
+ if(d?.status!=='ready'||!valid(d.at)||t<d.at||t-d.at>2500||!d.prints?.length)return null;
+ const large={buy:0,sell:0,n:0},small={buy:0,sell:0,n:0};
+ let top=0,prev=d.at-60000;
+ for(const x of d.prints){
+  const dollars=x.p*x.v;
+  if(!valid(x.t)||x.t<prev||x.t<=d.at-60000||x.t>d.at||!(x.p>0&&x.v>0)||!valid(dollars)||!['buy','sell'].includes(x.side))return null;
+  const group=dollars>=largeUSD?large:small;
+  group[x.side]+=dollars;group.n++;top=Math.max(top,dollars);prev=x.t;
+ }
+ if(t-prev>6000)return null;
+ return {at:d.at,last:prev,large,small,top,minimum:largeUSD};
+}
+function sizeLine(g){
+ const total=g.buy+g.sell;
+ if(!total)return 'No fills';
+ const dollars=v=>'$'+Math.round(v).toLocaleString('en-US');
+ return g.n+(g.n===1?' fill · ':' fills · ')+dollars(g.buy)+' buy / '+dollars(g.sell)+' sell · '+(100*g.buy/total).toFixed(1)+'% buy';
+}
+function externalIndex(x,t,c){
+ if(x?.index!=='BRTI'||!valid(x.t)||!valid(x.price)||x.price<=0||x.t>t||t-x.t>=15000)return null;
+ return {price:x.price,at:x.t,gap:c&&x.t>=c.open&&t<c.close?x.price-c.target:null};
+}
+function marketPair(items,c,t,ticker){
+ if(!Array.isArray(items)||!c||t<c.open||t>=c.close)return null;
+ const rows=items.filter(m=>marketFacts(m)?.close===c.close);
+ if(rows.length!==1)return null;
+ const m=rows[0];
+ if(m.status!=='active'||m.result||m.floor_strike!==c.target||ticker&&m.ticker!==ticker)return null;
+ const y=askUnits(m.yes_ask_dollars,10000),n=askUnits(m.no_ask_dollars,10000);
+ if(!y||!n||y+n<10000)return null;
+ return {y,n,at:t,close:c.close,target:c.target,ticker:m.ticker};
+}
+function contextValid(q,c,t){
+ return !!(c&&q&&q.target===c.target&&q.close===c.close&&q.at>=c.open&&t>=q.at&&t-q.at<15000&&t<c.close);
+}
+function pairText(q,t){
+ const cents=x=>Number((x/100).toFixed(2))+'¢';
+ return 'UP '+cents(q.y)+' / DOWN '+cents(q.n)+' · spread '+cents(q.y+q.n-10000)+' · received '+Math.floor((t-q.at)/1000)+'s ago';
+}
+let importedQuote=null,contextQuote=null,contextBusy=false,nextContext=0;
+async function refreshContext(c,t){
+ // Leave the single-threaded helper free for time-sensitive checkpoint snapshots.
+ if(contextBusy||syncBusy||t<nextContext||checkpoints.some(h=>Math.abs(c.close-h*1000-t)<8000))return;
+ const gen=state.generation,epoch=syncEpoch,controller=new AbortController(),timer=setTimeout(()=>controller.abort(),4500);
+ contextBusy=true;nextContext=t+10000;
+ try{
+  const res=await fetch('http://127.0.0.1:17352/quote',{cache:'no-store',credentials:'omit',redirect:'error',referrerPolicy:'no-referrer',signal:controller.signal});
+  if(!res.ok)throw Error();
+  const body=await res.json(),at=now();
+  if(gen!==state.generation||epoch!==syncEpoch||document.hidden||!$('syncToggle').checked||state.contract!==c||at-t>5000)return;
+  contextQuote=marketPair(body.markets,c,at,current?.ticker);
+  if(contextQuote)contextQuote.gen=gen;
+ }catch{if(epoch===syncEpoch){contextQuote=null;nextContext=t+30000}}
+ finally{clearTimeout(timer);contextBusy=false}
+}
+function paintContext(t,d,c,live){
+ const visible=live&&!document.hidden;
+ const flow=visible?sizeFlow(d,t):null;
+ const index=visible?externalIndex(aux.index,t,c):null;
+ const enabled=visible&&c&&$('syncToggle').checked;
+ if(enabled)refreshContext(c,t);
+ const quote=enabled&&contextQuote?.gen===state.generation&&contextValid(contextQuote,c,t)?contextQuote:null;
+ const pasted=visible&&importedQuote?.gen===state.generation&&contextValid(importedQuote,c,t)?importedQuote:null;
+ const point=visible&&c?latestPoint():null;
+ const saved=point&&quoteOK(point,point.quote)&&t>=point.quote.at&&t-point.quote.at<15000?point.quote:null;
+ set('bigFills',flow?sizeLine(flow.large):'Waiting for a complete 60s of fresh trades');
+ set('smallFills',flow?'Below $10k · '+sizeLine(flow.small)+' · largest overall $'+Math.round(flow.top).toLocaleString('en-US')+' · last trade '+((t-flow.last)/1000).toFixed(1)+'s ago':'');
+ set('indexRead',!visible?'Live readings paused':index?'BRTI · user feed, unverified · '+price(index.price)+(valid(index.gap)?' · '+distance(index.gap):'')+' · '+Math.floor((t-index.at)/1000)+'s old':'BRTI unavailable · Coinbase spot only');
+ set('contractRead',quote?'Kalshi asks · '+pairText(quote,t):saved?'Checkpoint asks · '+saved.source+' · '+pairText(saved,t):pasted?'Imported asks · unverified · '+pairText(pasted,t).replace('received','pasted'):!c?'Set target for contract comparison':enabled?'No fresh Kalshi asks':'Asks unavailable · helper off');
+ return {flow,index,quote};
+}
 function marketFacts(m){
  if(!m||!/^KXBTC15M-[A-Z0-9]+$/.test(m.event_ticker)||typeof m.ticker!=='string'||
     !m.ticker.startsWith(m.event_ticker+'-')||!/^KXBTC15M-[A-Z0-9]+-\d\d$/.test(m.ticker)||
@@ -3494,6 +3574,10 @@ function syncMarkets(items,t,auto){
    if((!c||c.close<=t)&&(!form.hidden||!i14Set(target,close))){status='Finish editing or check the saved target.';continue}
    const row=getRound(state.contract);
    if(row.ticker&&row.ticker!==ticker){status='Contract ID conflict. Check manually.';continue}
+   if(!auto){
+    const imported=marketPair(items,state.contract,t,row.ticker);
+    importedQuote=imported?{...imported,gen:state.generation}:null;
+   }
    if(!row.ticker||auto&&row.targetSource!=='Kalshi helper'){
     row.ticker=ticker;row.targetSource=auto?'Kalshi helper':'Imported JSON';saveRounds();
    }
@@ -3553,7 +3637,7 @@ async function pollMarkets(){
 }
 function setupSync(){
  $('syncToggle').onchange=()=>{
-  syncEpoch++;nextOpen=nextResults=0;
+  syncEpoch++;nextOpen=nextResults=nextContext=0;contextQuote=null;
   set('syncStatus',$('syncToggle').checked?'Checking computer helper…':'Manual mode');
   set('syncResult','');pollMarkets();
  };
@@ -3922,6 +4006,7 @@ function paint(t,d){
  const c=live&&state.manual&&state.contract?.source==='Manual'?state.contract:null;
  const validRound=c&&valid(c.close)&&valid(c.target)&&c.target>0&&c.open===c.close-900000&&t>=c.open;
  const active=validRound&&c.close>t;
+ const context=paintContext(t,d,active?c:null,live);
  paintTurtle(t,d,active?c:null);
  if(!live||document.hidden||!state.wsOpen)seen=null;
  else if(seen===null)seen=t;
@@ -3973,6 +4058,7 @@ function paint(t,d){
   forecast.rapid=rapid;
   if(burstPeak)forecast.peakBurst={...burstPeak};
   forecast.rejection=rejection;
+  forecast.marketContext=context;
   forecast.fastHold=rapidGuard(rapid,forecast.side)||rejectionGuard(rejection,forecast.side);
  }
  updateTeam(t,c,d,view,desk,forecast,books);
