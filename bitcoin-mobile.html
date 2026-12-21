@@ -755,11 +755,33 @@ function repairFourHour(t){
  const iso=n=>encodeURIComponent(new Date(n).toISOString());
  const url=CB+'/products/BTC-USD/candles?granularity=3600&start='+iso(start)+'&end='+iso(stop);
  task.busy=true;
- json(url,10000).then(raw=>{
-  if(g!==state.generation||state.mode!=='live')return;
-  const existing=new Set((state.history[3600]||[]).filter(b=>b.msiFinal&&validHistoryBar(b,step)).map(b=>b.t));
-  const rows=readHistoryRows(raw,step,through).filter(b=>b.msiFinal&&missing.includes(b.t)&&!existing.has(b.t));
+ const active=()=>g===state.generation&&state.mode==='live';
+ const needed=()=>{const existing=new Set((state.history[3600]||[]).filter(b=>b.msiFinal&&validHistoryBar(b,step)).map(b=>b.t));
+  return missing.filter(at=>!existing.has(at))};
+ json(url,10000).then(async raw=>{
+  if(!active())return;
+  const wanted=needed();
+  const rows=readHistoryRows(raw,step,through).filter(b=>b.msiFinal&&wanted.includes(b.t));
   if(rows.length)state.history[3600]=merge(state.history[3600]||[],rows);
+  // Rebuild an omitted hour only from a complete set of final BTC-USD sub-bars.
+  const gaps=needed();
+  if(!gaps.length)return;
+  const from=gaps[0],until=Math.min(last(gaps)+step,from+24*step);
+  const sec=task.useFive?300:900,unit=sec*1000;
+  task.useFive=!task.useFive;
+  const parts=await json(CB+'/products/BTC-USD/candles?granularity='+sec+'&start='+iso(from)+'&end='+iso(until),10000);
+  if(!active())return;
+  const byTime=new Map(readHistoryRows(parts,unit,through).filter(b=>b.msiFinal).map(b=>[b.t,b]));
+  const rebuilt=[];
+  for(const at of needed()){
+   if(at<from||at>=until)continue;
+   const bars=Array.from({length:step/unit},(_,i)=>byTime.get(at+i*unit));
+   if(!bars.every(Boolean))continue;
+   const v=bars.reduce((sum,b)=>sum+b.v,0);
+   const hour={t:at,o:bars[0].o,c:last(bars).c,h:Math.max(...bars.map(b=>b.h)),l:Math.min(...bars.map(b=>b.l)),v,restV:v,msiFinal:true,sourceSeconds:sec};
+   if(validHistoryBar(hour,step))rebuilt.push(hour);
+  }
+  if(rebuilt.length)state.history[3600]=merge(state.history[3600]||[],rebuilt);
  }).catch(()=>{}).finally(()=>{
   task.busy=false;task.next=now()+task.delay;task.delay=Math.min(300000,task.delay*2);
  });
