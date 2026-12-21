@@ -3144,6 +3144,8 @@ function drawEvaluation(t){
  const m=validationMetrics(archive,t);
  set('deskStats',deskStats(archive,t));
  set('forecastAudit',forecastAudit(archive,t));
+ set('trialResults',trialScores(archive,t));
+ set('trialManual',trialScores(archive,t,false));
  set('teamResults',teamScores(archive,t));
  set('roundValidationProgress',m.full+' / '+validationGoal+' resolved with 10, 5, 2 and 1m saved (3m bonus)');
  const progress=$('roundProgressBar');progress.setAttribute('aria-valuenow',String(Math.min(validationGoal,m.full)));progress.firstElementChild.style.width=Math.min(100,m.full/validationGoal*100)+'%';
@@ -3204,6 +3206,7 @@ box.innerHTML=`
   <div style="display:flex;justify-content:space-between;gap:4px;flex-wrap:wrap;margin-top:5px;font-size:12px"><span id="confidence15"></span><b id="entry15"></b></div>
   <small style="display:block;color:#bcaed1;margin-top:3px">Spot simulation · confidence reflects agreement, not win odds.</small>
   <div id="stability15" style="margin:5px 0;color:#d9c6ff"></div>
+  <div id="trial15" style="font-size:12px;line-height:1.5;color:#d9c6ff;overflow-wrap:anywhere"></div>
   <div id="team15" style="color:#ede5ff;line-height:1.4"></div>
   <div id="response15" style="color:#ffd58a;font-size:12px;line-height:1.45"></div>
  </div>
@@ -3259,6 +3262,10 @@ box.innerHTML=`
    <div id="roundProgressBar" role="progressbar" aria-label="Fully recorded resolved contracts" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><div></div></div>
    <p id="roundValidationDetails"></p>
    <details><summary>6-role review · results by time left</summary><p id="deskStats" style="white-space:pre-line"></p><p>New captured reviews with recorded outcomes only. Waits are excluded from directional accuracy.</p></details>
+   <details><summary>Team trial vs original · verified results</summary>
+   <p id="trialResults" style="white-space:pre-line"></p>
+   <details><summary>Manual and imported outcomes · unverified</summary><p id="trialManual" style="white-space:pre-line"></p></details>
+   <p>The main score uses new checkpoints with matching Kalshi helper results. Manual and imported outcomes are shown separately. Direction compares the two forecasts when both called a side. Lower squared error is better and includes close splits with simulations. Missing evidence and waits without simulations are excluded from that score. These are experimental path shares. Paper entries and costs are tracked separately.</p></details>
    <details><summary>Role results · correct / directional calls</summary>
    <p id="teamResults" style="white-space:pre-line"></p>
    <p>Only new saved checkpoints with a directional forecast and a resolved outcome. Neutral and missing readings are excluded per role. Scout, sentiment, charts and paired quotes describe momentum. We compare them with settlement direction to test their usefulness. News flags incidents and the Skeptic reviews entries. No automatic weight tuning.</p></details>
@@ -3365,6 +3372,7 @@ function drawHistory(c,t){
     valid(current.enteredAt)&&current.enteredAt>due?'Target entered after checkpoint.':'No eligible snapshot recorded.';
    rows.push(h/60+'m · Missed · '+why);
   }
+  if(f?.trial)rows.push(h/60+'m team trial · '+(f.trial.side?bias(f.trial.side):'WAIT')+' · '+f.trial.reason);
   if(f?.team)rows.push(h/60+'m review · '+f.team.summary);
   if(!f?.team&&q.desk?.rule===deskRule)rows.push(h/60+'m review · '+(q.desk.s?sideName(q.desk.s):'Wait')+' · '+q.desk.reason);
   if(q.t)rows.push(h/60+'m · '+clock(q.t)+' · '+q.label+' · '+price(q.spot)+' · '+q.volume+'. '+q.reason+(q.scenario?' · simulated '+price(q.scenario.low)+'–'+price(q.scenario.high)+'; '+Math.round(q.scenario.share*q.scenario.n)+'/'+q.scenario.n+(q.scenario.rule===scenarioRule?' paths meet rounded target.':' paths above target (earlier rule; not scored).'):' · scenario unavailable.'));
@@ -3612,7 +3620,7 @@ function assessTeam(desk,v,d,read,books,run){
  if(desk.news==='alert')challenges.push('Exchange alert');
  const block=challenges.length>0;
  const summary=(pros.length?bias(lead)+' backed by '+pros.join(' + '):'No directional support')+' · '+(challenges.join(' · ')||'Checks agree');
- return {calls,lead,block,summary,age:run.age,flips:run.flips.length,news:desk.news,disagree:!!books.disagree,
+ return {calls,lead,block,summary,challenges,age:run.age,flips:run.flips.length,news:desk.news,disagree:!!books.disagree,
   priorEntry:read.entry,base:v.s,decision:block?0:read.entry};
 }
 function updateTeam(t,c,d,v,desk,read,books){
@@ -3627,13 +3635,80 @@ function updateTeam(t,c,d,v,desk,read,books){
  read.team=a;
  read.entry=a.decision;
  if(a.block||books.side!==a.lead)read.confidence='Low';
- set('team15',a.decision?a.summary:read.warning?'Reversal watch · WAIT':'Checks incomplete or conflicting · WAIT');
+ set('team15',a.decision?a.summary:read.warning?'Reversal watch · WAIT':a.challenges.join(' · ')+' · WAIT');
  const prefix=s=>s===0?'Neutral':bias(s);
  set('deskRow0','Forecast '+bias(a.lead)+' · paper entry '+(a.decision?bias(a.decision):'WAIT')+' · '+(a.block?'Objections remain':'Checks agree'));
  set('deskRow1',prefix(a.calls.scout)+' · '+desk.scout+' · newest 20s trade imbalance');
  set('deskRow3',prefix(a.calls.sentiment)+' · '+desk.sentiment);
  set('deskRow4',prefix(a.calls.chart)+' · '+desk.charts);
  set('deskRow5',desk.s&&a.block?a.summary:desk.skeptic);
+}
+// Prospective comparison only. Never feed a trial result back to the entry rules.
+function trialForecast(c,t,v,d,desk,books,q){
+ const wait=reason=>({version:1,side:0,reason});
+ if(!desk||!v.ready||!q||q.rule!==scenarioRule||d.status!=='ready'||v.at!==d.at||
+    !valid(d.at)||t<d.at||t-d.at>2500||d.at<c.open||t>=c.close)return wait('Checking fresh trades');
+ if(desk.news==='alert')return wait('Exchange incident');
+ if(q.quiet||v.minute?.quiet)return wait('Estimated seconds');
+ if(books.disagree)return wait('Exchange prices disagree');
+ const bins=d.slices;
+ if(dominated(d)||!valid(desk.ratio)||desk.ratio<.5||bins?.length!==3||
+    !bins.every(b=>b.n>=3&&b.open>0&&b.close>0&&b.buy+b.sell>0))
+   return wait('Thin or concentrated volume');
+ // Scout measures actual price response. Sentiment is one flow signal,
+ // avoiding two votes for overlapping trade windows.
+ const steps=bins.map((b,i)=>Math.log(b.close/(i?bins[i-1].close:b.open)));
+ const imbalance=bins.map(b=>(b.buy-b.sell)/(b.buy+b.sell));
+ const move=Math.log(v.spot/bins[0].open),s=Math.sign(move);
+ const evidence={steps,imbalance,ratio:desk.ratio,chart:desk.ribbon,venue:books.side,news:desk.news};
+ const hold=reason=>({...wait(reason),evidence});
+ if(!s||Math.abs(move)<q.sigma*.2||steps[2]*s<=0||steps.filter(x=>x*s>0).length<2)
+   return hold('Price lacks follow-through across 20s windows');
+ const aligned=imbalance.filter(x=>s*x>=.2).length>=2&&imbalance[2]*s>=.2;
+ const against=imbalance.filter(x=>s*x<=-.2).length>=2;
+ const confirms=+(desk.ribbon===s)+ +(books.side===s);
+ if(books.side===-s||desk.ribbon===-s)return hold('Trend or paired quotes oppose price');
+ if(against&&confirms<2)return hold('Possible absorption needs chart and quote confirmation');
+ if(!against&&(!aligned||!confirms))return hold('Waiting for sustained flow and price confirmation');
+ // Robust one-minute pace with a volatility cap. Same seed, target, clock
+ // and observed final-minute samples as the original simulation.
+ const pace=3*[...steps].sort((a,b)=>a-b)[1];
+ const scale=(against ? .25 : .5)*(desk.news==='checked'?1:.5);
+ const drift=s*Math.min(Math.abs(pace),q.sigma)*scale;
+ const known=v.minute?.have||0;
+ const alt=scenarioPaths({spot:v.spot,target:c.target,at:v.at,close:c.close,sigma:q.sigma,
+  drift,known,sum:known?v.minute.avg*known:0});
+ if(!alt)return hold('Incomplete averaging window');
+ const side=Math.abs(alt.share-.5)>=.1?Math.sign(alt.share-.5):0;
+ const reason=(against?'Price resists aggressive flow':'Sustained price and flow')+
+  (side?' · simulated finish '+price(alt.mid):' · close split')+
+  (desk.news==='checked'?'':' · notices unchecked');
+ return {version:1,side,reason,evidence,drift,share:alt.share,mid:alt.mid};
+}
+function trialScores(rows,t,verified=true){
+ const resolved=validationRoster(rows).unique.filter(r=>r.close<=t&&isResolved(r)&&
+  (verified?r.outcomeSource==='Kalshi helper'&&valid(r.settlementPrice)&&
+  +(roundedCents(r.settlementPrice)>=roundedCents(r.target))===r.outcome:
+  ['Manual official result (unverified)','Imported JSON · unverified'].includes(r.outcomeSource)));
+ return checkpoints.map(h=>{
+  let n=0,calls=0,pairs=0,original=0,trial=0,changed=0,gained=0,lossA=0,lossB=0,scored=0;
+  for(const r of resolved){
+   const p=r.points?.[h],f=p?.forecast,b=f?.trial;
+   if(b?.version!==1||!scoredPoint(p,h,r))continue;
+   n++;
+   if(!valid(b.share)||b.share<0||b.share>1)continue;
+   scored++;lossA+=(p.scenario.share-r.outcome)**2;lossB+=(b.share-r.outcome)**2;
+   if(!b.side)continue;
+   calls++;
+   if(!f.side)continue;
+   pairs++;original+=+(+(f.side>0)===r.outcome);trial+=+(+(b.side>0)===r.outcome);
+   if(f.side!==b.side){changed++;gained+=+(+(b.side>0)===r.outcome)}
+  }
+  return h/60+'m · '+(n?'Trial calls '+calls+'/'+n+' · WAIT '+(n-calls)+
+   (pairs?'\nSame rounds correct · original '+original+'/'+pairs+' · trial '+trial+'/'+pairs+
+    '\nChanged direction · helped '+gained+' · hurt '+(changed-gained):' · no paired calls')+
+   (scored?'\nSquared error on '+scored+' simulations · original '+(lossA/scored).toFixed(3)+' · trial '+(lossB/scored).toFixed(3):''):'Awaiting results');
+ }).join('\n\n');
 }
 function teamScores(archive,t){
  const done=validationRoster(archive).unique.filter(r=>r.close<=t&&isResolved(r));
@@ -3700,6 +3775,9 @@ function paint(t,d){
  const response=[recovery,pressure].filter(Boolean).join(' · ');
  const forecast=eligible?projectionRead(scenario,desk,response):null;
  updateTeam(t,c,d,view,desk,forecast,books);
+ const trial=forecast?trialForecast(c,t,view,d,desk,books,scenario):null;
+ if(forecast)forecast.trial=trial;
+ set('trial15',trial?'Team trial · '+(trial.side?bias(trial.side):'WAIT')+' · '+trial.reason+' · research only':'');
  paintForecast(forecast,response);
  if(!eligible&&diagnostic){diagnostic.scenario=null;diagnostic.reason=view.ready?'Waiting for a valid target, expiration and current-round data.':view.reason;}
  drawProjection(diagnostic);
