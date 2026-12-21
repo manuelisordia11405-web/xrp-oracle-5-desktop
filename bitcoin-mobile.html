@@ -3205,9 +3205,10 @@ box.innerHTML=`
  <button id="syncImport">Import BTC data</button><div id="importNote" role="status"></div></details>
  <div id="paired15" class="sub" style="margin-top:5px"></div>
  <div style="font-size:12px;line-height:1.55;overflow-wrap:anywhere;margin-top:5px">
+  <div style="color:#f2d6a0;margin-bottom:4px"><b>1m swing watch</b> · <span id="rejection15"></span></div>
   <b id="rapid15"></b><div id="rapidWindows"></div>
   <details><summary>Fast spot moves · how to read</summary>
-  Price change in basis points (1 bp = 0.01%). Checks run every 250 ms while visible. Three turns of at least 1 bp in up to 10 seconds flag instability. Provisional trades await heartbeat confirmation. A dash means insufficient history. Spot turns and forecast flips are counted separately.</details>
+  Swing watch uses the current and previous two 1m candles. Possible exhaustion requires a rebound from the swing area, at least 60% opposing volume over 20s and a drop of at least 35% in that volume from the earlier 10s to the latest 10s. Only a later candle close can break the neckline. These warnings can pause paper entries. <br>Price change in basis points (1 bp = 0.01%). Checks run every 250 ms while visible. Three turns of at least 1 bp in up to 10 seconds flag instability. Provisional trades await heartbeat confirmation. A dash means insufficient history. Spot turns and forecast flips are counted separately.</details>
  </div>
  <div id="decision15" hidden>
   <div style="display:flex;justify-content:space-between;gap:4px;flex-wrap:wrap;margin-top:5px;font-size:12px"><span id="confidence15"></span><b id="entry15"></b></div>
@@ -3379,6 +3380,7 @@ function drawHistory(c,t){
     valid(current.enteredAt)&&current.enteredAt>due?'Target entered after checkpoint.':'No eligible snapshot recorded.';
    rows.push(h/60+'m · Missed · '+why);
   }
+  if(f?.rejection)rows.push(h/60+'m swing watch · '+f.rejection.label);
   if(f?.rapid)rows.push(h/60+'m fast spot · '+(f.rapid.ready?f.rapid.pattern+' · '+f.rapid.turns+' turns in '+f.rapid.seconds.toFixed(1)+'s':f.rapid.reason)+' · '+f.forecastFlips+' forecast flips'+(f.fastHold?' · '+f.fastHold:''));
   if(f?.peakBurst)rows.push(h/60+'m · Peak observed burst this session · '+f.peakBurst.turns+' turns within 10s at '+clock(f.peakBurst.at));
   if(f?.trial)rows.push(h/60+'m team trial · '+(f.trial.side?bias(f.trial.side):'WAIT')+' · '+f.trial.reason);
@@ -3597,6 +3599,87 @@ function compareBooks(t){
 }
 function bias(s){return s===1?'UP':s===-1?'DOWN':s===0?'flat':'pending'}
 // Provisional spot only. The regular forecast still uses heartbeat-verified samples.
+// A test uses only pivots known BEFORE its bar. The live bar can never
+// supply its own level, neckline or closed confirmation.
+function rejectionRead(rows,d,t){
+ const start=Math.floor(t/60000)*60000;
+ const unavailable={stage:'paused',label:'Waiting for verified 1m candles and trades'};
+ if(rows.length<24||rows.at(-1).t!==start-60000||d?.status!=='ready'||!valid(d.at)||
+    d.at<start||d.at>t||t-d.at>2500||!d.prints?.length)return unavailable;
+ const last=d.prints.at(-1);
+ if(last.t>d.at||last.t<start||t-last.t>2500)return unavailable;
+ const a=rows.slice(-36),n=a.length,live={t:start,c:last.p,l:last.p,h:last.p};
+ for(const p of d.prints)if(p.t>=start){live.l=Math.min(live.l,p.p);live.h=Math.max(live.h,p.p)}
+ const pv=pivots(a),bars=[...a,live],matches=[];
+ for(const side of [1,-1]){
+  const low=side===1,kind=low?'support':'resistance',edge=b=>low?b.l:b.h;
+  for(let i=n-2;i<=n;i++){
+   const q=(low?pv.lo:pv.hi).filter(x=>x.i+2<i).at(-1);
+   if(!q||i-q.i>24)continue;
+   const level=q.p,dist=p=>side*(p-level);
+   const scale=Math.max(atr(a.slice(0,i)),level*.00005),tol=.18*scale;
+   const between=a.slice(q.i+1,i);
+   if(between.some(b=>dist(b.c)<-tol)||dist(between.at(-1).c)<=tol)continue;
+   const neck=low?Math.max(...between.map(b=>b.h)):Math.min(...between.map(b=>b.l));
+   if(dist(neck)<scale*.8)continue;
+   const test=bars[i],extreme=dist(edge(test));
+   if(extreme>tol)continue;
+   const shape=i-q.i>=4&&Math.abs(extreme)<=tol&&dist(neck)>=1.2*scale;
+   const after=a.slice(i+1),broken=i<n&&dist(test.c)<-tol;
+   const back=dist(last.p)>tol;
+   let stage,description;
+   if(broken){
+    if(after.length&&dist(after[0].c)<=tol)continue;
+    if(!back)continue;
+    stage=after.length?'failed':'reclaim';
+    description=after.length?'Failed break · closed back inside':'Break at risk · open reclaim';
+   }else{
+    if(after.some(b=>dist(b.c)<-tol)||dist(last.p)<-tol)continue;
+    if(!back){
+     if(i!==n)continue;
+     stage='testing';description='Testing '+kind;
+    }else{
+     const swept=extreme<-tol;
+     const closed=i<n&&dist(test.c)>tol;
+     stage=closed?'rejected':'developing';
+     description=(swept?'Sweep and return':low?'Support bounce':'Resistance rejection')+
+      (closed?' · closed inside':' · developing');
+     if(shape&&closed&&after.some(b=>side*(b.c-neck)>tol)&&side*(last.p-neck)>0&&dist(edge(live))>tol){
+      stage='neckline';description=(low?'Double bottom':'Double top')+' · neckline broken on close';
+     }
+    }
+   }
+   // Use recent trades at the level, never a percentage from an older candle.
+   let old=0,recent=0,other=0,count=0,peak=0,atLevel=false,lateCount=0;
+   for(const p of d.prints){
+    if(p.t<=d.at-20000)continue;
+    count++;peak=Math.max(peak,p.v);if(p.t>d.at-10000)lateCount++;
+    if(p.t>=test.t&&dist(p.p)<=tol)atLevel=true;
+    if(p.side===(low?'sell':'buy')){
+     if(p.t<=d.at-10000)old+=p.v;else recent+=p.v;
+    }else other+=p.v;
+   }
+   const total=old+recent+other;
+   const resisted=back&&atLevel&&count>=10&&peak<total*.5&&(old+recent)>=.6*total&&!dominated(d);
+   const fading=resisted&&lateCount>=3&&count-lateCount>=3&&old>0&&recent<=old*.65;
+   const pressure=low?'Selling':'Buying';
+   const flow=fading?pressure+' fading · possible exhaustion':resisted?pressure+' failed to hold the level':'';
+   const watch=shape&&stage!=='neckline'&&back&&!broken?(low?'Possible double bottom':'Possible double top')+' · neckline '+price(neck):'';
+   matches.push({side,stage,level,neck,at:test.t,pivot:q.t,observed:d.at,resisted,fading,old,recent,count,
+    label:[description+' at '+price(level),flow,watch].filter(Boolean).join(' · ')});
+   break;
+  }
+ }
+ if(matches.length>1)return {stage:'mixed',label:'Both swing areas tested · direction unclear'};
+ return matches[0]||{stage:'clear',label:'No recent rejection at a confirmed swing'};
+}
+function rejectionGuard(r,side){
+ if(!side||!r)return '';
+ if(r.stage==='mixed')return r.label;
+ if(r.side!==-side)return '';
+ if(r.resisted||['failed','neckline'].includes(r.stage))return r.label;
+ return '';
+}
 function rapidScan(t,h,head,anchor,tape){
  const pause=reason=>({ready:false,reason});
  if(!h||!anchor||t-h.received>3000||t-h.at>3000||h.at>t||t<h.received)return pause('Waiting for a fresh heartbeat');
@@ -3831,6 +3914,9 @@ function teamScores(archive,t){
 
 function paint(t,d){
  const live=state.mode==='live'&&replayClock===null;
+ const rejection=live&&freshTrendFeed(t,state.model)&&confirmedFrame(60,t)?
+  rejectionRead(analysisBars(60,t),d,t):{stage:'paused',label:'Waiting for a fresh 1m chart'};
+ set('rejection15',rejection.label);
  const books=compareBooks(t);set('paired15',live?books.text:'Live comparison paused');
  set('flowResponse',live?pressureResponse(d,t):'');
  const c=live&&state.manual&&state.contract?.source==='Manual'?state.contract:null;
@@ -3886,12 +3972,13 @@ function paint(t,d){
   recordBurst(rapid,c,t);
   forecast.rapid=rapid;
   if(burstPeak)forecast.peakBurst={...burstPeak};
-  forecast.fastHold=rapidGuard(rapid,forecast.side);
+  forecast.rejection=rejection;
+  forecast.fastHold=rapidGuard(rapid,forecast.side)||rejectionGuard(rejection,forecast.side);
  }
  updateTeam(t,c,d,view,desk,forecast,books);
  let trial=forecast?trialForecast(c,t,view,d,desk,books,scenario):null;
  if(trial){
-  const hold=rapidGuard(rapid,trial.side)||(forecast.forecastFlips>=2?'Repeated forecast flips':'');
+  const hold=rapidGuard(rapid,trial.side)||rejectionGuard(rejection,trial.side)||(forecast.forecastFlips>=2?'Repeated forecast flips':'');
   if(hold)trial={...trial,unfilteredSide:trial.side,side:0,reason:hold};
  }
  lastReview=forecast?{contract:c,side:forecast.side,trial:trial.side}:null;
