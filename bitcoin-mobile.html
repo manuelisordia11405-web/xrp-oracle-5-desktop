@@ -203,14 +203,28 @@ table td,table th,.log div{border-color:#342844}details summary{color:#c6afff}
  #roundHistory summary{grid-template-columns:repeat(3,minmax(0,1fr)) 14px}
  #roundHistory summary::after{grid-column:4;grid-row:1 / span 2}
 }
-/* Keep live messages within a stable footprint. Only deliberate expansion
-   should move the chart. Keep the manual form and journal outside the scroller. */
+/* Keep the chart steady while the user reads the live summary. */
 html{scrollbar-gutter:stable}
-#liveOutlook{height:345px;overflow:auto;scrollbar-gutter:stable;overflow-anchor:none;scrollbar-color:#8365af #191329}
-#round15:has(>#roundHistory:not([hidden])) #liveOutlook{height:700px}
-#round15[data-full=yes] #liveOutlook{height:auto;overflow:visible}
-#outlookSize{background:transparent;border:0;color:#d9c5ff;padding:5px 2px;font-size:12px;cursor:pointer}
+.mainchart>.legend{margin-top:6px}
+.mainchart>.split:first-child>div:first-child{min-height:0}
+@media(max-width:700px){.terminal-top{font-size:11px}}
+#liveOutlook{overflow-anchor:none;height:clamp(340px,65svh,690px);overflow:auto;scrollbar-gutter:stable;scrollbar-color:#8365af #191329}
 #liveOutlook:focus-visible{outline:2px solid #bb9bff;outline-offset:2px}
+#outlookSize{display:block;background:transparent;border:0;color:#d7beff;cursor:pointer;padding:6px 0;font-size:13px;font-weight:600}
+#brief15{overflow-anchor:none;height:42px;overflow:auto;font-size:13px;color:#e1d8f3;line-height:1.48;margin:5px 0 0}
+#round15[data-active=no] #brief15:empty{display:none}
+#round15 .roundHead>div{flex:1 1 190px}
+#round15 .roundHead{min-height:44px}
+#round15 .roundHead .label{font-size:10px}
+#moreSignals>summary{cursor:pointer;font-weight:600;color:#dbc4ff;font-size:13px}
+#moreSignals>.card{margin-top:9px}
+@media(max-width:700px){
+ #brief15{height:58px}
+ #roundTime{display:block;margin:2px 0 0}
+ #round15 .roundHead{min-height:60px}
+ #roundCall{font-size:16px}
+ #round15 .roundHead>div{flex-basis:144px}
+}
 .mainchart{container-type:inline-size}
 .mainchart>.split:first-child{align-items:center;display:grid;grid-template-columns:minmax(0,1fr) auto}
 .mainchart>.split:first-child>div:first-child{min-height:40px;line-height:1.4}
@@ -228,11 +242,6 @@ html{scrollbar-gutter:stable}
  .mainchart>.sub>summary{min-height:32px}
  #flowContext summary{min-height:82px}
  #levelCue summary{min-height:84px}
-}
-@media(max-width:700px){
- #liveOutlook{height:400px}
- #round15:has(>#roundHistory:not([hidden])) #liveOutlook{height:740px}
- #round15[data-full=yes] #liveOutlook{height:auto}
 }
 #roundHistory>summary b{min-height:1.4em}
 @media(max-width:1150px){#roundHistory>summary b{min-height:2.8em}}
@@ -2467,9 +2476,20 @@ function organizeTerminal(){
  oldIntro.before(intro);
  drawer.append(outcomes,reversals,diagnostic,$('v151Panel'),oldIntro);
  if(notice?.getAttribute('role')==='status')drawer.append(notice);
+ const extra=document.createElement('details');
+ extra.id='moreSignals';extra.className='card full';
+ extra.innerHTML='<summary>Timeframes, risk &amp; market regime</summary>';
+ const alignment=aside.querySelector('.tf')?.closest('.card');
+ if(alignment){
+  const cards=[...aside.children];
+  alignment.before(extra);
+  for(const node of cards.slice(cards.indexOf(alignment)))if(node.matches('.card'))extra.append(node);
+ }
  aside.append(drawer);
 }
 organizeTerminal();
+const priceChartCard=document.querySelector('.mainchart');
+priceChartCard.append(priceChartCard.querySelector('.legend'));
 
 // The 15m outlook uses the same verified trades as the pressure bar. Its
 // snapshots are separate from forecasts and outcomes in the research journal.
@@ -3284,11 +3304,14 @@ function pointStatus(round,c,t,h,seen){
 const box=document.createElement('section');
 box.className='card';box.id='round15';box.setAttribute('aria-label','15-minute BTC outlook');
 box.innerHTML=`
- <div id="liveOutlook" tabindex="0" role="region" aria-label="Live Bitcoin outlook">
+
  <div class="roundHead">
-  <div><div class="label">15m outlook · Coinbase</div><strong id="roundCall"></strong><span id="roundTime"></span></div>
+  <div><div class="label">15m · Coinbase · Paper only</div><strong id="roundCall"></strong><span id="roundTime"></span></div>
   <button id="roundEdit" aria-controls="i14Panel" aria-expanded="false">Set target</button>
  </div>
+ <div id="brief15"></div>
+ <button type="button" id="outlookSize" aria-controls="liveOutlook" aria-expanded="false">▸ Show analysis</button>
+ <div id="liveOutlook" hidden tabindex="0" role="region" aria-label="Detailed Bitcoin analysis">
  <details id="marketSync" class="sub" style="margin-top:6px;overflow-wrap:anywhere">
  <summary style="cursor:pointer">Kalshi sync · <span id="syncStatus">Manual mode</span></summary>
  <p>Use the same computer as the <a href="https://github.com/manuelisordia11405-web/xrp-oracle-5-desktop/blob/main/btc_market_helper.py" target="_blank" rel="noopener noreferrer" style="color:#d8bbff">read-only Python helper</a>. Run it with Python 3, keep this tab visible and enable sync each visit. The helper checks current BTC asks about every 10 seconds outside checkpoints and retrieves the target and recent final results.</p>
@@ -3337,8 +3360,7 @@ box.innerHTML=`
   <div><small id="roundNeedLabel"></small><b id="roundNeed"></b></div>
   <div><small>If spot holds</small><b id="roundFinish"></b></div>
   <small id="roundSampleTime"></small></div>
- </div>
- <button type="button" id="outlookSize" aria-controls="liveOutlook" aria-expanded="false">Expand outlook ↕</button>
+
  <details id="roundHistory">
   <summary aria-label="Checkpoint readings and method">
    ${checkpoints.map(h=>'<span><small>'+h/60+'m left</small><b id="roundPoint'+h+'"></b></span>').join('')}
@@ -3403,16 +3425,16 @@ box.innerHTML=`
   </details>
   <p>These rules have no validated win rate. Volume percentages describe executed trades.</p>
  </details>
- <div id="roundSource">Spot estimate only · Kalshi uses the final 60s of its CF Benchmarks index.</div>
+ <div id="roundSource">Spot estimate only · Kalshi uses the final 60s of its CF Benchmarks index.</div></div>
 `;
 document.querySelector('.right>.metrics').after(box);
 const form=$('i14Panel'),edit=$('roundEdit');
-box.append($('paperReview'),$('roundEvaluation'),form);installTiming();
+$('liveOutlook').append($('paperReview'),$('roundEvaluation'));box.querySelector('.roundHead').after(form);installTiming();
 $('outlookSize').onclick=()=>{
- const full=box.dataset.full!=='yes';
- box.dataset.full=full?'yes':'no';
- $('outlookSize').setAttribute('aria-expanded',String(full));
- $('outlookSize').textContent=full?'Restore steady chart':'Expand outlook ↕';
+ const pane=$('liveOutlook');
+ pane.hidden=!pane.hidden;
+ $('outlookSize').setAttribute('aria-expanded',String(!pane.hidden));
+ $('outlookSize').textContent=pane.hidden?'▸ Show analysis':'▾ Hide analysis';
 };
 form.hidden=true;
 let current=null,seen=null;
@@ -4240,6 +4262,7 @@ function paint(t,d){
   $('roundProjection').hidden=true;
   drawEvaluation(t);
   set('roundCall',!live?'Live mode only':validRound?'Round closed':'Enter price to beat','neutral');
+  set('brief15',validRound?'Round closed. Check the official result on Kalshi.':'');
   set('roundGap','');set('roundTime','');set('roundThrough','');
   set('roundWhy',validRound?'Check the official result on Kalshi. Set a new target for the next round.':'');
   return;
@@ -4291,6 +4314,11 @@ function paint(t,d){
  drawProjection(diagnostic);
  if(!forecast&&view.ready&&!view.minute)set('roundWhy',d.at<c.open?'Waiting for the first heartbeat of this round.':c.close%900000?'Check the quarter-hour expiration.':diagnostic?.reason||'Waiting for a fresh forecast snapshot.');
  if(forecast&&desk&&!desk.s&&view.s&&!view.minute)set('roundWhy','Original outlook · '+view.reason);
+ // Keep the paper decision distinct from spot movement.
+ const warning=forecast?.fastHold||forecast?.guardV1?.reason||forecast?.team?.challenges?.[0];
+ const info=!view.ready||left<=60?$('roundWhy').textContent:
+   warning||(!forecast?$('roundWhy').textContent:forecast.warning?'Price and trade signals conflict.':view.reason);
+ set('brief15',view.ready&&left>60?distance(view.spot-c.target)+' · '+info:info);
  captureCalibration(current,t,seen,c.appliedAt,view.at,diagnostic?.scenario);
  recordPoint(current,c,t,seen,d,view,diagnostic,desk,forecast);
  drawHistory(c,t);
