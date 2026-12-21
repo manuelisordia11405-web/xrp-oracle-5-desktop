@@ -2448,12 +2448,28 @@ function pressureResponse(d,t){
  if(d?.status!=='ready'||!valid(d.at)||d.at>t||t-d.at>2500||!(d.total>0)||d.n<10||dominated(d))return '';
  const a=d.prints,first=a?.[0],last=a?.at(-1);
  if(!first||!(first.p>0&&last.p>0)||last.t-first.t<40000||last.t>d.at||t-last.t>PRESSURE_STALE)return '';
- const side=d.buy/d.total>=.7?1:d.sell/d.total>=.7?-1:0;
+ const side=d.buy/d.total>=.6?1:d.sell/d.total>=.6?-1:0;
  if(!side||d.slices?.length!==3||d.slices.filter(q=>q.n>=2&&side*(q.buy-q.sell)>0).length<2)return '';
  const move=side*(last.p-first.p);
  if(move>.01+1e-10)return '';
  const share=(side>0?d.buy:d.sell)/d.total;
- return (share*100).toFixed(1)+'% '+(side>0?'buy':'sell')+' volume · '+(move<-.01-1e-10?'price moved against it':'little net progress')+' over 60s. '+price(first.p)+' → '+price(last.p);
+ const against=move<-.01-1e-10;
+ if(!against&&share<.7)return '';
+ const label=against?'Price diverging from pressure':'Possible absorption';
+ return label+' · '+(share*100).toFixed(1)+'% '+(side>0?'buy':'sell')+' volume · '+(move<-.01-1e-10?'price moved against it':'little net progress')+' over 60s. '+price(first.p)+' → '+price(last.p);
+}
+// Compare two verified observations, never infer continuous movement between them.
+function recoveryWarning(round,c,t,v,side){
+ if(!side||!v.ready||!valid(v.spot)||c.close-t<=60000||round.key!==c.close+'|'+c.target)return '';
+ for(const h of [...checkpoints].reverse()){
+  const p=round.points[h];
+  if(!scoredPoint(p,h,round)||p.t>t-20000)continue;
+  const before=side*(p.spot-c.target),nowGap=side*(v.spot-c.target);
+  if(before<=.01||nowGap>before/2)return '';
+  return (side<0?'Downside':'Upside')+' weakening · '+(nowGap<0?'target crossed':'at least half the gap closed')+
+   ' since '+h/60+'m left · '+price(p.spot)+' → '+price(v.spot)+'. Reversal unconfirmed.';
+ }
+ return '';
 }
 function projectionRead(q,desk,warning){
  if(!q||!valid(q.share)||!valid(q.baseShare)||q.rule!==scenarioRule)return null;
@@ -2465,8 +2481,8 @@ function projectionRead(q,desk,warning){
   entry:desk?.s===side&&side&&!q.quiet&&!warning?side:0,quiet:q.quiet||0,warning};
 }
 function paintForecast(read,why){
- const sign=read?.side||0;
- set('roundCall',read?sign>0?'Forecast ↑ UP':sign<0?'Forecast ↓ DOWN':'Forecast split':'Forecast paused',tone(sign));
+ const sign=read?.entry||0;
+ set('roundCall',read?!sign?'UNCERTAIN · WAIT':sign>0?'Forecast ↑ UP':'Forecast ↓ DOWN':'Forecast paused',tone(sign));
  set('confidence15',read?.side?'Confidence · '+read.confidence:'Confidence · —');
  set('entry15',read?.entry?'Paper entry · '+(sign>0?'UP':'DOWN'):'Paper entry · WAIT',tone(read?.entry||0));
  set('response15',why);
@@ -3194,7 +3210,7 @@ box.innerHTML=`
  <style>#desk15 details[open]+#deskWhy{display:none}</style><div id="desk15" hidden style="border-top:1px solid #49335f;margin-top:6px;padding:6px 0;font-size:12px;line-height:1.5">
   <details><summary style="cursor:pointer"><b id="deskTitle"></b></summary>
   <div style="margin:6px 0;overflow-wrap:anywhere"><b style="color:#d0bbfa">Chief</b> · <span id="deskRow0"></span></div><div style="margin:6px 0;overflow-wrap:anywhere"><b style="color:#d0bbfa">Scout</b> · <span id="deskRow1"></span></div><div style="margin:6px 0;overflow-wrap:anywhere"><b style="color:#d0bbfa">News · Coinbase Exchange</b> · <span id="deskRow2"></span></div><div style="margin:6px 0;overflow-wrap:anywhere"><b style="color:#d0bbfa">Sentiment · trades</b> · <span id="deskRow3"></span></div><div style="margin:6px 0;overflow-wrap:anywhere"><b style="color:#d0bbfa">Charts</b> · <span id="deskRow4"></span></div><div style="margin:6px 0;overflow-wrap:anywhere"><b style="color:#d0bbfa">Skeptic</b> · <span id="deskRow5"></span></div>
-  <small>Local rules · Coinbase spot proxy. Chief keeps the simulation separate from the entry review. Scout checks unusually high volume and the newest 20s. Sentiment checks 60s of prints. Charts use closed candles. Opposing readings, two flips within 60s or less than 10s in direction hold the paper entry. News covers exchange incidents only. Unchecked notices cannot block a call. No validated accuracy.</small></details>
+  <small>Local rules · Coinbase spot proxy. Chief keeps the simulation separate from the entry review. Scout checks unusually high volume and the newest 20s. Sentiment checks 60s of prints. Charts use closed candles. Opposing readings, two flips within 60s or less than 10s in direction hold the paper entry. News covers exchange incidents only. Unchecked notices keep confidence low and paper entry on WAIT. No validated accuracy.</small></details>
   <div id="deskWhy" style="color:#d8cbe9"></div>
  </div>
  <div id="roundGap"></div><div id="roundWhy"></div>
@@ -3217,7 +3233,7 @@ box.innerHTML=`
   </summary>
   <div id="roundRecord"></div>
   <p id="roundThrough"></p>
-  <p>Set the target before a checkpoint and keep the tab visible. The first usable scenario within 10 seconds is saved. New checkpoint labels show the simulated direction. Older labels retain the original outlook. A late start or missing data can leave a checkpoint marked Missed.</p>
+  <p>Set the target before a checkpoint and keep the tab visible. The first usable scenario within 10 seconds is saved. Forecast tiles show paper decisions. WAIT means no entry. Expand here for the original simulation leans, including those during WAIT. A low-confidence lean stays on WAIT. Older labels retain the original outlook. A late start or missing data can leave a checkpoint marked Missed.</p>
   <p>Before the final minute, a paper entry lean needs movement away from the target, at least 60% supporting BTC volume and a matching 1m trend. With 5m left, the 5m trend must also agree. A narrow lead or a reversal warning can cancel a lean.</p>
   <p>In the final minute the price test switches to the estimated average. Each completed second uses the latest verified Coinbase trade, up to 5 seconds old. The estimate assumes the last price holds for the remaining samples. The required average would bring the estimate exactly to target.</p>
   <p>Simulation uses recent verified 1m returns, a zero-drift comparator and a limited, decaying drift only when trend, trade imbalance and rate change agree. Quiet intervals can contribute up to three estimated seconds only after verified trades at the same price bracket a gap of at most 8 seconds. Estimates force WAIT. Other gaps pause forecasts. The scenario counts YES-proxy paths whose final average rounded to 2 decimals meets or exceeds the contract target. This uncalibrated share is not a win probability or official settlement. Wick and formation labels are observations; no formation alone changes the forecast.</p>
@@ -3341,7 +3357,7 @@ function drawHistory(c,t){
  for(const h of checkpoints){
   const q=pointStatus(current,c,t,h,seen);
   const f=q.forecast;
-  set('roundPoint'+h,f?f.side>0?'UP':f.side<0?'DOWN':'Split':q.label,tone(f?f.side:q.s));
+  set('roundPoint'+h,f?f.entry>0?'UP':f.entry<0?'DOWN':'WAIT':q.label,tone(f?f.entry:q.s));
   if(f)rows.push(h/60+'m forecast · '+(f.side>0?'UP':f.side<0?'DOWN':'Split')+' · '+f.confidence+' · paper entry '+(f.entry>0?'UP':f.entry<0?'DOWN':'WAIT')+(f.quiet?' · '+f.quiet+' estimated seconds':'')+(f.warning?' · '+f.warning:''));
   if(q.label==='Missed'){
    const issue=current.checkpointIssues?.[h],due=c.close-h*1000;
@@ -3586,11 +3602,12 @@ function assessTeam(desk,v,d,read,books,run){
  const namesFor=s=>Object.keys(calls).filter(k=>calls[k]===s).map(k=>names[k]);
  const pros=namesFor(lead),cons=namesFor(-lead);
  const challenges=[];
+ if(read.confidence!=='Moderate'||books.side!==lead)challenges.push('Low confidence');
  if(books.disagree)challenges.push('Exchanges diverge');
  if(cons.length)challenges.push('Against · '+cons.join(' + '));
  if(run.flips.length>=2)challenges.push('Repeated flips');
  if(run.age<10)challenges.push('Under 10s in direction');
- if(read.warning)challenges.push('Pressure stalled');
+ if(read.warning)challenges.push('Price warning');
  if(!desk.s)challenges.push(v.s?'Skeptic veto':'Base review waiting');
  if(desk.news==='alert')challenges.push('Exchange alert');
  const block=challenges.length>0;
@@ -3602,11 +3619,15 @@ function updateTeam(t,c,d,v,desk,read,books){
  streak=trackForecast(streak,c.close+'|'+c.target+'|'+state.generation,t,read?.side);
  const a=assessTeam(desk,v,d,read,books,streak);
  set('stability15',streak?'Held '+streak.age+'s · '+streak.flips.length+' flips · up to 60s observed':'Direction history paused');
- set('team15',a?.summary||'');
- if(!a)return;
+ set('team15','');
+ if(!a){
+  if(read){read.entry=0;if(read.side)read.confidence='Low';}
+  return;
+ }
  read.team=a;
  read.entry=a.decision;
  if(a.block||books.side!==a.lead)read.confidence='Low';
+ set('team15',a.decision?a.summary:read.warning?'Reversal watch · WAIT':'Checks incomplete or conflicting · WAIT');
  const prefix=s=>s===0?'Neutral':bias(s);
  set('deskRow0','Forecast '+bias(a.lead)+' · paper entry '+(a.decision?bias(a.decision):'WAIT')+' · '+(a.block?'Objections remain':'Checks agree'));
  set('deskRow1',prefix(a.calls.scout)+' · '+desk.scout+' · newest 20s trade imbalance');
@@ -3671,10 +3692,13 @@ function paint(t,d){
  set('roundWhy',view.reason);
  drawMath(view.minute,view.at);
  const diagnostic=roundDiagnostic(t,c,d,view);
- const response=pressureResponse(d,t);
+ const pressure=pressureResponse(d,t);
  const desk=paintDesk(t,c,d,view,diagnostic);
  const eligible=view.ready&&c.close%900000===0&&d.at>=c.open;
- const forecast=eligible?projectionRead(diagnostic?.scenario,desk,response):null;
+ const scenario=diagnostic?.scenario;
+ const recovery=eligible&&valid(scenario?.share)?recoveryWarning(current,c,t,view,Math.sign(scenario.share-.5)):'';
+ const response=[recovery,pressure].filter(Boolean).join(' · ');
+ const forecast=eligible?projectionRead(scenario,desk,response):null;
  updateTeam(t,c,d,view,desk,forecast,books);
  paintForecast(forecast,response);
  if(!eligible&&diagnostic){diagnostic.scenario=null;diagnostic.reason=view.ready?'Waiting for a valid target, expiration and current-round data.':view.reason;}
