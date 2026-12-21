@@ -262,7 +262,7 @@ function candles(raw){return (Array.isArray(raw)?raw:[]).map(r=>({t:+r[0]*1000,l
 function merge(a,b){let m=new Map(a.map(c=>[c.t,c]));for(let x of b)m.set(x.t,x);return [...m.values()].sort((a,b)=>a.t-b.t).slice(-500)}
 // Coinbase Exchange status, Dec 19 2026, 07:18–10:15 PST maintenance.
 // https://status.exchange.coinbase.com/ — cancel-only, offline, then auction.
-// Only the two full UTC hours entirely inside the halt can be absent.
+// BTC-USD has a real 16:00 UTC print. Only the empty 17:00 UTC hour is exempt.
 // No synthetic hourly rows, prices or volume. Keep normal rules for every other gap.
 const btcHaltStart=Date.UTC(2026,11,19,16);
 function btcHaltWindow(){
@@ -282,10 +282,10 @@ function aggregate(a,sec){
  }
  if(sec===14400&&btcHaltWindow()){
   const bucket=m.get(btcHaltStart);
-  if(bucket?.n===2){
+  if(bucket?.n===3){
    const traded=a.filter(b=>b.t>=btcHaltStart&&b.t<btcHaltStart+ms);
-   if(traded.length===2&&traded.every((b,i)=>b.t===btcHaltStart+(2+i)*unit&&b.msiFinal&&validHistoryBar(b,unit))){
-    bucket.msiFinal=true;bucket.haltHours=2;
+   if(traded.length===3&&traded.every((b,i)=>b.t===btcHaltStart+[0,2,3][i]*unit&&b.msiFinal&&validHistoryBar(b,unit))){
+    bucket.msiFinal=true;bucket.haltHours=1;
    }
   }
  }
@@ -767,7 +767,7 @@ function repairFourHour(t){
  const have=new Set((state.history[3600]||[]).filter(b=>b.msiFinal&&validHistoryBar(b,step)).map(b=>b.t));
  const missing=[];
  for(let at=end-96*step;at<end;at+=step)if(!have.has(at)){
-  if(btcHaltWindow()&&(at===btcHaltStart||at===btcHaltStart+step)&&!have.has(btcHaltStart)&&!have.has(btcHaltStart+step))continue;
+  if(btcHaltWindow()&&at===btcHaltStart+step)continue;
   missing.push(at);
  }
  if(!missing.length){task.delay=15000;return}
