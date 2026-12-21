@@ -3281,6 +3281,13 @@ box.innerHTML=`
   <div id="stability15" style="margin:5px 0;color:#d9c6ff"></div>
   <div id="trial15" style="font-size:12px;line-height:1.5;color:#d9c6ff;overflow-wrap:anywhere"></div>
   <div id="team15" style="color:#ede5ff;line-height:1.4"></div>
+  <div style="margin:7px 0;padding-left:9px;border-left:2px solid #ac90ed;font-size:12px;line-height:1.55;overflow-wrap:anywhere">
+   <b id="motionLine" style="color:#decaff"></b><div id="motionGap"></div>
+   <details><summary style="cursor:pointer;color:#bba4f6">Spot pace &amp; pattern evidence</summary>
+    <div id="motionSpeed"></div><div id="motionFill"></div><div id="motionNeck"></div>
+    <small>Coinbase only · research. Momentum ranges from −100 to +100 and measures net movement relative to path length over 15/30/60s (50/30/20% weights, 0.5 bp floor). Turns flag a move and retracement of at least 0.5 bp. Pace assumes the last 15s continue. A spot touch differs from Kalshi’s final average. Fills show subsequent price change without assigning cause. Patterns expire after 10 bars. No win odds.</small>
+   </details>
+  </div>
   <div id="response15" style="color:#ffd58a;font-size:12px;line-height:1.45"></div>
  </div>
  <style>#desk15 details[open]+#deskWhy{display:none}</style><div id="desk15" hidden style="border-top:1px solid #49335f;margin-top:6px;padding:6px 0;font-size:12px;line-height:1.5">
@@ -4054,7 +4061,103 @@ function assessTeam(desk,v,d,read,books,run){
  return {calls,lead,block,summary,challenges,age:run.age,flips:run.flips.length,news:desk.news,disagree:!!books.disagree,
   priorEntry:read.entry,base:v.s,decision:block?0:read.entry};
 }
+// Research only. Replay each 1m close using pivots known at that close.
+let neckCache={};
+function neckWatch(rows){
+ const a=rows.slice(-44);
+ if(a.length<24)return 'Waiting for 24 consecutive 1m closes';
+ const key=a.map(b=>[b.t,b.h,b.l,b.c].join('/')).join(',');
+ if(key===neckCache.key)return neckCache.text;
+ let watch=null;
+ for(let i=23;i<a.length;i++){
+  const b=a[i];
+  if(watch&&i-watch.start>10)watch=null;
+  if(watch){
+   const w=watch;
+   if(w.side*(b.c-(w.confirmed?w.neck:w.edge))<0)w.invalid=true;
+   else if(w.side*(b.c-w.neck)>0)w.confirmed=true;
+   if(w.invalid&&i===a.length-1)break;
+   if(w.invalid)watch=null;
+  }
+  const known=a.slice(0,i+1),pv=pivots(known),unit=Math.max(atr(known),b.c*.00005);
+  for(const side of [-1,1]){
+   const [x,y]=(side<0?pv.hi:pv.lo).slice(-2);
+   if(!y||y.i!==i-2||y.i-x.i<4||y.i-x.i>18||Math.abs(y.p-x.p)>.45*unit)continue;
+   const mid=known.slice(x.i+1,y.i);
+   const neck=side<0?Math.min(...mid.map(z=>z.l)):Math.max(...mid.map(z=>z.h));
+   const edge=side<0?Math.max(x.p,y.p):Math.min(x.p,y.p);
+   if(Math.min(side*(neck-x.p),side*(neck-y.p))<1.2*unit)continue;
+   watch={side,neck,edge,start:i,confirmed:side*(b.c-neck)>0};break;
+  }
+ }
+ const w=watch,text=w?(w.side<0?'Double top':'Double bottom')+' · '+(w.invalid?'invalidated':w.confirmed?'confirmed by close':'developing')+' · neckline '+price(w.neck)+' · '+(w.invalid?'lost level ':'invalidating close '+(w.side<0?'above ':'below '))+price(w.confirmed?w.neck:w.edge):'No active 1m double top or bottom';
+ neckCache={key,text};return text;
+}
+function motionRead(d,c,t,flow){
+ if(!flow||d.status!=='ready'||flow.at!==d.at||t<d.at||t-d.at>2500||t>=c.close||d.at<c.open)return null;
+ const a=d.prints,last=a.at(-1);
+ if(!last||t-last.t>2500)return null;
+ const bins=Array(60),times=Array(60);
+ let big=null;
+ for(const x of a){
+  const i=59-Math.floor((d.at-x.t)/1000);
+  if(i<0||i>59)return null;
+  bins[i]=x.p;times[i]=x.t;
+  if(x.p*x.v>=largeUSD&&(!big||x.p*x.v>big.p*big.v))big=x;
+ }
+ const marks=bins.filter(Number.isFinite);
+ if(marks.length<30)return null;
+ let gapCount=0;
+ for(const p of bins){gapCount=p?0:gapCount+1;if(gapCount>2)return null}
+ const p=last.p,g=p-c.target,left=(c.close-t)/1000;
+ const noise=p*.00005;
+ const turns=[],scores=[];
+ for(const sec of [15,30,60]){
+  const s=bins.slice(-sec).filter(Number.isFinite),start=s[0],move=p-start;
+  let path=0;
+  for(let i=1;i<s.length;i++)path+=Math.abs(s[i]-s[i-1]);
+  scores.push(move/Math.max(path,noise));
+  const high=Math.max(...s),low=Math.min(...s);
+  const down=high-start>=noise&&high-p>=noise&&s.indexOf(high)<s.length-1;
+  const up=start-low>=noise&&p-low>=noise&&s.indexOf(low)<s.length-1;
+  const chop=path>=4*noise&&path>=3*(high-low)&&Math.abs(move)<=path*.15&&high-low>=noise;
+  turns.push(sec+'s '+(chop||down&&up?'choppy':down?'↓ turn':up?'↑ turn':move>=noise?'↑':move<=-noise?'↓':'flat'));
+ }
+ const score=Math.round(100*(.5*scores[0]+.3*scores[1]+.2*scores[2]));
+ const at=i=>bins[i]?i:bins[i-1]?i-1:i-2;
+ const mid=at(44),base=at(29);
+ const recent=1000*(p-bins[mid])/(last.t-times[mid]),prior=1000*(bins[mid]-bins[base])/(times[mid]-times[base]);
+ const signed=n=>(n>0?'+':'')+n.toFixed(2);
+ const momentum='Momentum '+(score>0?'+':'')+score+' · '+turns.join('  ·  ');
+ const speed='15s pace '+signed(recent)+' USD/s · change vs prior 15s '+signed(recent-prior)+' USD/s';
+ const toward=-Math.sign(g)*recent;
+ let pace='At target';
+ if(g){
+  const eta=Math.abs(g)/toward;
+  pace='Needs '+price(Math.abs(g)*60/left)+'/min '+(g>0?'down':'up')+' to touch by expiry. ';
+  pace+=Math.abs(recent)*15<noise?'Pace too small to estimate.':toward<=0?'Moving away.':
+   eta>left?'Current pace falls short.':'Touch in ~'+Math.ceil(eta)+'s if pace holds.';
+ }
+ if(left<=60)pace='Final minute · use the remaining average below. A touch alone cannot decide settlement.';
+ let fill='No $10k+ fill in 60s';
+ if(big){
+  const after=a.find(x=>x.t>=big.t+5000);
+  fill='Largest fill · '+price(big.p*big.v)+' '+big.side+' · '+(!after?'5s move pending':after.t>big.t+6500?'5s move unavailable':'BTC '+signed(after.p-big.p)+' USD after 5s');
+ }
+ return {score,momentum,speed,pace,fill,g};
+}
+function paintMotion(t,c,d,v,flow){
+ const m=v.ready&&state.wsOpen&&!document.hidden&&motionRead(d,c,t,flow);
+ set('motionLine',m?m.momentum:'Momentum paused · waiting for verified trades and chart data');
+ set('motionGap',m?'Spot '+distance(m.g)+' · '+m.pace:'');
+ set('motionSpeed',m?m.speed:'');
+ set('motionFill',m?m.fill:'');
+ const chart=m&&freshTrendFeed(t,state.model)&&confirmedFrame(60,t)?neckWatch(analysisBars(60,t)):'';
+ set('motionNeck',chart);
+ return m?{...m,chart}:null;
+}
 function updateTeam(t,c,d,v,desk,read,books){
+ const motion=paintMotion(t,c,d,v,read?.marketContext?.flow??sizeFlow(d,t));
  streak=trackForecast(streak,c.close+'|'+c.target+'|'+state.generation,t,read?.side);
  if(read)read.forecastFlips=streak.flips.length;
  const a=assessTeam(desk,v,d,read,books,streak);
@@ -4080,6 +4183,11 @@ function updateTeam(t,c,d,v,desk,read,books){
  set('deskRow1',prefix(a.calls.scout)+' · '+desk.scout+' · newest 20s trade imbalance'+(read.marketContext?.flow?.orders?.linked?' · '+read.marketContext.flow.orders.linked+' linked large orders (context only)':''));
  set('deskRow3',prefix(a.calls.sentiment)+' · '+desk.sentiment+(read.risk?.fade?' · '+(read.risk.fade>0?'Buying':'Selling')+' fading':''));
  set('deskRow4',prefix(a.calls.chart)+' · '+desk.charts);
+ if(motion){
+  // Supplemental evidence only. Preserve existing decision rules and journal.
+  for(const [id,line] of [[0,motion.pace],[1,motion.fill],[3,motion.speed],[4,motion.chart]])
+   if(line)set('deskRow'+id,$('deskRow'+id).textContent+' · '+line);
+ }
  set('deskRow5',reason|| (desk.s&&a.block?a.summary:desk.skeptic));
 }
 // Prospective comparison only. Never feed a trial result back to the entry rules.
