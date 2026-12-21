@@ -3041,6 +3041,49 @@ function recordBlock(round,h,t,d,view,diagnostic){
  blocks[h]={at:t,reason,firstGap:gap?{...gap}:null};
  saveRounds();
 }
+// Independent pre-close audit. Never feeds signals, paper orders or legacy checkpoints.
+const auditMarks=[600,300,120,60,30];
+function captureCalibration(r,t,seen,applied,at,q){
+ if(document.hidden||state.mode!=='live'||replayClock!==null||isResolved(r)||
+    ![t,seen,applied,at].every(valid)||seen>t||applied>t||at>t||t-at>2500||
+    !q||q.rule!==scenarioRule||![q.share,q.baseShare].every(x=>valid(x)&&x>=0&&x<=1))return;
+ for(const h of auditMarks){
+  const due=r.close-h*1000;
+  if(t>due||t<due-2500||at<due-5000||r.preCloseV1?.[h])continue;
+  (r.preCloseV1??={})[h]={t,at,p:q.share,b:q.baseShare,rule:q.rule};
+  saveRounds();
+ }
+}
+function calibrationReport(rows,t,helper){
+ const groups=new Map();
+ for(const r of rows){
+  if(!r||!valid(r.close))continue;
+  groups.set(r.close,groups.has(r.close)?null:r);
+ }
+ const eligible=[...groups.values()].filter(r=>r&&r.close%900000===0&&r.close<=t&&
+  valid(r.target)&&r.target>0&&isResolved(r)&&valid(r.resolvedAt)&&r.resolvedAt>=r.close&&r.resolvedAt<=t&&
+  (helper?r.outcomeSource==='Kalshi helper'&&valid(r.settlementPrice):
+  ['Manual official result (unverified)','Imported JSON · unverified'].includes(r.outcomeSource))&&
+  (r.settlementPrice==null||valid(r.settlementPrice)&&r.settlementPrice>0&&
+   +(roundedCents(r.settlementPrice)>=roundedCents(r.target))===r.outcome));
+ const fmt=x=>(100*x).toFixed(1)+'%';
+ return auditMarks.map(h=>{
+  let n=0,loss=0,base=0;
+  const bins=Array.from({length:5},()=>({n:0,w:0,sum:0}));
+  for(const r of eligible){
+   const s=r.preCloseV1?.[h],due=r.close-h*1000;
+   if(!s||s.rule!==scenarioRule||![s.t,s.at,s.p,s.b].every(valid)||s.t>due||s.t<due-2500||
+      s.at>s.t||s.at<due-5000||s.t-s.at>2500||Math.min(s.p,s.b)<0||Math.max(s.p,s.b)>1)continue;
+   n++;loss+=(s.p-r.outcome)**2;base+=(s.b-r.outcome)**2;
+   const bin=bins[Math.min(4,Math.floor(s.p*5))];
+   bin.n++;bin.sum+=s.p;bin.w+=r.outcome;
+  }
+  const label=(h===30?'30s':h/60+'m')+' left';
+  if(!n)return label+' · No matched results';
+  return [label+' · '+n+(n===1?' round':' rounds')+' · Brier '+(loss/n).toFixed(3)+' vs '+(base/n).toFixed(3),
+   ...bins.flatMap((b,i)=>b.n?[(i*20)+'–'+(i*20+20)+'% band · mean '+fmt(b.sum/b.n)+' → UP '+b.w+'/'+b.n+' ('+fmt(b.w/b.n)+')'+(b.n<30?' · small sample':'')]:[])].join('\n');
+ }).join('\n\n');
+}
 function recordPoint(round,c,t,seen,d,view,diagnostic,desk,forecast){
  if(!valid(seen)||!valid(c.appliedAt)||t>=c.close||document.hidden||state.mode!=='live'||replayClock!==null)return;
  for(const h of checkpoints){
@@ -3158,6 +3201,8 @@ function drawEvaluation(t){
  lastEvaluation=t;
  paintPaper(t);
  const m=validationMetrics(archive,t);
+ set('calHelper',calibrationReport(archive,t,true));
+ set('calManual',calibrationReport(archive,t,false));
  set('deskStats',deskStats(archive,t));
  set('forecastAudit',forecastAudit(archive,t));
  set('trialResults',trialScores(archive,t));
@@ -3289,6 +3334,11 @@ box.innerHTML=`
    <div id="roundValidationProgress" role="status"></div>
    <div id="roundProgressBar" role="progressbar" aria-label="Fully recorded resolved contracts" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><div></div></div>
    <p id="roundValidationDetails"></p>
+   <details style="overflow-wrap:anywhere"><summary>Do simulated UP percentages match results?</summary>
+   <p>Compare the average simulated UP share with how often UP actually settled in each band. Lower Brier error is better. The second score uses the same rounds without drift.</p>
+   <b>Kalshi helper results</b><p id="calHelper" style="white-space:pre-line"></p>
+   <details><summary>Manual and imported results · unverified</summary><p id="calManual" style="white-space:pre-line"></p></details>
+   <p>New rounds only. Keep this tab visible. The first valid Coinbase simulation in the 2.5 seconds up to each mark is saved, including WAIT. Missing marks stay empty. Each band includes its lower edge, with 100% in the top band. Fewer than 30 results are flagged. These samples do not establish win odds or profitability.</p></details>
    <details><summary>6-role review · results by time left</summary><p id="deskStats" style="white-space:pre-line"></p><p>New captured reviews with recorded outcomes only. Waits are excluded from directional accuracy.</p></details>
    <details><summary>Team trial vs original · verified results</summary>
    <p id="trialResults" style="white-space:pre-line"></p>
@@ -4199,6 +4249,7 @@ function paint(t,d){
  drawProjection(diagnostic);
  if(!forecast&&view.ready&&!view.minute)set('roundWhy',d.at<c.open?'Waiting for the first heartbeat of this round.':c.close%900000?'Check the quarter-hour expiration.':diagnostic?.reason||'Waiting for a fresh forecast snapshot.');
  if(forecast&&desk&&!desk.s&&view.s&&!view.minute)set('roundWhy','Original outlook · '+view.reason);
+ captureCalibration(current,t,seen,c.appliedAt,view.at,diagnostic?.scenario);
  recordPoint(current,c,t,seen,d,view,diagnostic,desk,forecast);
  drawHistory(c,t);
  drawEvaluation(t);
