@@ -269,7 +269,7 @@ html{scrollbar-gutter:stable}
 #btcNeon #spotSplit{margin:0;padding-top:6px;min-height:0;height:40px;overflow:auto;border-color:#324772}
 aside #liveReversals{border-left:3px solid #28caff}
 #liveReversals>.label{color:#61efff}
-#btcNeon .trendSummary{display:flex;align-items:center;justify-content:center;gap:6px;border-top:1px solid #324772;margin-top:8px;padding-top:7px;font:12px system-ui;color:#bbcaeb}
+#primaryFive{border-right:1px solid #495b82;padding-right:8px}#btcNeon .trendSummary{flex-wrap:wrap;display:flex;align-items:center;justify-content:center;gap:6px;border-top:1px solid #324772;margin-top:8px;padding-top:7px;font:12px system-ui;color:#bbcaeb}
 #btcNeon #spotMeterValue{font:800 12px system-ui;letter-spacing:.04em}
 #trendPoints{font:bold 14px monospace;color:#fff}
 #spotMeterCaption{display:none}
@@ -286,18 +286,18 @@ aside #liveReversals{border-left:3px solid #28caff}
 </g>
 <g text-anchor="middle" font-family="monospace" font-size="8" font-weight="bold"><text x="40" y="122" fill="#ff76d9">−0.05%</text><text x="120" y="122" fill="#ffdf76">0%</text><text x="200" y="122" fill="#42ffad">+0.05%</text></g></svg>
 <div id="btcScore">—</div><div id="moveLabel">CONNECTING</div><div id="moveNote" class="sub"></div></div>
-<div class="trendSummary">7-frame trend <b id="trendPoints">—</b><div id="spotMeterValue">—</div><div class="sub" id="spotMeterCaption">Closed-candle alignment · waiting for data</div></div><div class="spot-tape"><div class="label">Executed trades · 60s</div><div id="spotTapeValue" class="medium no">—</div><div class="btcTiles">
+<div class="trendSummary"><strong id="primaryFive">5M · Checking</strong> <span>7 TF</span> <b id="trendPoints">—</b><div id="spotMeterValue">—</div><div class="sub" id="spotMeterCaption">Closed-candle alignment · waiting for data</div></div><div class="spot-tape"><div class="label">Executed trades · 60s</div><div id="spotTapeValue" class="medium no">—</div><div class="btcTiles">
 <div>Buy volume<b id="btcBuy">—</b></div><div>Sell volume<b id="btcSell">—</b></div>
 <div>Trades<b id="btcCount">—</b></div><div>Volume · BTC<b id="btcSize">—</b></div>
 </div><div class="sub" id="spotTapeNote">Waiting for verified trades</div></div></div><div class="split sub"><span>Bullish share</span><span>Bearish share</span></div></div><div class="card"><div class="label">Selected settlement model · experimental</div><div class="big" id="prob">—</div><div class="sub" id="probNote">No verified target</div><div class="bar"><div id="probBar"></div></div><div class="split sub"><span id="pup">UP —</span><span id="pdown">DOWN —</span></div></div><div class="card full" style="border-color:#527ca7"><div class="split"><div class="label">13.0 · connection intelligence</div><button id="v13Retry">Auto reconnect Kalshi</button></div><div id="v13Connection" class="sub">Checking…</div><div id="v13Proxy" class="sub"></div></div><div class="card full"><div class="label">Action oracle · research only</div><div id="action" class="medium warn">NO TRADE</div><div id="actionWhy" class="sub">Waiting for data integrity checks.</div></div><div class="card full"><div class="split"><div class="label">Top-down alignment</div><small>Closed bars</small></div><div id="timeframes"></div></div><div class="card"><div class="label">Flip risk · heuristic</div><div id="flip" class="medium">—</div><div class="sub" id="flipNote">Not a probability</div></div><div class="card"><div class="label">Market regime</div><div id="regime" class="medium">—</div><div id="regimeNote" class="sub">ATR / efficiency</div></div><div class="card full"><div class="label">Early warning · 1–5m</div><div id="warning" class="warn" style="font-weight:700;margin-top:5px">Waiting for market structure</div><div id="warningNote" class="sub" style="margin-top:5px">Alerts depend on feed freshness.</div></div><div class="sub full">Price source: Coinbase BTC-USD (spot proxy). Kalshi settlement uses the contract's specified index, not this exchange.</div></aside><section class="right"><div class="metrics"><div class="card"><div class="label">BTC spot</div><div class="medium" id="spot">—</div><small id="spotNote">Awaiting live quote</small></div><div class="card"><div class="label">Contract target</div><div class="medium" id="target">—</div><small id="targetNote">Kalshi / manual</small></div><div class="card"><div class="label">Distance to target</div><div class="medium" id="distance">—</div><small id="eth">ETH —</small></div><div class="card"><div class="label">Contract closes in</div><div class="medium" id="countdown">—</div><small id="contractNote">No contract loaded</small></div></div><div class="card" style="margin:10px 0;border-color:#527ca7"><div class="split"><b>CONTRACT CONNECTION &amp; QUICK SETUP</b><button id="quickRetry">Retry Kalshi</button></div><div id="quickStatus" class="sub" style="margin:6px 0">Checking connection…</div><div id="quickManualSlot" class="settingsgrid" style="margin:8px 0"></div><button id="quickNext">Fill next local 15-minute close</button> <small>Confirm close against Kalshi before applying. Manual target is research only.</small><div class="sub" id="quickInputStatus" style="margin-top:8px"></div><div class="foot">Spot live does not imply Kalshi or Kraken is connected. No live forecast is invented when inputs are missing.</div></div><div class="card" style="margin:10px 0;border-color:#527ca7"><div class="label">11.1 • Adaptive learning / 90% research goal</div><div class="medium accent" id="aStatus">Waiting for live data</div><div class="sub">Learns from prior resolved observations. Confidence is experimental, not a verified win rate. 250 observations minimum per horizon; no retrospective predictions. Stores up to 800 recent observations per horizon; export regularly.</div><div class="tablewrap" style="margin-top:9px"><table><thead><tr><th>Horizon</th><th>Learning history</th><th>Current forecast</th><th>Research gate</th><th>Prospective selected accuracy</th><th>Coverage</th><th>95% lower bound</th><th>Historical diagnostic</th></tr></thead><tbody id="aLiveRows"></tbody></table></div><div class="foot" id="aNote"></div><div class="foot">*Qualified means the statistical goal gate passed on previous recorded paper predictions, not that a future result is guaranteed. Settlement forecasts appear only at fixed 5m / 2m checkpoints with verified contracts. Earlier 11.0 alerts below remain heuristic and independent of this gate.</div><details style="margin-top:10px"><summary>Adaptive stress test • same holdout for both models</summary><p><button id="aSimButton">Run 25,000 synthetic scenarios</button></p><div class="sub" id="aSimStatus">Ready</div><div class="tablewrap"><table><thead><tr><th>Artificial scenario</th><th>Holdout cases</th><th>11.0 all</th><th>11.0 selected</th><th>11.1 all</th><th>11.1 selected</th><th>11.1 coverage</th><th>95% lower bound</th></tr></thead><tbody id="aSimRows"></tbody></table></div><p class="foot">No real BTC data in this simulation. It tests behavior under assumed signal, noise, regime shift, random outcomes and missing feeds. Real prospective records come only from Live mode.</p></details></div><div class="card full" style="border-color:#527ca7"><div class="label">13.0 · real outcome validation lab</div><p class="sub">Fetch official settled KXBTC15M outcomes and historical minute bid/ask candles. Test an independent quote-only calibration model against raw market midpoint on a chronological 60/40 split. No order-book history is invented; no results qualify the live Oracle.</p><div class="split" style="flex-wrap:wrap"><select id="v13Count"><option value="120">120 contracts</option><option value="300" selected>300 contracts</option><option value="600">600 contracts</option></select><button id="v13Run">Run real replay</button><button id="v13Export">Export replay data</button></div><p class="sub" id="v13Note">Not run yet. Requires a reachable Kalshi API or your configured proxy.</p><div style="overflow-x:auto"><table><thead><tr><th>Time left</th><th>Train / test</th><th>Raw accuracy</th><th>Calibrated accuracy</th><th>Brier raw / cal</th><th>90%+ calls</th><th>95% lower bound</th></tr></thead><tbody id="v13Results"></tbody></table></div></div><div class="card" style="margin:10px 0;border-color:#65a8ff"><div class="split"><div><div class="label">12.0 • settlement learning lab · paper only</div><div class="medium accent" id="v12Status">Waiting for verified data</div></div><label class="sub"><input type="checkbox" id="v12Record" checked> Learn from live settlements</label></div><p class="sub">Separate models at 14, 10, 5 and 2 minutes remaining. Long-history and recent-history learners compete against the Kalshi midpoint using previously resolved forecasts. The original 11.2 engines and controls remain unchanged.</p><div class="tablewrap"><table><thead><tr><th>Time left</th><th>Training samples</th><th>Frozen contract forecast</th><th>Research gate</th><th>90%+ selected accuracy</th><th>Coverage</th><th>95% lower bound</th><th>Brier: model / market / proxy</th><th>Weights: slow / fast / market</th></tr></thead><tbody id="v12Rows"></tbody></table></div><div class="foot" id="v12Storage"></div><p class="foot">No prediction before at least 100 resolved observations per checkpoint. Research gate requires at least 100 prospective selected calls, nominal Wilson lower bound ≥90%, and better recent Brier than the market. Dependence between contracts can make the bound optimistic. Confidence is experimental; no automatic trades. Live collection requires this page to stay open; missed checkpoints are not backfilled.</p><button id="v12Export">Export 12.0 journal</button> <button id="v12Sim">Run learning replay</button><details style="margin-top:8px"><summary>Synthetic replay results</summary><div id="v12SimNote" class="sub">Ready</div><div class="tablewrap"><table><thead><tr><th>Artificial scenario</th><th>Scored</th><th>Selected accuracy</th><th>Coverage</th><th>Model Brier</th><th>Market Brier</th><th>Proxy Brier</th></tr></thead><tbody id="v12SimRows"></tbody></table></div></details></div><div class="card" id="radarPanel" style="margin:10px 0;border-color:#416b93"><div class="split"><div><div class="label">11.1 • predictive intelligence bot • research only</div><div id="radarSignal" class="medium warn">WAITING FOR DATA</div></div><label class="sub"><input type="checkbox" id="radarVoice"> Legacy heuristic voice alerts</label></div><div class="sub" id="radarFeed">Connecting</div><div class="sub" id="radarReason">Requires at least 30 seconds of healthy data</div><div id="radarFeatures" style="font-size:11px;margin:8px 0;color:#b8c9df"></div><div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:10px"><div class="card"><div class="label">Future spot direction • heuristic scores −100 to +100</div><table><thead><tr><th>Horizon</th><th>Score</th><th>Signal</th></tr></thead><tbody id="radarH"></tbody></table></div><div class="card"><div class="label">15-minute settlement • separate experimental model</div><div id="radarSettle" class="medium accent">—</div><div class="sub" id="radarSettleNote"></div><div class="foot" style="margin-top:8px">Coinbase spot-average proxy. Not CF Benchmarks. No settlement forecast during final minute in this extension. The old settlement engine remains below.</div><label class="sub"><input id="radarRecord" type="checkbox" checked> Record live paper observations</label><button id="radarExport" style="margin-top:6px">Export radar journal</button></div></div><details style="margin-top:10px"><summary>Validation lab • spot and official settlement results</summary><p class="sub" id="radarJournalNote">No observed results</p><div class="tablewrap"><table><thead><tr><th>Spot horizon</th><th>All valid directions</th><th>Alerts only</th><th>Alert coverage</th><th>Momentum baseline</th></tr></thead><tbody id="radarPerf"></tbody></table></div><div class="foot">Flat and missed observations are excluded from direction accuracy and counted separately. Non-overlapping starts per horizon; no live results mixed with demo.</div><div class="tablewrap"><table><thead><tr><th>Before expiry</th><th>Matched official outcomes</th><th>Radar (accuracy · Brier)</th><th>Original</th><th>Market midpoint</th></tr></thead><tbody id="radarSettlePerf"></tbody></table></div><div class="foot">Brier: lower is better. Market quote midpoint is an approximate baseline, not an executable price. Paper observations only; no profitability claim.</div><p><button id="radarSim">Run fixed synthetic stress test</button></p><div class="tablewrap"><table><thead><tr><th>Artificial scenario</th><th>Cases</th><th>All accuracy</th><th>Momentum</th><th>Alerts accuracy</th><th>Alerts / coverage</th></tr></thead><tbody id="radarSimRows"></tbody></table></div><div class="foot">Synthetic feature vectors, not real BTC events, not a historical replay. The predictive regime is intentionally constructed to contain signal. Random labels and misleading depth are negative controls. Frozen weights, no parameter optimization or training. Kraken REST depth timestamps reflect local receipt, not exchange event time. The book-change measure uses 1-second snapshots, not full event-level OFI. Live endpoint availability depends on browser/network. Keep this page visible; background throttling causes missed outcomes.</div></details></div>
-<div class="card mainchart"><div class="split" style="flex-wrap:wrap"><div><b>LIVE BTC STRUCTURE</b> <span id="candleClock"></span> <small id="chartNote">Waiting for history</small></div><div class="controls"><div class="charttools" id="chartTools"></div><button id="toggleBook" style="padding:4px 8px;font-size:11px">Book</button></div></div><div class="legend"><span style="color:#e8b45d">━ Target</span><span style="color:#79afff">┄ Trendline support</span><span style="color:#e58ba6">┄ Trendline resistance</span><span style="color:#a7b9cb">┄ VWAP</span><span>▲/▼ Closed-bar structure break</span><span id="swingLevelsReadout" hidden></span></div><details class="sub" style="margin:6px 0"><summary style="cursor:pointer"><b id="ribbonTag">Checking ribbon</b></summary>Closed candles · green BUY, pink SELL, lavender HOLD. Dots mark changes. The ribbon compares 9 and 21 EMAs seeded on 24 bars. A directional label requires price moving beyond the fast average in trend, separation above 0.12 ATR and at least average volume over the prior 20 bars. HOLD means mixed evidence. Spot momentum only.</details><div class="chartgrid"><div class="chartwrap"><canvas id="chart"></canvas></div><div class="book" id="bookPanel"><div class="split"><b>ORDER BOOK</b><small id="bookStatus">—</small></div><div class="split sub"><span>PRICE</span><span>BTC SIZE</span></div><div id="asks"></div><div class="split" style="padding:6px 0"><b id="bookMid">—</b><small>spread <span id="spread">—</span></small></div><div id="bids"></div><div class="sub" style="margin-top:8px" id="bookNote">Coinbase level 2</div></div></div></div><div class="lower"><div class="card"><div class="split"><div class="label">Aggressive buyers vs sellers</div><small>60s</small></div><div class="split" style="margin-top:6px"><b class="up" id="buy">—</b><b class="down" id="sell">—</b></div><div class="bar" style="background-color:var(--line)"><div id="flowBar" style="width:0%"></div></div><div id="flowNote" class="sub">Waiting for trades</div><div style="margin-top:9px;font-size:12px"><div id="flowResponse" style="color:#ffd58a;line-height:1.5"></div><b id="netDelta">Net flow</b><div id="netSlices" style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;text-align:center;line-height:24px;margin:4px 0"><span></span><span></span><span></span></div><small>Buy minus sell volume in BTC · 3 × 20s · oldest first</small></div><div class="split" style="margin-top:9px"><div class="label">Depth imbalance</div><b id="depth">—</b></div><div class="bar"><div id="depthBar"></div></div></div><div class="card"><div class="label">Kalshi valuation · per contract</div><div class="split" style="margin-top:7px"><span>YES ask</span><b class="up" id="yesAsk">—</b><span>NO ask</span><b class="down" id="noAsk">—</b></div><div class="split" style="margin-top:7px"><span>YES model edge</span><b id="yesEdge">—</b></div><div class="split"><span>NO model edge</span><b id="noEdge">—</b></div><div class="sub" id="edgeNote" style="margin-top:6px">Fee estimate and spread accounted via ask.</div></div><div class="card wide"><div class="split"><div class="label">Voice analyst · 30 seconds</div><small id="voiceStatus">Off</small></div><div class="voice" id="analyst">Waiting for data. No order will be placed.</div><div class="split"><small>Rule-based narration</small><button id="speakNow" style="padding:4px 8px;font-size:11px">Speak now</button></div></div></div><div class="card" id="terminalResearch"><div class="split"><b>MARKET STRUCTURE INTELLIGENCE</b><span class="pill">SPOT OBSERVATIONS</span></div><div class="sub" style="margin-top:6px">Patterns follow the selected chart timeframe. Target observations use executed BTC/USD spot trades; they do not determine settlement.</div><div class="tiles"><div class="tile"><div class="label">Developing patterns</div><strong id="msiDevelop">Waiting for live data</strong><small id="msiDevelopNote"></small></div><div class="tile"><div class="label">Confirmed patterns</div><strong id="msiConfirm">Waiting for live data</strong><small id="msiConfirmNote"></small></div><div class="tile"><div class="label">Target touch / crossing</div><strong id="msiTarget">Waiting for live data</strong><small id="msiTargetNote"></small></div><div class="tile"><div class="label">Reversal risk</div><strong id="msiRisk">Waiting for live data</strong><small id="msiRiskNote"></small></div></div><div class="sub" style="margin-top:9px">Observed market conditions, not settlement probabilities or prediction accuracy.</div><p class="sub"><a href="./terminal-mobile.html">XRP Oracle</a> · <a href="./research.html">XRP research status</a> · <a href="https://github.com/manuelisordia11405-web/xrp-oracle-5-desktop/tree/research/server-forecast-ledger">XRP experiment log</a></p></div><div class="card"><div class="split"><b>FORECAST HORIZONS</b><small>Experimental spot odds; last cell contract proxy</small></div><div class="horizons" id="horizons"></div></div><div class="card"><div class="tabs"><button data-tab="engine" class="active">30 engines</button><button data-tab="hybrid">Hybrid models</button><button data-tab="paper">Paper lab</button><button data-tab="performance">Backtest & logs</button><button data-tab="setup">Setup & diagnostics</button></div><div id="tab-engine" class="tabview active"><div class="engines" id="engines"></div></div><div id="tab-performance" class="tabview"><div class="notice" style="margin-top:10px">Historical spot backtest uses only preceding closed 1m bars. Forward paper logs are separate. Neither establishes live contract profitability. Local storage may be unavailable in file previews.</div><div class="formrow" style="margin:9px 0"><button id="runBacktest">Run spot backtest</button><button id="exportLog">Export CSV</button><button id="clearLog">Clear paper log</button><label><input type="checkbox" id="adapt" style="width:auto"> Experimental forward calibration</label></div><div id="backtest" class="sub">No backtest run.</div><div id="perf" style="margin:9px 0"></div><div id="perfDetail" class="sub" style="line-height:1.6;margin:9px 0"></div><div class="tablewrap"><table><thead><tr><th>Recorded</th><th>Horizon</th><th>Model UP</th><th>Outcome</th><th>Source</th></tr></thead><tbody id="logRows"></tbody></table></div></div><div class="tabview" id="tab-hybrid"><div class="notice" style="margin:10px 0">Experimental estimates of YES settlement, not trade instructions. Models share inputs and are not statistically independent. The fixed hybrid uses 25% original + 75% quote midpoint; weights selected in prior synthetic research, not fitted to live outcomes.</div><div class="split"><b>MODEL COMPARISON · SAME CONTRACT</b><span id="hybridAgreement">Waiting</span></div><div class="tablewrap"><table><thead><tr><th>Model</th><th>YES estimate</th><th>Direction</th><th>Role</th></tr></thead><tbody id="hybridRows"></tbody></table></div><div class="notice" id="hybridGuard" style="margin:10px 0">Waiting for inputs.</div><div class="split"><b>FORWARD VALIDATION · FIVE-MINUTE CHECKPOINT</b><span id="shadowStatus">Paused</span></div><div class="formrow" style="margin:9px 0"><button id="shadowToggle">Start comparison logging</button><button id="shadowExport">Export comparison journal</button><button id="shadowReset">Reset comparison</button><button id="compareRun">Run fresh synthetic comparison</button></div><div class="sub" id="compareResult">Fresh fixed-seed replay; all models evaluated on the same contracts at five minutes remaining. No live data is used by this simulator.</div><div class="tablewrap"><table><thead><tr><th>Model</th><th>Matched forecasts</th><th>Accuracy</th><th>Brier ↓</th><th>Log loss ↓</th><th>Paper entries</th><th>Win rate</th><th>Net P/L</th></tr></thead><tbody id="compareRows"></tbody></table></div><div class="sub" id="shadowSummary" style="margin:8px 0">No recorded outcomes.</div><div class="tablewrap"><table><thead><tr><th>Model</th><th>Resolved</th><th>Accuracy</th><th>Brier ↓</th><th>Log loss ↓</th><th>Paper entries</th><th>Win rate</th><th>Net P/L</th></tr></thead><tbody id="shadowRows"></tbody></table></div><small>Comparison logging uses first available fresh snapshot between 300 and 280 seconds remaining; all models evaluated together. Missed checkpoints are skipped. One hypothetical contract per model per ticker; comparison ledger is separate from $100 paper account and is not constrained by its loss limits. Official outcomes only; no demo data. Browser must remain open.</small></div><div id="tab-paper" class="tabview"><div class="notice" style="margin-top:10px">Research only • no real orders. Simulator uses synthetic paths, synthetic quotes and synthetic order flow. The live paper account uses observed public quotes and official published outcomes when available; fills are hypothetical.</div><div class="formrow" style="margin:10px 0"><button id="labRun">Run out-of-sample simulator</button><button id="labApply" disabled>Use selected filter for paper only</button></div><div id="labResult" class="sub" style="line-height:1.6">Separate tuning and holdout seeds. Four market regimes. One entry per contract. Hybrid Guard 94 is the experimental default; Precision 94 is the prior synthetic-test candidate; fresh replay below tests it without claiming live accuracy. Click Run.</div><div class="tablewrap"><table><thead><tr><th>Filter</th><th>Test entries</th><th>Win rate</th><th>Net P/L</th><th>95% win CI</th><th>10¢ cost (same entries)</th><th>Coverage</th></tr></thead><tbody id="labRows"></tbody></table></div><hr style="border:0;border-top:1px solid var(--line);margin:14px 0"><div class="split"><b>LIVE PAPER ACCOUNT · VIRTUAL $100</b><span id="paperStatus">Paused</span></div><div class="formrow" style="margin:10px 0"><label>Policy <select id="policySelect"></select></label><button id="paperToggle">Start paper logging</button><button id="paperExport">Export journal</button><button id="paperReset">Reset account</button></div><div id="paperSummary" style="line-height:1.6">No positions.</div><div id="precisionAudit" class="notice" style="margin:10px 0">Real-market validation: no resolved paper positions.</div><div id="policyDetail" class="sub" style="margin:8px 0;line-height:1.6"></div><div id="validationDetail" class="sub" style="margin:8px 0;line-height:1.6"></div><small>One contract per ticker; $5 UTC daily realized loss or three consecutive daily losses pauses new entries until next UTC day. Existing positions still resolve. Paper mode only works while this page is running. Configured fee is a conservative cost assumption (default 2¢); includes any desired slippage allowance. One contract at observed ask, no verified fill. 90% is a research goal, not an estimate of future results.</small><div class="tablewrap"><table><thead><tr><th>Contract</th><th>Side</th><th>Ask</th><th>Model</th><th>Outcome</th><th>P/L</th></tr></thead><tbody id="paperRows"></tbody></table></div></div><div id="tab-setup" class="tabview"><div class="settingsgrid" style="margin-top:9px"><div><b>Contract fallback</b><label>Manual target (USD)<input id="manualTarget" type="number" min="0" step="0.01" placeholder="Actual Kalshi target"></label><label>Manual expiry (local date/time)<input id="manualExpiry" type="datetime-local"></label><label>Optional YES ask in cents<input id="manualYes" type="number" min="1" max="99" placeholder="e.g. 55"></label><label>Optional NO ask in cents<input id="manualNo" type="number" min="1" max="99" placeholder="e.g. 47"></label><div class="formrow"><button id="applyManual">Use manual</button><button id="autoMarket">Auto Kalshi</button></div><small>Manual targets are unverified; no live action status is issued.</small></div><div><b>Model & data</b><label>All-in paper cost allowance per contract (cents)<input id="fee" type="number" min="0" max="10" step="0.1" value="2"></label><label>Minimum model edge (percentage points)<input id="minEdge" type="number" min="0" max="30" step="1" value="5"></label><label>Optional Kalshi API proxy base URL<input id="proxy" placeholder="https://your-server/trade-api/v2"></label><button id="applyProxy">Apply API base</button><label>Optional trusted index bridge URL<input id="indexURL" placeholder="https://your-server/btc-index"/></label><button id="applyIndex">Apply index bridge</button><label><input type="checkbox" id="requireIndex"/> Require fresh bridge for paper entries</label><label><input type="checkbox" id="crossCheck"/> Enable Kraken spot cross-check</label><label><input type="checkbox" id="formulaFee" checked/> Apply general taker fee floor (estimated)</label><div class="sub" id="bridgeStatus">Index bridge not configured. Coinbase proxy only.</div><small>Bridge must return JSON {price: positive USD number, timestamp: ISO time, index: exact index identifier}. Verify licensing, identifier and source independently. This is an optional user-supplied feed, not a built-in official integration. No credentials in this page.</small><div class="sub" style="margin-top:8px">Only use a trusted HTTPS server. No keys, account credentials, or trading execution. A backend is needed for a licensed settlement index, continuous logs, authenticated Kalshi streaming and serious training.</div></div></div><div class="notice" style="margin-top:10px" id="diagnostics">Starting…</div><div class="log" id="events"></div><div class="foot" style="margin-top:10px">API references: <a href="https://docs.cdp.coinbase.com/exchange/websocket-feed/channels" target="_blank" rel="noopener">Coinbase Exchange WebSocket</a> · <a href="https://docs.kalshi.com/api-reference/market/get-markets" target="_blank" rel="noopener">Kalshi markets</a> · <a href="https://kalshi.com/markets/kxbtc15m" target="_blank" rel="noopener">BTC contract rules</a>. Open in a real browser; iOS file previews may block network/voice. If needed, host on an HTTPS static site. No API keys required for public calls.</div></div></div><div class="foot">10.3 · Experimental decision support, not investment advice. Not calibrated to actual Kalshi settlement; no guaranteed accuracy. Model probabilities are estimates, not trading instructions. Demo data never enters live logs.</div></section></main>
+<div class="card mainchart"><div class="split" style="flex-wrap:wrap"><div><b>BTC STRUCTURE · 5M FOCUS</b> <span id="candleClock"></span> <small id="chartNote">Waiting for history</small></div><div class="controls"><div class="charttools" id="chartTools"></div><button id="toggleBook" style="padding:4px 8px;font-size:11px">Book</button></div></div><div class="legend"><span style="color:#e8b45d">━ Target</span><span style="color:#79afff">┄ Trendline support</span><span style="color:#e58ba6">┄ Trendline resistance</span><span style="color:#a7b9cb">┄ VWAP</span><span>▲/▼ Closed-bar structure break</span><span id="swingLevelsReadout" hidden></span></div><details class="sub" style="margin:6px 0"><summary style="cursor:pointer"><b id="ribbonTag">Checking ribbon</b></summary>Closed candles · green BUY, pink SELL, lavender HOLD. Dots mark changes. The ribbon compares 9 and 21 EMAs seeded on 24 bars. A directional label requires price moving beyond the fast average in trend, separation above 0.12 ATR and at least average volume over the prior 20 bars. HOLD means mixed evidence. Spot momentum only.</details><div class="chartgrid"><div class="chartwrap"><canvas id="chart"></canvas></div><div class="book" id="bookPanel"><div class="split"><b>ORDER BOOK</b><small id="bookStatus">—</small></div><div class="split sub"><span>PRICE</span><span>BTC SIZE</span></div><div id="asks"></div><div class="split" style="padding:6px 0"><b id="bookMid">—</b><small>spread <span id="spread">—</span></small></div><div id="bids"></div><div class="sub" style="margin-top:8px" id="bookNote">Coinbase level 2</div></div></div></div><div class="lower"><div class="card"><div class="split"><div class="label">Aggressive buyers vs sellers</div><small>60s</small></div><div class="split" style="margin-top:6px"><b class="up" id="buy">—</b><b class="down" id="sell">—</b></div><div class="bar" style="background-color:var(--line)"><div id="flowBar" style="width:0%"></div></div><div id="flowNote" class="sub">Waiting for trades</div><div style="margin-top:9px;font-size:12px"><div id="flowResponse" style="color:#ffd58a;line-height:1.5"></div><b id="netDelta">Net flow</b><div id="netSlices" style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;text-align:center;line-height:24px;margin:4px 0"><span></span><span></span><span></span></div><small>Buy minus sell volume in BTC · 3 × 20s · oldest first</small></div><div class="split" style="margin-top:9px"><div class="label">Depth imbalance</div><b id="depth">—</b></div><div class="bar"><div id="depthBar"></div></div></div><div class="card"><div class="label">Kalshi valuation · per contract</div><div class="split" style="margin-top:7px"><span>YES ask</span><b class="up" id="yesAsk">—</b><span>NO ask</span><b class="down" id="noAsk">—</b></div><div class="split" style="margin-top:7px"><span>YES model edge</span><b id="yesEdge">—</b></div><div class="split"><span>NO model edge</span><b id="noEdge">—</b></div><div class="sub" id="edgeNote" style="margin-top:6px">Fee estimate and spread accounted via ask.</div></div><div class="card wide"><div class="split"><div class="label">Voice analyst · 30 seconds</div><small id="voiceStatus">Off</small></div><div class="voice" id="analyst">Waiting for data. No order will be placed.</div><div class="split"><small>Rule-based narration</small><button id="speakNow" style="padding:4px 8px;font-size:11px">Speak now</button></div></div></div><div class="card" id="terminalResearch"><div class="split"><b>MARKET STRUCTURE INTELLIGENCE</b><span class="pill">SPOT OBSERVATIONS</span></div><div class="sub" style="margin-top:6px">Patterns follow the selected chart timeframe. Target observations use executed BTC/USD spot trades; they do not determine settlement.</div><div class="tiles"><div class="tile"><div class="label">Developing patterns</div><strong id="msiDevelop">Waiting for live data</strong><small id="msiDevelopNote"></small></div><div class="tile"><div class="label">Confirmed patterns</div><strong id="msiConfirm">Waiting for live data</strong><small id="msiConfirmNote"></small></div><div class="tile"><div class="label">Target touch / crossing</div><strong id="msiTarget">Waiting for live data</strong><small id="msiTargetNote"></small></div><div class="tile"><div class="label">Reversal risk</div><strong id="msiRisk">Waiting for live data</strong><small id="msiRiskNote"></small></div></div><div class="sub" style="margin-top:9px">Observed market conditions, not settlement probabilities or prediction accuracy.</div><p class="sub"><a href="./terminal-mobile.html">XRP Oracle</a> · <a href="./research.html">XRP research status</a> · <a href="https://github.com/manuelisordia11405-web/xrp-oracle-5-desktop/tree/research/server-forecast-ledger">XRP experiment log</a></p></div><div class="card"><div class="split"><b>FORECAST HORIZONS</b><small>Experimental spot odds; last cell contract proxy</small></div><div class="horizons" id="horizons"></div></div><div class="card"><div class="tabs"><button data-tab="engine" class="active">30 engines</button><button data-tab="hybrid">Hybrid models</button><button data-tab="paper">Paper lab</button><button data-tab="performance">Backtest & logs</button><button data-tab="setup">Setup & diagnostics</button></div><div id="tab-engine" class="tabview active"><div class="engines" id="engines"></div></div><div id="tab-performance" class="tabview"><div class="notice" style="margin-top:10px">Historical spot backtest uses only preceding closed 1m bars. Forward paper logs are separate. Neither establishes live contract profitability. Local storage may be unavailable in file previews.</div><div class="formrow" style="margin:9px 0"><button id="runBacktest">Run spot backtest</button><button id="exportLog">Export CSV</button><button id="clearLog">Clear paper log</button><label><input type="checkbox" id="adapt" style="width:auto"> Experimental forward calibration</label></div><div id="backtest" class="sub">No backtest run.</div><div id="perf" style="margin:9px 0"></div><div id="perfDetail" class="sub" style="line-height:1.6;margin:9px 0"></div><div class="tablewrap"><table><thead><tr><th>Recorded</th><th>Horizon</th><th>Model UP</th><th>Outcome</th><th>Source</th></tr></thead><tbody id="logRows"></tbody></table></div></div><div class="tabview" id="tab-hybrid"><div class="notice" style="margin:10px 0">Experimental estimates of YES settlement, not trade instructions. Models share inputs and are not statistically independent. The fixed hybrid uses 25% original + 75% quote midpoint; weights selected in prior synthetic research, not fitted to live outcomes.</div><div class="split"><b>MODEL COMPARISON · SAME CONTRACT</b><span id="hybridAgreement">Waiting</span></div><div class="tablewrap"><table><thead><tr><th>Model</th><th>YES estimate</th><th>Direction</th><th>Role</th></tr></thead><tbody id="hybridRows"></tbody></table></div><div class="notice" id="hybridGuard" style="margin:10px 0">Waiting for inputs.</div><div class="split"><b>FORWARD VALIDATION · FIVE-MINUTE CHECKPOINT</b><span id="shadowStatus">Paused</span></div><div class="formrow" style="margin:9px 0"><button id="shadowToggle">Start comparison logging</button><button id="shadowExport">Export comparison journal</button><button id="shadowReset">Reset comparison</button><button id="compareRun">Run fresh synthetic comparison</button></div><div class="sub" id="compareResult">Fresh fixed-seed replay; all models evaluated on the same contracts at five minutes remaining. No live data is used by this simulator.</div><div class="tablewrap"><table><thead><tr><th>Model</th><th>Matched forecasts</th><th>Accuracy</th><th>Brier ↓</th><th>Log loss ↓</th><th>Paper entries</th><th>Win rate</th><th>Net P/L</th></tr></thead><tbody id="compareRows"></tbody></table></div><div class="sub" id="shadowSummary" style="margin:8px 0">No recorded outcomes.</div><div class="tablewrap"><table><thead><tr><th>Model</th><th>Resolved</th><th>Accuracy</th><th>Brier ↓</th><th>Log loss ↓</th><th>Paper entries</th><th>Win rate</th><th>Net P/L</th></tr></thead><tbody id="shadowRows"></tbody></table></div><small>Comparison logging uses first available fresh snapshot between 300 and 280 seconds remaining; all models evaluated together. Missed checkpoints are skipped. One hypothetical contract per model per ticker; comparison ledger is separate from $100 paper account and is not constrained by its loss limits. Official outcomes only; no demo data. Browser must remain open.</small></div><div id="tab-paper" class="tabview"><div class="notice" style="margin-top:10px">Research only • no real orders. Simulator uses synthetic paths, synthetic quotes and synthetic order flow. The live paper account uses observed public quotes and official published outcomes when available; fills are hypothetical.</div><div class="formrow" style="margin:10px 0"><button id="labRun">Run out-of-sample simulator</button><button id="labApply" disabled>Use selected filter for paper only</button></div><div id="labResult" class="sub" style="line-height:1.6">Separate tuning and holdout seeds. Four market regimes. One entry per contract. Hybrid Guard 94 is the experimental default; Precision 94 is the prior synthetic-test candidate; fresh replay below tests it without claiming live accuracy. Click Run.</div><div class="tablewrap"><table><thead><tr><th>Filter</th><th>Test entries</th><th>Win rate</th><th>Net P/L</th><th>95% win CI</th><th>10¢ cost (same entries)</th><th>Coverage</th></tr></thead><tbody id="labRows"></tbody></table></div><hr style="border:0;border-top:1px solid var(--line);margin:14px 0"><div class="split"><b>LIVE PAPER ACCOUNT · VIRTUAL $100</b><span id="paperStatus">Paused</span></div><div class="formrow" style="margin:10px 0"><label>Policy <select id="policySelect"></select></label><button id="paperToggle">Start paper logging</button><button id="paperExport">Export journal</button><button id="paperReset">Reset account</button></div><div id="paperSummary" style="line-height:1.6">No positions.</div><div id="precisionAudit" class="notice" style="margin:10px 0">Real-market validation: no resolved paper positions.</div><div id="policyDetail" class="sub" style="margin:8px 0;line-height:1.6"></div><div id="validationDetail" class="sub" style="margin:8px 0;line-height:1.6"></div><small>One contract per ticker; $5 UTC daily realized loss or three consecutive daily losses pauses new entries until next UTC day. Existing positions still resolve. Paper mode only works while this page is running. Configured fee is a conservative cost assumption (default 2¢); includes any desired slippage allowance. One contract at observed ask, no verified fill. 90% is a research goal, not an estimate of future results.</small><div class="tablewrap"><table><thead><tr><th>Contract</th><th>Side</th><th>Ask</th><th>Model</th><th>Outcome</th><th>P/L</th></tr></thead><tbody id="paperRows"></tbody></table></div></div><div id="tab-setup" class="tabview"><div class="settingsgrid" style="margin-top:9px"><div><b>Contract fallback</b><label>Manual target (USD)<input id="manualTarget" type="number" min="0" step="0.01" placeholder="Actual Kalshi target"></label><label>Manual expiry (local date/time)<input id="manualExpiry" type="datetime-local"></label><label>Optional YES ask in cents<input id="manualYes" type="number" min="1" max="99" placeholder="e.g. 55"></label><label>Optional NO ask in cents<input id="manualNo" type="number" min="1" max="99" placeholder="e.g. 47"></label><div class="formrow"><button id="applyManual">Use manual</button><button id="autoMarket">Auto Kalshi</button></div><small>Manual targets are unverified; no live action status is issued.</small></div><div><b>Model & data</b><label>All-in paper cost allowance per contract (cents)<input id="fee" type="number" min="0" max="10" step="0.1" value="2"></label><label>Minimum model edge (percentage points)<input id="minEdge" type="number" min="0" max="30" step="1" value="5"></label><label>Optional Kalshi API proxy base URL<input id="proxy" placeholder="https://your-server/trade-api/v2"></label><button id="applyProxy">Apply API base</button><label>Optional trusted index bridge URL<input id="indexURL" placeholder="https://your-server/btc-index"/></label><button id="applyIndex">Apply index bridge</button><label><input type="checkbox" id="requireIndex"/> Require fresh bridge for paper entries</label><label><input type="checkbox" id="crossCheck"/> Enable Kraken spot cross-check</label><label><input type="checkbox" id="formulaFee" checked/> Apply general taker fee floor (estimated)</label><div class="sub" id="bridgeStatus">Index bridge not configured. Coinbase proxy only.</div><small>Bridge must return JSON {price: positive USD number, timestamp: ISO time, index: exact index identifier}. Verify licensing, identifier and source independently. This is an optional user-supplied feed, not a built-in official integration. No credentials in this page.</small><div class="sub" style="margin-top:8px">Only use a trusted HTTPS server. No keys, account credentials, or trading execution. A backend is needed for a licensed settlement index, continuous logs, authenticated Kalshi streaming and serious training.</div></div></div><div class="notice" style="margin-top:10px" id="diagnostics">Starting…</div><div class="log" id="events"></div><div class="foot" style="margin-top:10px">API references: <a href="https://docs.cdp.coinbase.com/exchange/websocket-feed/channels" target="_blank" rel="noopener">Coinbase Exchange WebSocket</a> · <a href="https://docs.kalshi.com/api-reference/market/get-markets" target="_blank" rel="noopener">Kalshi markets</a> · <a href="https://kalshi.com/markets/kxbtc15m" target="_blank" rel="noopener">BTC contract rules</a>. Open in a real browser; iOS file previews may block network/voice. If needed, host on an HTTPS static site. No API keys required for public calls.</div></div></div><div class="foot">10.3 · Experimental decision support, not investment advice. Not calibrated to actual Kalshi settlement; no guaranteed accuracy. Model probabilities are estimates, not trading instructions. Demo data never enters live logs.</div></section></main>
 <script>
 'use strict';
 const terminalStorage={getItem(k){return window.localStorage.getItem('bitcoin-terminal-mobile:'+k)},setItem(k,v){return window.localStorage.setItem('bitcoin-terminal-mobile:'+k,v)}};
 let replayClock=null;
 const $=id=>document.getElementById(id), put=(id,s,cls)=>{const e=$(id);e.textContent=s;if(cls!==undefined)e.className=cls;}, clamp=(x,l,h)=>Math.min(h,Math.max(l,x)), mean=a=>a.length?a.reduce((s,v)=>s+v,0)/a.length:NaN, sd=a=>{let m=mean(a);return Math.sqrt(mean(a.map(x=>(x-m)**2)))}, last=a=>a[a.length-1], valid=x=>Number.isFinite(x), num=x=>x===null||x===undefined||x===''?NaN:Number(x), pct=x=>valid(x)?(100*x).toFixed(1)+'%':'—', signed=x=>valid(x)?(x>=0?'+':'')+(100*x).toFixed(2)+'%':'—', money=x=>valid(x)?'$'+x.toFixed(2):'—', sign=x=>x>0?'up':x<0?'down':'no', now=()=>replayClock??Date.now(), ts=s=>Date.parse(s), dollar=x=>valid(x)?(x*100).toFixed(1)+'¢':'—', setbar=(id,p)=>$(id).style.width=(valid(p)?clamp(p,0,1)*100:50)+'%';
 const frames=[['1D',86400,0.07],['4H',14400,0.10],['1H',3600,0.14],['30M',1800,0.14],['15M',900,0.20],['5M',300,0.21],['1M',60,0.14]], baseFrames=[60,300,900,3600,86400], H=[15,30,60,180,300,600,900], CB='https://api.exchange.coinbase.com', KAL=['https://external-api.kalshi.com/trade-api/v2','https://api.elections.kalshi.com/trade-api/v2'];
-let state={mode:'live',generation:0,ws:null,wsOpen:false,history:{},ethHistory:[],spot:NaN,eth:NaN,spotTime:0,ethTime:0,historyTime:0,bookTime:0,bookReady:false,bids:new Map(),asks:new Map(),trades:[],samples:[],contract:null,kalTime:0,kalError:'',historyError:'',wsError:'',restError:'',manual:false,proxy:'',chartTF:60,voice:false,lastVoice:0,lastAlert:'',events:[],model:null,demoStart:0,restBusy:false,histBusy:false,kalBusy:false,lastLog:0,lastSettlementCheck:0,logged:[],storageOK:true,tradeIDs:new Set(),lastRest:0};
+let state={mode:'live',generation:0,ws:null,wsOpen:false,history:{},ethHistory:[],spot:NaN,eth:NaN,spotTime:0,ethTime:0,historyTime:0,bookTime:0,bookReady:false,bids:new Map(),asks:new Map(),trades:[],samples:[],contract:null,kalTime:0,kalError:'',historyError:'',wsError:'',restError:'',manual:false,proxy:'',chartTF:300,voice:false,lastVoice:0,lastAlert:'',events:[],model:null,demoStart:0,restBusy:false,histBusy:false,kalBusy:false,lastLog:0,lastSettlementCheck:0,logged:[],storageOK:true,tradeIDs:new Set(),lastRest:0};
 try{state.logged=JSON.parse(terminalStorage.getItem('btc-oracle103-forecasts')||'[]');if(!Array.isArray(state.logged))state.logged=[]}catch(e){state.storageOK=false;state.logged=[]}
 function save(){try{terminalStorage.setItem('btc-oracle103-forecasts',JSON.stringify(state.logged.slice(-1800)))}catch(e){state.storageOK=false}}
 function log(s){state.events.unshift(new Date().toLocaleTimeString()+'  '+s);state.events=state.events.slice(0,30);$('events').replaceChildren(...state.events.map(x=>{let d=document.createElement('div');d.textContent=x;return d}))}
@@ -373,7 +373,7 @@ function btcMinuteHistory(url,requestedAt){
  minuteRegularAttempt=requestedAt;
  const job={g,promise:null};
  job.promise=json(url,12000)
-  .then(raw=>{const a=readHistoryRows(raw,60000,requestedAt);if(g===state.generation)noteStructureHistory(a,requestedAt);return a;})
+  .then(raw=>{const a=readHistoryRows(raw,60000,requestedAt);return a;})
   .finally(()=>{if(btcMinuteJob===job)btcMinuteJob=null;});
  btcMinuteJob=job;
  return job.promise;
@@ -481,13 +481,13 @@ function pressureSnapshot(t){
  }else pressureCache={status:'incomplete',at:h.at,live15,speeds};
  return pressureCache;
 }
-// Compare closed 1m structure to the existing weighted dial. Executed volume
+// Compare closed 5m structure to the existing weighted dial. Executed volume
 // is a separate observation. Neither the dial nor this line estimates a result.
 function directionSide(score){
  return !valid(score)?null:score>.15?1:score<-.15?-1:0;
 }
-function compareDirection(one,broader,d){
- const fast=directionSide(one),slow=directionSide(broader);
+function compareDirection(five,broader,d){
+ const fast=directionSide(five),slow=directionSide(broader);
  const pressure=d?.status==='ready'&&d.total>0;
  const net=pressure?(d.buy-d.sell)/d.total:NaN;
  const concentrated=pressure&&dominated(d);
@@ -499,12 +499,12 @@ function compareDirection(one,broader,d){
  const name=s=>s===null?'pending':s>0?'bullish':s<0?'bearish':'mixed';
  const halves=pressure?splitShares(d):null;
  const share=pressure?(halves.tenths===500?'Even volume':halves.tenths>500?halves.buy+' buy':halves.sell+' sell'):d?.status==='ready'?'No trades':'Checking trades';
- const reason=split?'The 1m trend and the weighted trend point in opposite directions.':
-  opposed?'Aggressive '+(flow>0?'buying':'selling')+' opposes '+(flow*fast<0&&flow*slow<0?'both trends.':flow*fast<0?'the 1m trend.':'the broader trend.'):
+ const reason=split?'The 5m trend and the weighted trend point in opposite directions.':
+  opposed?'Aggressive '+(flow>0?'buying':'selling')+' opposes '+(flow*fast<0&&flow*slow<0?'both trends.':flow*fast<0?'the 5m trend.':'the broader trend.'):
   pending?'Waiting for verified candles or a complete minute of trades.':
   label==='Aligned'?'The two trends and the last minute of executed volume agree.':
   !flow?'The last minute has no clear volume lead.':'At least one trend is mixed.';
- return {label,split,headline:'1m '+name(fast)+' · Broader trend '+name(slow),share,
+ return {label,split,headline:'5m '+name(fast)+' · Broader trend '+name(slow),share,
   reason:concentrated?concentrationNote(d)+(split?' '+reason:' Volume confirmation paused.'):reason};
 }
 function confirmedFrame(sec,t){
@@ -536,13 +536,13 @@ function timeframeReading(x,t,o){
 }
 function verifiedTrends(t,o){
  if(!freshTrendFeed(t,o))return {};
- const one=confirmedFrame(60,t)&&o.a?.at(-1)?.t===Math.floor(t/60000)*60000-60000?o.m?.score:null;
- const all=valid(one)&&o.covered?.length===frames.length&&frames.every(([,sec])=>confirmedFrame(sec,t));
- return {one,broader:all?o.alignment:null};
+ const five=confirmedFrame(300,t)&&o.a?.at(-1)?.t===Math.floor(t/300000)*300000-300000?o.m?.score:null;
+ const all=valid(five)&&o.covered?.length===frames.length&&frames.every(([,sec])=>confirmedFrame(sec,t));
+ return {five,broader:all?o.alignment:null};
 }
 function trendSplit(t,o){
- const {one,broader}=verifiedTrends(t,o);
- return directionSide(one)*directionSide(broader)<0;
+ const {five,broader}=verifiedTrends(t,o);
+ return directionSide(five)*directionSide(broader)<0;
 }
 const speedFormat=new Intl.NumberFormat('en-US',{maximumSignificantDigits:4});
 const btcVolume=new Intl.NumberFormat(undefined,{maximumFractionDigits:8});
@@ -556,8 +556,8 @@ function writeFlow(id,text){
  const el=$(id);if(el.textContent!==text)el.textContent=text;
 }
 function paintLiveFlow(t,d){
- const {one,broader}=verifiedTrends(t,state.model);
- const view=compareDirection(one,broader,d);
+ const {five,broader}=verifiedTrends(t,state.model);
+ const view=compareDirection(five,broader,d);
  paintEffort(t,d);
  const available=state.mode==='live'&&replayClock===null&&state.wsOpen&&!document.hidden;
  const message=available?view.label:state.mode==='demo'||replayClock!==null?'Demo':'Paused';
@@ -568,7 +568,7 @@ function paintLiveFlow(t,d){
  writeFlow('flowShare',available?'60s · '+view.share:'');
  writeFlow('flowReason',available?view.reason:'Requires the live BTC/USD feed.');
  paintComparison(t,d);
- writeFlow('closeReceipt',available&&valid(one)?receiptText(t):'');
+ writeFlow('closeReceipt',available&&valid(five)?receiptText(t):'');
  for(let i=0;i<speedWidths.length;i++){
   for(const side of ['buy','sell']){
    const id='speed-'+side+'-'+speedWidths[i];
@@ -585,7 +585,7 @@ function paintLiveFlow(t,d){
 function mountLiveFlow(){
  const info=document.createElement('details');info.id='flowContext';
  info.innerHTML='<summary><b id="flowState">Checking</b><strong id="flowHeadline">Waiting for closed candles</strong><span id="flowShare"></span></summary>'+
-  '<div class="flowHelp"><b id="flowReason"></b> The 1m trend uses closed candles. The broader trend is weighted across seven closed-candle timeframes. A volume lead needs at least 60% of executed BTC over 60 seconds, five or more trades and no single trade at 50% or more. This comparison stays on 1m when you switch charts.<div id="closeReceipt"></div></div>';
+  '<div class="flowHelp"><b id="flowReason"></b> The 5m trend uses closed candles. The broader trend is weighted across seven closed-candle timeframes. A volume lead needs at least 60% of executed BTC over 60 seconds, five or more trades and no single trade at 50% or more. This comparison stays on 5m when you switch charts.<div id="closeReceipt"></div></div>';
  $('chartTools').closest('.split').after(info);
  const speed=document.createElement('div');speed.id='pressureSpeed';
  speed.innerHTML='<div class="split"><div class="label">Pressure acceleration</div><small>BTC per second</small></div>'+
@@ -697,7 +697,7 @@ function minuteRepair(t,count){
    const existing=state.history[60]||[],byTime=new Map(existing.map(b=>[b.t,b]));
    const additions=repaired.filter(b=>!byTime.get(b.t)?.msiFinal);
    state.history[60]=merge(existing,additions);
-   noteStructureHistory(repaired,t);
+
    if(repaired.some(b=>now()-b.t<120000))state.historyTime=now();
   }
  }).catch(()=>{}).finally(()=>{if(minuteRepairJob===job)minuteRepairJob=null;});
@@ -711,9 +711,9 @@ const closeDelayMs=1200;
 let minuteReceipt=null;
 function receiptText(t){
  const r=minuteReceipt;
- if(!r||r.g!==state.generation||r.end!==Math.floor(t/60000)*60000)return '';
+ if(!r||r.g!==state.generation||r.end!==Math.floor(t/300000)*300000)return '';
  const closed=new Date(r.end).toLocaleTimeString();
- return '1m close at '+closed+' · Exchange candle received '+((r.at-r.end)/1000).toFixed(1)+'s later.';
+ return '5m close at '+closed+' · Exchange candle received '+((r.at-r.end)/1000).toFixed(1)+'s later.';
 }
 function validHistoryBar(b,width){
  return [b.t,b.l,b.h,b.o,b.c,b.v].every(valid)&&b.t%width===0&&b.l>0&&b.v>0&&
@@ -767,7 +767,7 @@ function requestHistoryFrame(key,scheduled=false,recent=0){
  if(old?.g===g&&old.promise)return old.promise;
  const t=now(),minute=Math.floor(t/60000)*60000,through=historyThrough(t);
  const job={g,at:t,through,tries:old?.g===g&&old.through>=minute?old.tries+1:1};
- if(key===60&&old?.g===g&&through>=minute&&(old.measure===minute||scheduled&&old.through<minute))job.measure=minute;
+ if(key===300&&minute%300000===0&&old?.g===g&&through>=minute&&(old.measure===minute||scheduled&&old.through<minute))job.measure=minute;
  const sec=key==='eth'?60:key,url=historyUrl(key,through,old,recent);
  const request=key===60?btcMinuteHistory(url,through):
   json(url,12000).then(raw=>readHistoryRows(raw,sec*1000,through));
@@ -775,10 +775,11 @@ function requestHistoryFrame(key,scheduled=false,recent=0){
   if(g!==state.generation||state.mode!=='live')return false;
   job.responded=true;
   const received=now(),merged=mergeFrameHistory(key,rows,received);
+  if(key===300&&merged)noteStructureHistory(rows,through);
   // Measure a scheduled close once. Opening the page in the middle of a
   // minute or refreshing an already verified bar is not a latency sample.
-  if(key===60&&merged&&job.measure===minute&&!(minuteReceipt?.g===g&&minuteReceipt.end===minute)&&
-     rows.some(b=>b.t===minute-60000&&b.msiFinal)&&received<minute+60000)
+  if(key===300&&merged&&job.measure===minute&&!(minuteReceipt?.g===g&&minuteReceipt.end===minute)&&
+     rows.some(b=>b.t===minute-300000&&b.msiFinal)&&received<minute+60000)
    minuteReceipt={g,end:minute,at:received};
   return merged;
  }).catch(()=>false).then(ok=>{
@@ -971,7 +972,7 @@ function closedFrame(sec,rows){
   const j=i*6,c=old.inputs;
   return c[j]===x.t&&c[j+1]===x.o&&c[j+2]===x.h&&c[j+3]===x.l&&c[j+4]===x.c&&c[j+5]===x.v;
  }))return old;
- const m=calc(rows),out={inputs:rows.flatMap(x=>[x.t,x.o,x.h,x.l,x.c,x.v]),m,pat:sec===60?patterns(rows,m):null};
+ const m=calc(rows),out={inputs:rows.flatMap(x=>[x.t,x.o,x.h,x.l,x.c,x.v]),m,pat:sec===300?patterns(rows,m):null};
  closedFrameCache.set(sec,out);return out;
 }
 let readMsiHistory=()=>null;
@@ -1035,18 +1036,18 @@ function msiDeveloping(frame,t,history){
  return ['No developing pattern',label+' · latest swing levels checked'];
 }
 function msiConfirmed(frame,history,historyFresh){
- if(frame.issue)return [frame.issue,[frame.label+' chart',history?'Earlier 1M warning: '+history.view.s+' · '+history.view.n:null].filter(Boolean).join(' · ')];
+ if(frame.issue)return [frame.issue,[frame.label+' chart',history?'Earlier 5M warning: '+history.view.s+' · '+history.view.n:null].filter(Boolean).join(' · ')];
  const {label,sec,pat,bar}=frame;
  if(history&&(history.event.bar===bar.t||!history.event.complete)){
   const {event:e,view}=history;
-  return [historyFresh?view.s:'Latest 1M warning · '+e.status,view.n];
+  return [historyFresh?view.s:'Latest 5M warning · '+e.status,view.n];
  }
- const prior=history?' · Earlier 1M warning: '+history.view.s+' · '+history.view.n:'';
+ const prior=history?' · Earlier 5M warning: '+history.view.s+' · '+history.view.n:'';
  const side=pat.bosUp?1:pat.bosDn?-1:0;
  if(side){
   const level=side>0?pat.sh:pat.sl;
   return [(side>0?'Bullish ':'Bearish ')+(pat.choch?'CHoCH':'BOS')+' · closed',
-   label+' close '+msiTime(bar.t+sec*1000)+' beyond '+msiPrice(level)+'. '+(sec===60?'Follow-through not recorded.':'Closed-candle evidence only; not tape corroboration.')];
+   label+' close '+msiTime(bar.t+sec*1000)+' beyond '+msiPrice(level)+'. '+(sec===300?'Follow-through not recorded.':'Closed-candle evidence only; not tape corroboration.')];
  }
  const flags=[pat.up?'Breakout':null,pat.dn?'Breakdown':null,pat.retestUp?'Bullish retest':null,pat.retestDn?'Bearish retest':null,pat.bounceUp?'Bullish rejection':null,pat.bounceDn?'Bearish rejection':null].filter(Boolean);
  if(flags.length)return [flags.join(' / ')+' · closed',label+' close '+msiTime(bar.t+sec*1000)+' · existing trendline evidence'];
@@ -1075,13 +1076,13 @@ function msiRiskView(frame,t){
  if(pat?.fakeUp||pat?.fakeDn){flags.push('False breakout observed');notes.push(frame.label+' closed back inside '+(pat.fakeUp&&pat.fakeDn?'both fitted levels':pat.fakeUp?'resistance after an upside breach':'support after a downside breach'));}
  if(recent?.watch){
   const w=recent.watch,heading=w.status==='false'?'Prior reversal invalidated':(w.status==='corroborated'?'Corroborated ':'Developing ')+(w.side>0?'downward':'upward')+' reversal';
-  flags.unshift(heading);notes.push('1M / live trades · '+recent.reason);
+  flags.unshift(heading);notes.push('60s / live trades · '+recent.reason);
  }
  if(recent?.context.length){flags.push(recent.conflict?'Conflicting market evidence':recent.fading?'Pressure weakening':'Trade-flow warning');notes.push(...recent.context);}
  const absent=[frame.issue?frame.label+' '+frame.issue.toLowerCase():null,!recent?.tape?'executed-trade pressure unavailable':null,!recent?.evidence?'short-window reversal evidence unavailable':null,!recent?.book?'live order book unavailable':null].filter(Boolean);
  if(flags.length)return [flags.join(' · '),[...notes,...absent].join(' · ')];
  if(absent.length)return ['Reversal checks incomplete',absent.join(' · ')];
- return ['No reversal warning detected',frame.label+' candle checks + 1M live trade and order-book evidence'];
+ return ['No reversal warning detected',frame.label+' candle checks + 60s live trade and order-book evidence'];
 }
 // The existing swing rule uses two closed bars on either side of a pivot.
 // Limit the search at each decision so a later pivot cannot move a past break.
@@ -1332,7 +1333,7 @@ function paintComparison(t,d){
   ' All percentages measure aggressive buy volume. The two live windows overlap. Amber marks one trade at 50% or more.');
 }
 
-const CONTEXT_HTML='<details id="volumeCompare"><summary><b>Buy volume</b><span class="flowCell"><small id="closedName">1M closed</small><strong id="closedShare">—</strong></span><span class="flowCell"><small>60s live</small><strong id="minuteShare">—</strong></span><span class="flowCell"><small>15s live</small><strong id="shortShare">—</strong></span><span id="tradeWarning"></span></summary><div class="contextDetail" id="splitDetail"></div></details><details id="effortLine"><summary><b id="effortState">Trade pressure</b><span id="effortTrail">Checking trades</span></summary><div id="effortDetail" class="contextDetail"></div></details><details id="breakTrail"><summary><b>Breakout history</b><span id="breakLatest">Checking closes</span></summary><div class="contextDetail"><div id="breakList"></div><div id="breakGuide"></div></div></details><details id="breakStats"><summary><b>Breakout results</b><span id="statsLabel">Checking closed candles</span></summary><div class="contextDetail"><div id="statsRange"></div><div id="statsData"></div><p id="statsGuide">Each check starts at a confirmed close and uses the next three closes. A close back through the original level counts as failed. Otherwise, finishing closer to the level counts as faded and finishing as far or farther counts as held. Pending checks are excluded from the percentages.</p><p id="statsLocal"></p></div></details>';
+const CONTEXT_HTML='<details id="volumeCompare"><summary><b>Buy volume</b><span class="flowCell"><small id="closedName">5M closed</small><strong id="closedShare">—</strong></span><span class="flowCell"><small>60s live</small><strong id="minuteShare">—</strong></span><span class="flowCell"><small>15s live</small><strong id="shortShare">—</strong></span><span id="tradeWarning"></span></summary><div class="contextDetail" id="splitDetail"></div></details><details id="effortLine"><summary><b id="effortState">Trade pressure</b><span id="effortTrail">Checking trades</span></summary><div id="effortDetail" class="contextDetail"></div></details><details id="breakTrail"><summary><b>Breakout history</b><span id="breakLatest">Checking closes</span></summary><div class="contextDetail"><div id="breakList"></div><div id="breakGuide"></div></div></details><details id="breakStats"><summary><b>Breakout results</b><span id="statsLabel">Checking closed candles</span></summary><div class="contextDetail"><div id="statsRange"></div><div id="statsData"></div><p id="statsGuide">Each check starts at a confirmed close and uses the next three closes. A close back through the original level counts as failed. Otherwise, finishing closer to the level counts as faded and finishing as far or farther counts as held. Pending checks are excluded from the percentages.</p><p id="statsLocal"></p></div></details>';
 const levelCue=(()=>{
  const wrap=$('chart').parentElement,group=document.createElement('div');
  group.className='cueChart';wrap.before(group);
@@ -1371,8 +1372,8 @@ const levelCue=(()=>{
   const shares=live?splitShares(data):null;
   const flow=live?'Current 60s volume is '+shares.buy+' aggressive buying and '+shares.sell+' aggressive selling.'+(dominated(data)?' '+concentrationNote(data):''):'Current 60s volume is unverified.';
   const name={RANGING:'ranging',TRENDING:'trending',VOLATILE:'volatile'}[state.model?.regime];
-  const market=name&&state.model?.a?.at(-1)?.t===Math.floor(t/60000)*60000-60000?'1m '+name:'';
-  show(r,frame.label+' chart. '+flow+(market?' The 1m market is '+name+'.':''),market);
+  const market=name&&state.model?.a?.at(-1)?.t===Math.floor(t/300000)*300000-300000?'5m '+name:'';
+  show(r,frame.label+' chart. '+flow+(market?' The 5m market is '+name+'.':''),market);
  }
  function position(y,top,bot){
   projection={y,top,bot,sec:state.chartTF};place();
@@ -1696,7 +1697,7 @@ function msiPaint(){
  if(!live)out=Array.from({length:4},()=>['Live feed required','No simulated values in this panel.']);
  else{
   const snapshot=readMsiHistory();
-  const history=state.chartTF===60?snapshot?.history:null;
+  const history=state.chartTF===300?snapshot?.history:null;
   out=[msiDeveloping(frame,t,snapshot?.fresh?history:null),msiConfirmed(frame,history,snapshot?.fresh),msiTargetView(t),msiRiskView(frame,t)];
  }
  ['msiDevelop','msiConfirm','msiTarget','msiRisk'].forEach((id,i)=>{
@@ -1706,7 +1707,7 @@ function msiPaint(){
  });
  return hasPressure;
 }
-function model(){let a=analysisBars(60),one=closedFrame(60,a),m=one.m,f=flow(),tf=frames.map(([name,sec,w])=>({name,sec,w,m:sec===60?m:closedFrame(sec,analysisBars(sec)).m})),covered=tf.filter(x=>x.m),alignment=covered.length?covered.reduce((s,x)=>s+x.m.score*x.w,0)/covered.reduce((s,x)=>s+x.w,0):NaN,pat=one.pat,fresh=state.spot>0&&now()-state.spotTime<15000,historyFresh=state.historyTime>0&&now()-state.historyTime<180000,marketFresh=state.contract&&state.contract.close>now()&&now()-state.kalTime<25000,cont=state.contract&&state.contract.close>now()?state.contract:null,minuteSigma=m?sd(m.rr):NaN,sigma=valid(minuteSigma)?Math.max(.00008,minuteSigma):NaN,corr=correlation(a,state.ethHistory),recent=m?mean(m.rr.slice(-5)):NaN,order=valid(f.delta)?f.delta:0,dep=valid(f.depth)?2*f.depth-1:0,pattern=(pat.up||pat.retestUp||pat.bosUp?1:0)-(pat.dn||pat.retestDn||pat.bosDn?1:0),moment=m?clamp(.50*(valid(alignment)?alignment:0)+.22*m.score+.13*order+.07*dep+.08*pattern,-1,1):NaN,drift=valid(sigma)&&valid(moment)?clamp(moment*sigma*.32,-sigma*.45,sigma*.45):NaN,settle=fresh&&historyFresh&&valid(drift)&&cont&&(state.manual||state.mode==='demo'||marketFresh)?settlement(state.spot,cont,sigma,drift):null,fee=clamp(num($('fee').value)||0,0,10)/100,edge=settle&&marketFresh||settle&&state.manual?[valid(cont.yes)?settle.p-cont.yes-fee:NaN,valid(cont.no)?1-settle.p-cont.no-fee:NaN]:[NaN,NaN],opposing=valid(alignment)&&m?Math.sign(alignment)!==Math.sign(m.score)&&Math.abs(m.score)>.18:false,flip=m?clamp(.20+.22*(opposing?1:0)+.18*(pat.fakeUp||pat.fakeDn?1:0)+.14*(valid(f.delta)&&Math.sign(f.delta)!==Math.sign(moment)?Math.abs(f.delta):0)+.18*(1-Math.min(1,Math.abs(moment))),0,1):NaN,regime=classifyRegime(a,m),minEdge=clamp(num($('minEdge').value)||0,0,30)/100;let action='NO TRADE',why='Waiting for fresh spot and complete history.';if(state.mode==='demo'){action='SIMULATION';why='Illustrative market; not a trade signal.'}else if(!fresh||!historyFresh||covered.length<7)why='Feed stale or fewer than seven usable timeframes.';else if(!marketFresh||!cont?.verified||state.manual)why='No fresh verified Kalshi target / contract.';else if(!settle)why='Insufficient settlement inputs.';else if(settle.T<60)why='Final-minute index unavailable; risk filter active.';else if(!f.book||!valid(f.delta))why='Order flow or book not available.';else if(!valid(edge[0])||!valid(edge[1]))why='Contract quotes unavailable.';else if(flip>.60||opposing)why='Timeframe conflict / reversal warning.';else if(Math.max(...edge)<minEdge)why='Model edge below your threshold.';else{action=edge[0]>edge[1]?'YES WATCH':'NO WATCH';why='Uncalibrated model edge meets filter; review, not a trade recommendation.'}let forecast=H.map(h=>{let p=fresh&&historyFresh&&valid(drift)&&valid(sigma)?clamp(cdf(drift/sigma*Math.sqrt(h/60)),.05,.95):NaN;return {h,raw:p,p:calibrated(p,h)}});return {spot:state.spot,a,m,f,tf,covered,alignment,pat,fresh,historyFresh,marketFresh,cont,sigma,corr,moment,drift,settle,edge,flip,regime,action,why,forecast,opposing,fee}}
+function model(){let minutes=analysisBars(60),a=analysisBars(300),focus=closedFrame(300,a),m=focus.m,f=flow(),tf=frames.map(([name,sec,w])=>({name,sec,w,m:sec===300?m:closedFrame(sec,analysisBars(sec)).m})),covered=tf.filter(x=>x.m),alignment=covered.length?covered.reduce((s,x)=>s+x.m.score*x.w,0)/covered.reduce((s,x)=>s+x.w,0):NaN,pat=focus.pat,fresh=state.spot>0&&now()-state.spotTime<15000,historyFresh=state.historyTime>0&&now()-state.historyTime<180000,marketFresh=state.contract&&state.contract.close>now()&&now()-state.kalTime<25000,cont=state.contract&&state.contract.close>now()?state.contract:null,minuteSigma=minutes.length>=24?sd(returns(minutes.slice(-61))):NaN,sigma=valid(minuteSigma)?Math.max(.00008,minuteSigma):NaN,corr=correlation(minutes,state.ethHistory),recent=m?mean(m.rr.slice(-5)):NaN,order=valid(f.delta)?f.delta:0,dep=valid(f.depth)?2*f.depth-1:0,pattern=(pat.up||pat.retestUp||pat.bosUp?1:0)-(pat.dn||pat.retestDn||pat.bosDn?1:0),moment=m?clamp(.22*(valid(alignment)?alignment:0)+.50*m.score+.13*order+.07*dep+.08*pattern,-1,1):NaN,drift=valid(sigma)&&valid(moment)?clamp(moment*sigma*.32,-sigma*.45,sigma*.45):NaN,settle=fresh&&historyFresh&&valid(drift)&&cont&&(state.manual||state.mode==='demo'||marketFresh)?settlement(state.spot,cont,sigma,drift):null,fee=clamp(num($('fee').value)||0,0,10)/100,edge=settle&&marketFresh||settle&&state.manual?[valid(cont.yes)?settle.p-cont.yes-fee:NaN,valid(cont.no)?1-settle.p-cont.no-fee:NaN]:[NaN,NaN],opposing=valid(alignment)&&m?Math.sign(alignment)!==Math.sign(m.score)&&Math.abs(m.score)>.18:false,flip=m?clamp(.20+.22*(opposing?1:0)+.18*(pat.fakeUp||pat.fakeDn?1:0)+.14*(valid(f.delta)&&Math.sign(f.delta)!==Math.sign(moment)?Math.abs(f.delta):0)+.18*(1-Math.min(1,Math.abs(moment))),0,1):NaN,regime=classifyRegime(a,m),minEdge=clamp(num($('minEdge').value)||0,0,30)/100;let action='NO TRADE',why='Waiting for fresh spot and complete history.';if(state.mode==='demo'){action='SIMULATION';why='Illustrative market; not a trade signal.'}else if(!fresh||!historyFresh||covered.length<7)why='Feed stale or fewer than seven usable timeframes.';else if(!marketFresh||!cont?.verified||state.manual)why='No fresh verified Kalshi target / contract.';else if(!settle)why='Insufficient settlement inputs.';else if(settle.T<60)why='Final-minute index unavailable; risk filter active.';else if(!f.book||!valid(f.delta))why='Order flow or book not available.';else if(!valid(edge[0])||!valid(edge[1]))why='Contract quotes unavailable.';else if(flip>.60||opposing)why='Timeframe conflict / reversal warning.';else if(Math.max(...edge)<minEdge)why='Model edge below your threshold.';else{action=edge[0]>edge[1]?'YES WATCH':'NO WATCH';why='Uncalibrated model edge meets filter; review, not a trade recommendation.'}let forecast=H.map(h=>{let p=fresh&&historyFresh&&valid(drift)&&valid(sigma)?clamp(cdf(drift/sigma*Math.sqrt(h/60)),.05,.95):NaN;return {h,raw:p,p:calibrated(p,h)}});return {spot:state.spot,a,m,f,tf,covered,alignment,pat,fresh,historyFresh,marketFresh,cont,sigma,corr,moment,drift,settle,edge,flip,regime,action,why,forecast,opposing,fee}}
 // 10.3: locked prior candidate plus separately testable conservative model.
 const POLICIES=[{name:'10.0 baseline',min:0,edge:.05,shrink:1,trend:false},{name:'Hybrid Guard 94',min:.94,edge:.05,shrink:1,trend:false,minT:120,hybrid:true},{name:'Hybrid Balanced 75',min:.75,edge:.05,shrink:1,trend:false,minT:120,hybrid:true},{name:'Balanced 75',min:.75,edge:.05,shrink:.85,trend:false},{name:'Confidence 85',min:.85,edge:.05,shrink:.90,trend:false},{name:'Precision 94',min:.94,edge:.05,shrink:1,trend:false,minT:120},{name:'Ultra 96',min:.96,edge:.05,shrink:1,trend:false,minT:120},{name:'Trend 94',min:.94,edge:.05,shrink:1,trend:true,minT:120},{name:'Final 2m 96',min:.96,edge:.05,shrink:1,trend:false,minT:60,maxT:120},{name:'Stress-guard 94',min:.94,edge:.05,shrink:1,trend:false,minT:120,stress:true}];
 function wilson(w,n){if(!n)return [NaN,NaN];let p=w/n,z=1.96,d=1+z*z/n,m=(p+z*z/(2*n))/d,r=z*Math.sqrt(p*(1-p)/n+z*z/(4*n*n))/d;return [Math.max(0,m-r),Math.min(1,m+r)]}
@@ -1720,7 +1721,7 @@ function choosePolicy(results){let ok=results.slice(1).filter(x=>x.n>=30&&x.prof
 
 function trend(x){return !valid(x)?'—':x>.15?'BULL':x<-.15?'BEAR':'FLAT'}
 var structuralReadout;
-function engineValues(o){let {a,m,f,pat,alignment,covered,corr,regime,settle,flip,edge,marketFresh,fresh,historyFresh}=o,b=last(a),v=(s,n='',c='no')=>({s,n,c}),flag=(yes,desc)=>v(yes?'Detected':'Not detected',desc,yes?'warn':'no');let rows=[];let bull=pat.bounceUp,bear=pat.bounceDn,hi=m?.pv.hi||[],lo=m?.pv.lo||[],div='None detected';if(m){let c=m.c,hi2=hi.slice(-2),lo2=lo.slice(-2),rv=i=>i>=14?rsi(c.slice(0,i+1)):NaN;if(hi2.length===2&&hi2[1].p>hi2[0].p&&rv(hi2[1].i)<rv(hi2[0].i)-3)div='Bearish divergence';if(lo2.length===2&&lo2[1].p<lo2[0].p&&rv(lo2[1].i)>rv(lo2[0].i)+3)div='Bullish divergence'}let candle='—';if(b){let range=Math.max(1e-12,b.h-b.l),body=Math.abs(b.c-b.o),lw=Math.min(b.c,b.o)-b.l,uw=b.h-Math.max(b.c,b.o);candle=body/range<.15?'Doji / indecision':lw>body*2&&uw<body?'Lower-wick rejection':uw>body*2&&lw<body?'Upper-wick rejection':body/range>.65?(b.c>b.o?'Strong bull body':'Strong bear body'):'Mixed body'}let liq=m?[...hi.slice(-6),...lo.slice(-6)].map(x=>x.p).filter(p=>[...hi,...lo].filter(q=>Math.abs(q.p-p)<m.scale*.5).length>=2):[],levels=[...new Set(liq.map(x=>x.toFixed(2)))].slice(-3);rows.push(v(trend(alignment),covered.length+'/7 timeframes',sign(alignment)),m?v(`${pat.sup?'Support ✓':'Support —'} / ${pat.res?'Resistance ✓':'Resistance —'}`,'Confirmed pivots; fitted lines'):v('Waiting for bars'),m?v(`${pat.sup?.touches??0} / ${pat.res?.touches??0} touches`,'Support / resistance; fit tolerance ATR'):v('Waiting for bars'),m?flag(pat.up,'Close crosses descending/other resistance'):v('Waiting'),m?flag(pat.dn,'Close crosses fitted support'):v('Waiting'),m?v(bull?'Bull bounce':bear?'Bear bounce':'None detected','Touch + close rejection',bull?'up':bear?'down':'no'):v('Waiting'),m?v(pat.retestUp?'Bull retest':pat.retestDn?'Bear retest':'None detected','Prior 5 bars; same fitted line'):v('Waiting'),m?v(pat.fakeUp?'Bull trap':pat.fakeDn?'Bear trap':'None detected','Intrabar breach then close back'):v('Waiting'),m?v(m.structure>0?'HH / HL':m.structure<0?'LH / LL':'Mixed','Confirmed 2-bar pivots',sign(m.structure)):v('Waiting'),state.mode==='live'&&structuralReadout?structuralReadout(false):m?v(pat.bosUp?'BOS UP':pat.bosDn?'BOS DOWN':'None detected','Latest close vs confirmed swing'):v('Waiting'),state.mode==='live'&&structuralReadout?structuralReadout(true):m?v(pat.choch>0?'Bullish CHoCH':pat.choch<0?'Bearish CHoCH':'None detected','BOS against prior swing trend'):v('Waiting'),m?v(levels.join(' / ')||'No clustered levels','Repeated swing prices, not actual orders'):v('Waiting'),m?v(`${money(pat.sl)} / ${money(pat.sh)}`,'Latest confirmed swing low / high'):v('Waiting'),v(candle,'Last closed 1m candle'),m?v(div,'RSI14 '+m.r.toFixed(1)):v('Waiting'),m?v(m.hist>=0?'Positive':'Negative','MACD 12/26/9 histogram',sign(m.hist)):v('Waiting'),m?v(m.fast>m.slow&&m.slow>m.long?'Bullish stack':m.fast<m.slow&&m.slow<m.long?'Bearish stack':'Mixed','EMA 9 / 21 / 50'):v('Waiting'),m?v(money(m.vwap),'Last 30 closed 1m bars'):v('Waiting'),m?v(money(m.at),pct(m.at/m.p)+' of spot'):v('Waiting'),m?v(valid(m.vr)?m.vr.toFixed(2)+'× average':'—','Last bar vs preceding 20',m.vr>2?'warn':'no'):v('Waiting'),v(pct(f.depth),'Bid share of top 10 price levels',sign(f.depth-.5)),v(signed(f.delta),'Taker volume delta, 60 seconds',sign(f.delta)),v(f.total?f.big.length+' unusual trades':'—','Size > max($1,000 in BTC, 4× recent mean)'),v(valid(corr)?corr.toFixed(2):'—','Pearson 1m returns, up to 60 pairs'),v(regime,'ATR vs recent range + trend efficiency'),v(settle?pct(settle.p)+' UP':'—',settle?.method||'No usable target / feed'),v(valid(flip)?Math.round(flip*100)+'/100':'—','Heuristic risk score; not calibrated',flip>.55?'warn':'no'),v(valid(edge[0])&&valid(edge[1])?`${signed(edge[0])} YES / ${signed(edge[1])} NO`:'—','Estimated edge after ask + configured fee'),v(fresh&&historyFresh&&marketFresh?'Feeds available':'Partial / stale',`Spot ${fresh?'OK':'—'} · History ${historyFresh?'OK':'—'} · Kalshi ${marketFresh?'OK':'—'}`,fresh&&historyFresh&&marketFresh?'up':'warn'),v($('adapt').checked?'Calibration enabled':'Logging / test ready','Forward spot bias correction after 30 resolved per horizon'));return rows}
+function engineValues(o){let {a,m,f,pat,alignment,covered,corr,regime,settle,flip,edge,marketFresh,fresh,historyFresh}=o,b=last(a),v=(s,n='',c='no')=>({s,n,c}),flag=(yes,desc)=>v(yes?'Detected':'Not detected',desc,yes?'warn':'no');let rows=[];let bull=pat.bounceUp,bear=pat.bounceDn,hi=m?.pv.hi||[],lo=m?.pv.lo||[],div='None detected';if(m){let c=m.c,hi2=hi.slice(-2),lo2=lo.slice(-2),rv=i=>i>=14?rsi(c.slice(0,i+1)):NaN;if(hi2.length===2&&hi2[1].p>hi2[0].p&&rv(hi2[1].i)<rv(hi2[0].i)-3)div='Bearish divergence';if(lo2.length===2&&lo2[1].p<lo2[0].p&&rv(lo2[1].i)>rv(lo2[0].i)+3)div='Bullish divergence'}let candle='—';if(b){let range=Math.max(1e-12,b.h-b.l),body=Math.abs(b.c-b.o),lw=Math.min(b.c,b.o)-b.l,uw=b.h-Math.max(b.c,b.o);candle=body/range<.15?'Doji / indecision':lw>body*2&&uw<body?'Lower-wick rejection':uw>body*2&&lw<body?'Upper-wick rejection':body/range>.65?(b.c>b.o?'Strong bull body':'Strong bear body'):'Mixed body'}let liq=m?[...hi.slice(-6),...lo.slice(-6)].map(x=>x.p).filter(p=>[...hi,...lo].filter(q=>Math.abs(q.p-p)<m.scale*.5).length>=2):[],levels=[...new Set(liq.map(x=>x.toFixed(2)))].slice(-3);rows.push(v(trend(alignment),covered.length+'/7 timeframes',sign(alignment)),m?v(`${pat.sup?'Support ✓':'Support —'} / ${pat.res?'Resistance ✓':'Resistance —'}`,'Confirmed pivots; fitted lines'):v('Waiting for bars'),m?v(`${pat.sup?.touches??0} / ${pat.res?.touches??0} touches`,'Support / resistance; fit tolerance ATR'):v('Waiting for bars'),m?flag(pat.up,'Close crosses descending/other resistance'):v('Waiting'),m?flag(pat.dn,'Close crosses fitted support'):v('Waiting'),m?v(bull?'Bull bounce':bear?'Bear bounce':'None detected','Touch + close rejection',bull?'up':bear?'down':'no'):v('Waiting'),m?v(pat.retestUp?'Bull retest':pat.retestDn?'Bear retest':'None detected','Prior 5 bars; same fitted line'):v('Waiting'),m?v(pat.fakeUp?'Bull trap':pat.fakeDn?'Bear trap':'None detected','Intrabar breach then close back'):v('Waiting'),m?v(m.structure>0?'HH / HL':m.structure<0?'LH / LL':'Mixed','Confirmed 2-bar pivots',sign(m.structure)):v('Waiting'),state.mode==='live'&&structuralReadout?structuralReadout(false):m?v(pat.bosUp?'BOS UP':pat.bosDn?'BOS DOWN':'None detected','Latest close vs confirmed swing'):v('Waiting'),state.mode==='live'&&structuralReadout?structuralReadout(true):m?v(pat.choch>0?'Bullish CHoCH':pat.choch<0?'Bearish CHoCH':'None detected','BOS against prior swing trend'):v('Waiting'),m?v(levels.join(' / ')||'No clustered levels','Repeated swing prices, not actual orders'):v('Waiting'),m?v(`${money(pat.sl)} / ${money(pat.sh)}`,'Latest confirmed swing low / high'):v('Waiting'),v(candle,'Last closed 5m candle'),m?v(div,'RSI14 '+m.r.toFixed(1)):v('Waiting'),m?v(m.hist>=0?'Positive':'Negative','MACD 12/26/9 histogram',sign(m.hist)):v('Waiting'),m?v(m.fast>m.slow&&m.slow>m.long?'Bullish stack':m.fast<m.slow&&m.slow<m.long?'Bearish stack':'Mixed','EMA 9 / 21 / 50'):v('Waiting'),m?v(money(m.vwap),'Last 30 closed 5m bars'):v('Waiting'),m?v(money(m.at),pct(m.at/m.p)+' of spot'):v('Waiting'),m?v(valid(m.vr)?m.vr.toFixed(2)+'× average':'—','Last bar vs preceding 20',m.vr>2?'warn':'no'):v('Waiting'),v(pct(f.depth),'Bid share of top 10 price levels',sign(f.depth-.5)),v(signed(f.delta),'Taker volume delta, 60 seconds',sign(f.delta)),v(f.total?f.big.length+' unusual trades':'—','Size > max($1,000 in BTC, 4× recent mean)'),v(valid(corr)?corr.toFixed(2):'—','Pearson 1m returns, up to 60 pairs'),v(regime,'ATR vs recent range + trend efficiency'),v(settle?pct(settle.p)+' UP':'—',settle?.method||'No usable target / feed'),v(valid(flip)?Math.round(flip*100)+'/100':'—','Heuristic risk score; not calibrated',flip>.55?'warn':'no'),v(valid(edge[0])&&valid(edge[1])?`${signed(edge[0])} YES / ${signed(edge[1])} NO`:'—','Estimated edge after ask + configured fee'),v(fresh&&historyFresh&&marketFresh?'Feeds available':'Partial / stale',`Spot ${fresh?'OK':'—'} · History ${historyFresh?'OK':'—'} · Kalshi ${marketFresh?'OK':'—'}`,fresh&&historyFresh&&marketFresh?'up':'warn'),v($('adapt').checked?'Calibration enabled':'Logging / test ready','Forward spot bias correction after 30 resolved per horizon'));return rows}
 // Visualization only: the swing prices already used by Market Structure Intelligence.
 const SWING_LINES=true;
 function swingVisualLevels(frame,shown,verified){
@@ -1850,6 +1851,9 @@ function trendPauseReason(t,historyFresh){
 function paintSpotMeter(t,score,covered,spotFresh,historyFresh){
  const num=$('spotMeterValue'),meter=num.parentElement;
  const verified=verifiedTrends(t,state.model);
+ const side5=directionSide(verified.five);
+ writeFlow('primaryFive','5M close · '+(side5===null?'Checking':side5>0?'Bullish':side5<0?'Bearish':'Mixed'));
+ $('primaryFive').style.color=side5>0?'var(--green)':side5<0?'var(--red)':'#bbcaeb';
  const current=spotMeter(score,covered,spotFresh&&historyFresh&&valid(verified.broader));
  const reading=displaySample('dial',current,t),held=!!reading&&!current;
  const sides=reading?state.model.tf.map(x=>directionSide(x.m?.score)):[];
@@ -1889,13 +1893,13 @@ for(const panel of [$('breakTrail'),$('breakStats')])panel.addEventListener('tog
 function render(){let o=model();let policy=currentPolicy(),d=paperDecision(o,policy,o.fee,clamp(num($('minEdge').value)||0,0,30)/100);if(state.mode==='live'){o.action=d.pick&&!state.manual?(d.pick.side==='yes'?'YES WATCH':'NO WATCH'):'NO TRADE';o.why=state.manual?'Independent research · no automatic trades':d.why;}state.model=o;const hasPressure=msiPaint();if(state.mode==='live'&&replayClock===null){const t=now();checkCandleCloses(t);pressureRepair(t);minuteRepair(t,o.a.length);}let {m,f,alignment,covered,pat,settle,cont,edge,marketFresh,fresh,historyFresh,forecast,flip,regime,opposing}=o,mode=state.mode,dir=trend(alignment),p=state.manual?settle?.p:policy.hybrid?hybridModels(o)?.p.hybrid:settle?.p;edge=valid(p)&&cont?[p-cont.yes-effectiveFee(cont.yes,o.fee),1-p-cont.no-effectiveFee(cont.no,o.fee)]:[NaN,NaN];put('modeBadge',mode==='demo'?'DEMO • SIMULATED':'LIVE REQUESTED', 'pill '+(mode==='demo'?'warn':'accent'));put('feedBadge',mode==='demo'?'SYNTHETIC':fresh?(state.wsOpen?'SPOT LIVE':'SPOT REST'):'SPOT OFFLINE','pill '+(mode==='demo'?'warn':fresh?'up':'down'));put('direction',dir==='BULL'?'↑ UP':dir==='BEAR'?'↓ DOWN':dir==='FLAT'?'NEUTRAL':'—','big '+(dir==='BULL'?'up':dir==='BEAR'?'down':'no'));const missing=frames.filter(([,sec])=>!covered.some(x=>x.sec===sec)).map(([name,sec])=>{
  const ready=analysisBars(sec).length;
  return name+(ready?' '+ready+'/24 closed':' awaiting latest close');
-});put('alignment',(valid(alignment)?`Alignment ${Math.round(alignment*100)}/100 · ${covered.length}/7 TF`:'0/7 TF · Waiting for history')+(missing.length?' · '+missing.join(', '):''));const trendTime=now();paintSpotMeter(trendTime,alignment,covered.length,fresh,historyFresh);put('action',o.action,'medium '+(o.action==='YES WATCH'?'up':o.action==='NO WATCH'?'down':'warn'));put('actionWhy',o.why);const minuteOK=mode!=='live'||valid(verifiedTrends(trendTime,o).one);const snapshot=displaySample('minute',minuteOK&&m?{flip,regime}:null,trendTime);
+});put('alignment',(valid(alignment)?`Alignment ${Math.round(alignment*100)}/100 · ${covered.length}/7 TF`:'0/7 TF · Waiting for history')+(missing.length?' · '+missing.join(', '):''));const trendTime=now();paintSpotMeter(trendTime,alignment,covered.length,fresh,historyFresh);put('action',o.action,'medium '+(o.action==='YES WATCH'?'up':o.action==='NO WATCH'?'down':'warn'));put('actionWhy',o.why);const minuteOK=mode!=='live'||valid(verifiedTrends(trendTime,o).five);const snapshot=displaySample('minute',minuteOK&&m?{flip,regime}:null,trendTime);
 const staleMinute=!minuteOK&&snapshot;
 put('flip',snapshot&&valid(snapshot.flip)?Math.round(snapshot.flip*100)+'/100':'—','medium '+(staleMinute||snapshot?.flip>.55?'warn':'no'));
 put('flipNote',staleMinute?'Stale · last verified':'Heuristic, not a probability');
 put('regime',snapshot?.regime??'Pending','medium '+(staleMinute||snapshot?.regime==='VOLATILE'?'warn':'no'));
-put('regimeNote',staleMinute?'Stale · last verified':minuteOK&&m?'ATR '+pct(m.at/m.p)+' · efficiency '+m.eff.toFixed(2):'Waiting for verified 1M data');
-let warning=mode==='live'&&!freshTrendFeed(trendTime,o)?'Waiting for fresh data':!m?'Waiting for verified candles':pat.fakeUp?'Potential bull trap':pat.fakeDn?'Potential bear trap':pat.choch?'Structure change detected':trendSplit(now(),o)?'Timeframes conflict':pat.up||pat.bosUp?'Bullish structure break':pat.dn||pat.bosDn?'Bearish structure break':pat.retestUp||pat.retestDn?'Trendline retest':flip>.55?'Elevated flip risk':'No current structure warning';put('warning',warning);put('warningNote',m?'Latest closed 1m bar · not a timed reversal prediction':'Needs 24 consecutive verified 1m closes');if(warning!==state.lastAlert){state.lastAlert=warning;log(warning)}$('timeframes').replaceChildren(...o.tf.map(x=>{let d=document.createElement('div');d.className='tf';let a=document.createElement('b'),b=document.createElement('div'),i=document.createElement('i'),c=document.createElement('b'),current=timeframeReading(x,trendTime,o),s=displaySample(x.sec,current,trendTime),held=!valid(current)&&valid(s);a.textContent=x.name;b.className='tftrack';i.style.width=(valid(s)?Math.max(4,Math.abs(s)*100):0)+'%';i.style.background=s>.15?'#168b5b':s<-.15?'#cf4660':'#8797aa';b.append(i);if(held)i.style.background='var(--amber)';c.textContent=held?trend(s)+' · stale':!valid(s)&&mode==='live'?'Pending':trend(s);c.className=held||!valid(s)?'warn':s>.15?'up':s<-.15?'down':'no';d.append(a,b,c);return d}));put('spot',money(state.spot),'medium '+(fresh?'':'warn'));put('spotNote',state.spotTime?`${mode==='demo'?'Demo':'Coinbase'} · ${Math.max(0,Math.round((now()-state.spotTime)/1000))}s old`:'Awaiting quote');put('target',valid(cont?.target)?'$'+cont.target.toFixed(2):'—');put('targetNote',cont?`${cont.source} · ${cont.verified?'strike field':mode==='demo'?'synthetic':'unverified target'}`:'No active contract');let dist=cont&&cont.target>0&&state.spot>0?state.spot/cont.target-1:NaN;put('distance',signed(dist),'medium '+sign(dist));put('eth',`ETH ${valid(state.eth)?'$'+Math.round(state.eth).toLocaleString():'—'}${state.ethTime&&now()-state.ethTime>20000?' · stale':''}`);let remain=cont?Math.max(0,Math.ceil((cont.close-now())/1000)):NaN;put('countdown',valid(remain)?String(Math.floor(remain/60)).padStart(2,'0')+':'+String(remain%60).padStart(2,'0'):'—','medium '+(remain<60?'warn':''));put('contractNote',cont?.source==='Manual'?'Local close · '+new Date(cont.close).toLocaleTimeString([],{hour:'numeric',minute:'2-digit'}):cont?cont.ticker:'No contract loaded');put('bookStatus',f.book?(mode==='demo'?'Demo':state.bookReady?'WS':'REST'):'Stale');put('bookMid',f.book?money((f.bids[0][0]+f.asks[0][0])/2):'—');put('spread',money(f.spread));bookRows('asks',f.book?f.asks.slice(0,6).reverse():[],'down');bookRows('bids',f.book?f.bids.slice(0,6):[],'up');put('bookNote',f.book?'Top levels · Coinbase BTC/USD':'Awaiting fresh uncrossed book');if(!hasPressure){put('buy',valid(f.ratio)?pct(f.ratio)+' BUY':'BUY —');put('sell',valid(f.ratio)?pct(1-f.ratio)+' SELL':'SELL —');setbar('flowBar',f.ratio);put('flowNote',!f.covered?'Waiting for 60s of fresh trade-feed coverage; partial volume not scored':f.total?`${f.a.length} trades observed · ${btcVolume.format(f.total)} BTC`:'No recent observed trades');$('flowBar').parentElement.style.backgroundColor=valid(f.ratio)?'':'var(--line)';if(!valid(f.ratio))$('flowBar').style.width='0%';}put('depth',pct(f.depth));setbar('depthBar',f.depth);let quotes=marketFresh||state.manual||mode==='demo';put('yesAsk',quotes?dollar(cont?.yes):'—');put('noAsk',quotes?dollar(cont?.no):'—');put('yesEdge',signed(edge[0]),sign(edge[0]));put('noEdge',signed(edge[1]),sign(edge[1]));put('edgeNote',`Assumed fee ${(o.fee*100).toFixed(1)}¢; actual fees vary. Not a calibrated edge.`);let message=mode==='demo'?'Simulation. ':'';message+=fresh?`BTC ${money(state.spot)}. `:'Spot feed unavailable or stale. ';message+=covered.length?`${dir==='BULL'?'Bullish':dir==='BEAR'?'Bearish':'Mixed'} timeframe alignment. `:'';message+=opposing?'Short-term direction conflicts with the broader trend. ':'';message+=valid(p)?`Experimental settlement model ${Math.round(p*100)} percent up. `:'No usable settlement forecast. ';message+=`${warning}. ${o.action}.`;put('analyst',message);$('horizons').replaceChildren(...[...forecast,{h:'Close',p}].map(x=>{let d=document.createElement('div');d.className='horizon';let a=document.createElement('span'),b=document.createElement('b');a.textContent=typeof x.h==='number'?formatH(x.h):'Close';b.textContent=valid(x.p)?pct(x.p):'—';b.className=valid(x.p)?x.p>.53?'up':x.p<.47?'down':'no':'no';d.append(a,b);return d}));$('engines').replaceChildren(...engineValues(o).map((x,i)=>{let d=document.createElement('div'),a=document.createElement('b'),b=document.createElement('span'),c=document.createElement('small');d.className='engine';a.textContent=(i+1)+'. '+E[i];b.textContent=x.s;b.className=x.c;c.textContent=x.n;d.append(a,b,c);return d}));put('diagnostics',`Mode: ${mode}. Spot: ${fresh?'fresh':'unavailable/stale'}. History: ${covered.length}/7 usable frames. Order book: ${f.book?'fresh':'unavailable/stale'}. Kalshi: ${state.manual?'manual':marketFresh?'fresh':'unavailable/stale'}. ${[state.historyError,state.wsError,state.restError,state.kalError].filter(Boolean).join(' · ')} Storage: ${state.storageOK?'available':'session only'}.`);draw(o);if(state.voice&&now()-state.lastVoice>=30000){speak();state.lastVoice=now()}if(mode==='live'){paper(o);livePaper(o)}renderPerf();renderLedger();renderHybrid(o);if(mode==='live')captureShadow(o)}
+put('regimeNote',staleMinute?'Stale · last verified':minuteOK&&m?'ATR '+pct(m.at/m.p)+' · efficiency '+m.eff.toFixed(2):'Waiting for verified 5M data');
+let warning=mode==='live'&&!freshTrendFeed(trendTime,o)?'Waiting for fresh data':!m?'Waiting for verified candles':pat.fakeUp?'Potential bull trap':pat.fakeDn?'Potential bear trap':pat.choch?'Structure change detected':trendSplit(now(),o)?'Timeframes conflict':pat.up||pat.bosUp?'Bullish structure break':pat.dn||pat.bosDn?'Bearish structure break':pat.retestUp||pat.retestDn?'Trendline retest':flip>.55?'Elevated flip risk':'No current structure warning';put('warning',warning);put('warningNote',m?'Latest closed 5m bar · not a timed reversal prediction':'Needs 24 consecutive verified 5m closes');if(warning!==state.lastAlert){state.lastAlert=warning;log(warning)}$('timeframes').replaceChildren(...o.tf.map(x=>{let d=document.createElement('div');d.className='tf';let a=document.createElement('b'),b=document.createElement('div'),i=document.createElement('i'),c=document.createElement('b'),current=timeframeReading(x,trendTime,o),s=displaySample(x.sec,current,trendTime),held=!valid(current)&&valid(s);a.textContent=x.name;b.className='tftrack';i.style.width=(valid(s)?Math.max(4,Math.abs(s)*100):0)+'%';i.style.background=s>.15?'#168b5b':s<-.15?'#cf4660':'#8797aa';b.append(i);if(held)i.style.background='var(--amber)';c.textContent=held?trend(s)+' · stale':!valid(s)&&mode==='live'?'Pending':trend(s);c.className=held||!valid(s)?'warn':s>.15?'up':s<-.15?'down':'no';d.append(a,b,c);return d}));put('spot',money(state.spot),'medium '+(fresh?'':'warn'));put('spotNote',state.spotTime?`${mode==='demo'?'Demo':'Coinbase'} · ${Math.max(0,Math.round((now()-state.spotTime)/1000))}s old`:'Awaiting quote');put('target',valid(cont?.target)?'$'+cont.target.toFixed(2):'—');put('targetNote',cont?`${cont.source} · ${cont.verified?'strike field':mode==='demo'?'synthetic':'unverified target'}`:'No active contract');let dist=cont&&cont.target>0&&state.spot>0?state.spot/cont.target-1:NaN;put('distance',signed(dist),'medium '+sign(dist));put('eth',`ETH ${valid(state.eth)?'$'+Math.round(state.eth).toLocaleString():'—'}${state.ethTime&&now()-state.ethTime>20000?' · stale':''}`);let remain=cont?Math.max(0,Math.ceil((cont.close-now())/1000)):NaN;put('countdown',valid(remain)?String(Math.floor(remain/60)).padStart(2,'0')+':'+String(remain%60).padStart(2,'0'):'—','medium '+(remain<60?'warn':''));put('contractNote',cont?.source==='Manual'?'Local close · '+new Date(cont.close).toLocaleTimeString([],{hour:'numeric',minute:'2-digit'}):cont?cont.ticker:'No contract loaded');put('bookStatus',f.book?(mode==='demo'?'Demo':state.bookReady?'WS':'REST'):'Stale');put('bookMid',f.book?money((f.bids[0][0]+f.asks[0][0])/2):'—');put('spread',money(f.spread));bookRows('asks',f.book?f.asks.slice(0,6).reverse():[],'down');bookRows('bids',f.book?f.bids.slice(0,6):[],'up');put('bookNote',f.book?'Top levels · Coinbase BTC/USD':'Awaiting fresh uncrossed book');if(!hasPressure){put('buy',valid(f.ratio)?pct(f.ratio)+' BUY':'BUY —');put('sell',valid(f.ratio)?pct(1-f.ratio)+' SELL':'SELL —');setbar('flowBar',f.ratio);put('flowNote',!f.covered?'Waiting for 60s of fresh trade-feed coverage; partial volume not scored':f.total?`${f.a.length} trades observed · ${btcVolume.format(f.total)} BTC`:'No recent observed trades');$('flowBar').parentElement.style.backgroundColor=valid(f.ratio)?'':'var(--line)';if(!valid(f.ratio))$('flowBar').style.width='0%';}put('depth',pct(f.depth));setbar('depthBar',f.depth);let quotes=marketFresh||state.manual||mode==='demo';put('yesAsk',quotes?dollar(cont?.yes):'—');put('noAsk',quotes?dollar(cont?.no):'—');put('yesEdge',signed(edge[0]),sign(edge[0]));put('noEdge',signed(edge[1]),sign(edge[1]));put('edgeNote',`Assumed fee ${(o.fee*100).toFixed(1)}¢; actual fees vary. Not a calibrated edge.`);let message=mode==='demo'?'Simulation. ':'';message+=fresh?`BTC ${money(state.spot)}. `:'Spot feed unavailable or stale. ';message+=covered.length?`${dir==='BULL'?'Bullish':dir==='BEAR'?'Bearish':'Mixed'} timeframe alignment. `:'';message+=opposing?'Short-term direction conflicts with the broader trend. ':'';message+=valid(p)?`Experimental settlement model ${Math.round(p*100)} percent up. `:'No usable settlement forecast. ';message+=`${warning}. ${o.action}.`;put('analyst',message);$('horizons').replaceChildren(...[...forecast,{h:'Close',p}].map(x=>{let d=document.createElement('div');d.className='horizon';let a=document.createElement('span'),b=document.createElement('b');a.textContent=typeof x.h==='number'?formatH(x.h):'Close';b.textContent=valid(x.p)?pct(x.p):'—';b.className=valid(x.p)?x.p>.53?'up':x.p<.47?'down':'no':'no';d.append(a,b);return d}));$('engines').replaceChildren(...engineValues(o).map((x,i)=>{let d=document.createElement('div'),a=document.createElement('b'),b=document.createElement('span'),c=document.createElement('small');d.className='engine';a.textContent=(i+1)+'. '+E[i];b.textContent=x.s;b.className=x.c;c.textContent=x.n;d.append(a,b,c);return d}));put('diagnostics',`Mode: ${mode}. Spot: ${fresh?'fresh':'unavailable/stale'}. History: ${covered.length}/7 usable frames. Order book: ${f.book?'fresh':'unavailable/stale'}. Kalshi: ${state.manual?'manual':marketFresh?'fresh':'unavailable/stale'}. ${[state.historyError,state.wsError,state.restError,state.kalError].filter(Boolean).join(' · ')} Storage: ${state.storageOK?'available':'session only'}.`);draw(o);if(state.voice&&now()-state.lastVoice>=30000){speak();state.lastVoice=now()}if(mode==='live'){paper(o);livePaper(o)}renderPerf();renderLedger();renderHybrid(o);if(mode==='live')captureShadow(o)}
 function paper(o){let n=now(),changed=false;for(let x of state.logged){if(x.source==='Spot'&&!valid(x.y)&&n>=x.due){let sample=state.samples.find(s=>s.t>=x.due&&s.t<=x.due+5000);if(sample){x.y=sample.p>=x.start?1:0;x.end=sample.p;changed=true}else if(n>x.due+10000&&!x.missed){x.missed=true;changed=true}}}if(o.fresh&&o.historyFresh&&n-state.lastLog>=60000){state.lastLog=n;for(let x of o.forecast)if(valid(x.p))state.logged.push({t:n,h:x.h,due:n+x.h*1000,start:state.spot,p:x.p,raw:x.raw,source:'Spot'});if(o.settle&&o.cont?.verified&&o.marketFresh&&o.settle.T>=60){let key=o.cont.ticker+'-'+Math.floor(o.settle.T/60);if(!state.logged.some(x=>x.key===key))state.logged.push({t:n,h:'Close',due:o.cont.close,start:state.spot,p:o.settle.p,raw:o.settle.p,source:'Kalshi',ticker:o.cont.ticker,key,yesAsk:o.cont.yes,noAsk:o.cont.no,fee:o.fee,paperSide:null})}changed=true}if(changed){state.logged=state.logged.slice(-1800);save()}if(n-state.lastSettlementCheck>60000){state.lastSettlementCheck=n;resolveSettlements()}}
 async function resolveSettlements(){let g=state.generation,ids=[...new Set(state.logged.filter(x=>x.source==='Kalshi'&&!valid(x.y)&&now()>x.due+30000).map(x=>x.ticker))].slice(-5);for(let id of ids){try{let r=await kalGet('/markets/'+encodeURIComponent(id)),m=r.market;if(g!==state.generation||state.mode!=='live')return;if(m&&['yes','no'].includes(m.result)){for(let x of state.logged)if(x.ticker===id&&!valid(x.y))x.y=m.result==='yes'?1:0;save()}}catch(e){}}}
 function stats(a){let b=a.filter(x=>valid(x.y)&&valid(x.p));return {n:b.length,acc:b.length?mean(b.map(x=>((x.p>=.5?1:0)===x.y)?1:0)):NaN,brier:b.length?mean(b.map(x=>(x.p-x.y)**2)):NaN}}
@@ -1939,7 +1943,7 @@ $('shadowToggle').onclick=()=>{shadowOn=!shadowOn;put('shadowToggle',shadowOn?'P
 async function compareFresh(){let b=$('compareRun');b.disabled=true;try{let rows=[];for(let i=0;i<4;i++){put('compareResult',`Synthetic regime ${i+1}/4…`);await new Promise(r=>setTimeout(r,30));rows.push(...labReplay(18643209+i*314159,250,i))}let records=[];for(let r of rows){let o=r.opps[1],m=hybridModels(o);if(!m||!Object.values(m.p).every(valid))continue;let picks={};for(let [k,p] of Object.entries(m.p))picks[k]=researchPick(o,p,.02);records.push({models:m.p,picks,y:r.outcome})}fillRows('compareRows',metricRows(records));put('compareResult',`${records.length} matched synthetic contracts; fixed prior model weights, no tuning on these rows. Same 5-minute checkpoint and 94% confidence / 5-point edge filter for each model. 2¢ minimum estimated fee. No live results.`)}catch(e){put('compareResult','Simulation error: '+e.message)}finally{b.disabled=false}}
 $('compareRun').onclick=compareFresh;
 
-$('chartTools').replaceChildren(...frames.slice().reverse().map(x=>{let b=document.createElement('button');b.textContent=x[0];b.className=x[1]===state.chartTF?'active':'';b.onclick=()=>{state.chartTF=x[1];for(let el of $('chartTools').children)el.classList.toggle('active',el===b);draw(state.model||model());msiPaint()};return b}));for(let b of document.querySelectorAll('[data-tab]'))b.onclick=()=>{for(let el of document.querySelectorAll('[data-tab]'))el.classList.toggle('active',el===b);for(let el of document.querySelectorAll('.tabview'))el.classList.toggle('active',el.id==='tab-'+b.dataset.tab);render()};$('toggleBook').onclick=()=>{let el=$('bookPanel');if(innerWidth<=650){el.classList.toggle('mobile-open')}else{el.hidden=!el.hidden;el.parentElement.style.gridTemplateColumns=el.hidden?'1fr':'';if(state.model)draw(state.model)}};$('liveBtn').onclick=()=>reset('live');$('demoBtn').onclick=()=>reset('demo');$('reconnect').onclick=()=>reset(state.mode);$('voiceBtn').onclick=()=>{state.voice=!state.voice;put('voiceBtn','Voice: '+(state.voice?'on':'off'));put('voiceStatus',state.voice?'Every 30s':'Off');if(state.voice){state.lastVoice=now();speak()}else if('speechSynthesis' in window)speechSynthesis.cancel()};$('speakNow').onclick=speak;$('applyManual').onclick=()=>{let target=num($('manualTarget').value),close=ts($('manualExpiry').value);if(!(target>0)||!(close>now())){log('Manual target requires a positive number and future expiry');alert('Enter a positive BTC target and future expiry.');return}if(state.mode==='demo'){alert('Switch to Live before using a manual contract.');return}let yes=num($('manualYes').value)/100,no=num($('manualNo').value)/100;state.manual=true;state.contract={ticker:'MANUAL',target,close,open:close-900000,yes:yes>0&&yes<1?yes:NaN,no:no>0&&no<1?no:NaN,source:'Manual',verified:false};state.kalTime=now();log('Manual contract set');render()};$('autoMarket').onclick=()=>{if(state.mode!=='live')return;state.manual=false;state.contract=null;state.kalTime=0;loadMarket();render()};$('applyProxy').onclick=()=>{let p=$('proxy').value.trim().replace(/\/+$/,'');if(p){try{let u=new URL(p);if(u.protocol!=='https:'||u.username||u.password||u.search||u.hash)throw Error()}catch(e){alert('Use a trusted HTTPS API base URL, without credentials or query.');return}}state.proxy=p;state.kalTime=0;state.contract=state.manual?state.contract:null;loadMarket();log(p?'Custom Kalshi endpoint selected':'Default Kalshi endpoints selected')};$('runBacktest').onclick=backtest;$('clearLog').onclick=()=>{if(confirm('Delete local paper predictions and results?')){state.logged=[];save();renderPerf()}};$('exportLog').onclick=()=>{let keys=['t','h','due','start','p','raw','y','end','source','ticker','missed','yesAsk','noAsk','fee','paperSide'];let csv=keys.join(',')+'\n'+state.logged.map(x=>keys.map(k=>'"'+String(x[k]??'').replaceAll('"','""')+'"').join(',')).join('\n'),url=URL.createObjectURL(new Blob([csv],{type:'text/csv'})),a=document.createElement('a');a.href=url;a.download='btc_oracle_103_forecasts.csv';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000)};window.addEventListener('resize',()=>{if(state.model)draw(state.model)});document.addEventListener('visibilitychange',()=>{if(!document.hidden&&state.mode==='live'){restFallback();loadMarket();loadHistory()}});setInterval(()=>{if(state.mode==='demo')demoTick();render()},1000);setInterval(restFallback,5000);setInterval(loadMarket,7000);reset('live');
+$('chartTools').replaceChildren(...frames.slice().reverse().sort((a,b)=>Number(b[1]===300)-Number(a[1]===300)).map(x=>{let b=document.createElement('button');b.textContent=x[0];b.className=x[1]===state.chartTF?'active':'';b.onclick=()=>{state.chartTF=x[1];for(let el of $('chartTools').children)el.classList.toggle('active',el===b);draw(state.model||model());msiPaint()};return b}));for(let b of document.querySelectorAll('[data-tab]'))b.onclick=()=>{for(let el of document.querySelectorAll('[data-tab]'))el.classList.toggle('active',el===b);for(let el of document.querySelectorAll('.tabview'))el.classList.toggle('active',el.id==='tab-'+b.dataset.tab);render()};$('toggleBook').onclick=()=>{let el=$('bookPanel');if(innerWidth<=650){el.classList.toggle('mobile-open')}else{el.hidden=!el.hidden;el.parentElement.style.gridTemplateColumns=el.hidden?'1fr':'';if(state.model)draw(state.model)}};$('liveBtn').onclick=()=>reset('live');$('demoBtn').onclick=()=>reset('demo');$('reconnect').onclick=()=>reset(state.mode);$('voiceBtn').onclick=()=>{state.voice=!state.voice;put('voiceBtn','Voice: '+(state.voice?'on':'off'));put('voiceStatus',state.voice?'Every 30s':'Off');if(state.voice){state.lastVoice=now();speak()}else if('speechSynthesis' in window)speechSynthesis.cancel()};$('speakNow').onclick=speak;$('applyManual').onclick=()=>{let target=num($('manualTarget').value),close=ts($('manualExpiry').value);if(!(target>0)||!(close>now())){log('Manual target requires a positive number and future expiry');alert('Enter a positive BTC target and future expiry.');return}if(state.mode==='demo'){alert('Switch to Live before using a manual contract.');return}let yes=num($('manualYes').value)/100,no=num($('manualNo').value)/100;state.manual=true;state.contract={ticker:'MANUAL',target,close,open:close-900000,yes:yes>0&&yes<1?yes:NaN,no:no>0&&no<1?no:NaN,source:'Manual',verified:false};state.kalTime=now();log('Manual contract set');render()};$('autoMarket').onclick=()=>{if(state.mode!=='live')return;state.manual=false;state.contract=null;state.kalTime=0;loadMarket();render()};$('applyProxy').onclick=()=>{let p=$('proxy').value.trim().replace(/\/+$/,'');if(p){try{let u=new URL(p);if(u.protocol!=='https:'||u.username||u.password||u.search||u.hash)throw Error()}catch(e){alert('Use a trusted HTTPS API base URL, without credentials or query.');return}}state.proxy=p;state.kalTime=0;state.contract=state.manual?state.contract:null;loadMarket();log(p?'Custom Kalshi endpoint selected':'Default Kalshi endpoints selected')};$('runBacktest').onclick=backtest;$('clearLog').onclick=()=>{if(confirm('Delete local paper predictions and results?')){state.logged=[];save();renderPerf()}};$('exportLog').onclick=()=>{let keys=['t','h','due','start','p','raw','y','end','source','ticker','missed','yesAsk','noAsk','fee','paperSide'];let csv=keys.join(',')+'\n'+state.logged.map(x=>keys.map(k=>'"'+String(x[k]??'').replaceAll('"','""')+'"').join(',')).join('\n'),url=URL.createObjectURL(new Blob([csv],{type:'text/csv'})),a=document.createElement('a');a.href=url;a.download='btc_oracle_103_forecasts.csv';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000)};window.addEventListener('resize',()=>{if(state.model)draw(state.model)});document.addEventListener('visibilitychange',()=>{if(!document.hidden&&state.mode==='live'){restFallback();loadMarket();loadHistory()}});setInterval(()=>{if(state.mode==='demo')demoTick();render()},1000);setInterval(restFallback,5000);setInterval(loadMarket,7000);reset('live');
 
 // Frozen experimental radar. Score is not a calibrated probability.
 const radarClamp=(x,a=-1,b=1)=>Math.max(a,Math.min(b,x));
@@ -2330,11 +2334,11 @@ function liveContext(t,x,d){
  return notes;
 }
 // Session-only status for the existing BOS/CHoCH rows. Does not change forecast inputs.
-const STRUCTURE_MINUTE=60000, STRUCTURE_FOLLOW_BARS=3;
+const STRUCTURE_STEP=300000, STRUCTURE_FOLLOW_BARS=3;
 let structureSession={seen:0,events:[],wick:''},structurePressure='',structureFresh=false;
 let structureRest=new Map(),structureRestGen=-1,structureHistoryRetry=0,structureCoverage=0;
 const stageChange=(e,status,at,why)=>({...e,status,events:[...e.events,{status,at,why}]});
-const structureEnd=e=>e.bar+STRUCTURE_FOLLOW_BARS*STRUCTURE_MINUTE;
+const structureEnd=e=>e.bar+STRUCTURE_FOLLOW_BARS*STRUCTURE_STEP;
 const structurePending=e=>!e.complete&&['Developing','Corroborated','Unresolved'].includes(e.status);
 function structureHold(e,t,why){
  return e.status==='Unresolved'?e:stageChange(e,'Unresolved',t,why);
@@ -2343,7 +2347,7 @@ function structureInterrupt(s,t){
  return {...s,wick:'',events:s.events.map(e=>structurePending(e)?structureHold(e,t,'Live coverage interrupted; waiting for verified closed candles'):e)};
 }
 function structureClosed(bar,t){
- return !!(bar&&[bar.t,bar.o,bar.h,bar.l,bar.c,bar.v].every(Number.isFinite)&&bar.t%STRUCTURE_MINUTE===0&&bar.t+STRUCTURE_MINUTE<=t&&bar.l>0&&bar.l<=Math.min(bar.o,bar.c)&&bar.h>=Math.max(bar.o,bar.c)&&bar.v>=0);
+ return !!(bar&&[bar.t,bar.o,bar.h,bar.l,bar.c,bar.v].every(Number.isFinite)&&bar.t%STRUCTURE_STEP===0&&bar.t+STRUCTURE_STEP<=t&&bar.l>0&&bar.l<=Math.min(bar.o,bar.c)&&bar.h>=Math.max(bar.o,bar.c)&&bar.v>=0);
 }
 function structureBacked(tape,side){
  if(!tape)return false;
@@ -2352,24 +2356,24 @@ function structureBacked(tape,side){
   recent.largest>0&&recent.largest/recent.v<singleTradeLimit&&side*recent.d>=.20;
 }
 function structureAdvance(s,bar,pat,tol,t,tape,rest=new Map(),coverage=0){
- const fresh=structureClosed(bar,t)&&t<bar.t+2*STRUCTURE_MINUTE;
+ const fresh=structureClosed(bar,t)&&t<bar.t+2*STRUCTURE_STEP;
  const first=fresh&&pat&&Number.isFinite(tol)&&bar.t>s.seen;
  const events=s.events.map(event=>{
   if(!structurePending(event))return event;
   let e=event;
   const end=structureEnd(e);
-  for(let wanted=e.lastBar+STRUCTURE_MINUTE;wanted<=end&&wanted+STRUCTURE_MINUTE<=t;wanted+=STRUCTURE_MINUTE){
+  for(let wanted=e.lastBar+STRUCTURE_STEP;wanted<=end&&wanted+STRUCTURE_STEP<=t;wanted+=STRUCTURE_STEP){
    const live=fresh&&bar.t===wanted&&coverage<=wanted;
    const q=live?bar:rest.get(wanted);
    if(!structureClosed(q,t)||q.t!==wanted){
-    if((fresh&&bar.t>wanted)||coverage>wanted||t>=wanted+STRUCTURE_MINUTE+6000)
+    if((fresh&&bar.t>wanted)||coverage>wanted||t>=wanted+STRUCTURE_STEP+6000)
      e=structureHold(e,t,'Missing reliable closed candle; later closes cannot be used yet');
     break;
    }
    const interrupted=e.status==='Unresolved';
    const next={...e,lastBar:wanted};
    if(e.side*(q.c-e.level)<0)
-    return {...stageChange(next,'Invalidated',t,live?'A later 1m candle closed back through the original swing':'A recovered 1m candle closed back through the original swing'),complete:true};
+    return {...stageChange(next,'Invalidated',t,live?'A later 5m candle closed back through the original swing':'A recovered 5m candle closed back through the original swing'),complete:true};
    const backed=live&&e.side*(q.c-e.close)>0&&e.side*(q.c-e.level)>e.tol&&structureBacked(tape,e.side);
    if(backed&&!e.recoveredTape&&e.status!=='Corroborated'&&!e.events.some(x=>x.status==='Corroborated'))
     e=interrupted?{...next,recoveredTape:t}:stageChange(next,'Corroborated',t,'Later close extended the break and executed volume supported it');
@@ -2391,7 +2395,7 @@ function structureAdvance(s,bar,pat,tol,t,tape,rest=new Map(),coverage=0){
   wick=y&&n?'Both swings pierced; closes stayed inside':y?'Upper swing wick rejected':n?'Lower swing wick rejected':'';
   const side=pat.bosUp?1:pat.bosDn?-1:0,level=side>0?pat.sh:pat.sl;
   if(side&&Number.isFinite(level)&&!events.some(e=>(structurePending(e)||e.lastBar===bar.t)&&e.side===side&&e.level===level)){
-   events.push({side,level,tol,close:bar.c,bar:bar.t,lastBar:bar.t,choch:pat.choch===side,status:'Developing',events:[{status:'Developing',at:t,why:'First 1m candle close beyond the swing'}]});
+   events.push({side,level,tol,close:bar.c,bar:bar.t,lastBar:bar.t,choch:pat.choch===side,status:'Developing',events:[{status:'Developing',at:t,why:'First 5m candle close beyond the swing'}]});
   }
  }
  return {seen:bar.t,events:events.slice(-8),wick};
@@ -2409,11 +2413,11 @@ function syncStructureHistory(){
 }
 noteStructureHistory=(bars,requestedAt)=>{
  syncStructureHistory();
- const floor=requestedAt-4*STRUCTURE_MINUTE;
+ const floor=requestedAt-4*STRUCTURE_STEP;
  const needs=k=>k>=floor||structureSession.events.some(e=>structurePending(e)&&k>e.lastBar&&k<=structureEnd(e));
  for(const k of structureRest.keys())if(!needs(k))structureRest.delete(k);
  const counts=new Map();
- for(const b of bars)if(needs(b.t)&&b.t+STRUCTURE_MINUTE<=requestedAt)counts.set(b.t,(counts.get(b.t)||0)+1);
+ for(const b of bars)if(needs(b.t)&&b.t+STRUCTURE_STEP<=requestedAt)counts.set(b.t,(counts.get(b.t)||0)+1);
  for(const b of bars)if(counts.get(b.t)===1&&structureClosed(b,requestedAt))structureRest.set(b.t,b);
 };
 function updateStructure(t,x){
@@ -2424,34 +2428,34 @@ function updateStructure(t,x){
   if(!structurePressure&&x.tape.move.endsWith('weakening'))structurePressure=x.tape.move+' · last 30s vs prior 30s';
  }
  const freshSpot=state.wsOpen&&t-state.spotTime>=0&&t-state.spotTime<=6000;
- const candidate=freshSpot&&structureClosed(bar,t)&&t<bar.t+2*STRUCTURE_MINUTE?bar:null;
+ const candidate=freshSpot&&structureClosed(bar,t)&&t<bar.t+2*STRUCTURE_STEP?bar:null;
  const live=candidate&&structureCoverage>0&&structureCoverage<=candidate.t;
  const official=candidate&&structureRest.get(candidate.t);
  const current=live?candidate:official||null;
  structureFresh=!!(current&&o?.m);
  const currentMatchesModel=structureFresh&&current.c===candidate.c&&current.h===candidate.h&&current.l===candidate.l;
- if(state.wsOpen)structureSession=structureAdvance(structureSession,current,currentMatchesModel&&o.pat,currentMatchesModel?o.m.scale*.18:NaN,t,live?structureTape(state.trades,current.t+STRUCTURE_MINUTE,t):null,structureRest,structureCoverage||Infinity);
+ if(state.wsOpen)structureSession=structureAdvance(structureSession,current,currentMatchesModel&&o.pat,currentMatchesModel?o.m.scale*.18:NaN,t,live?structureTape(state.trades,current.t+STRUCTURE_STEP,t):null,structureRest,structureCoverage||Infinity);
  if(state.wsOpen&&t>=structureHistoryRetry&&structureSession.events.some(e=>{
-  const wanted=e.lastBar+STRUCTURE_MINUTE;
+  const wanted=e.lastBar+STRUCTURE_STEP;
   // The current close already has a bounded retry schedule. This path
   // repairs earlier missed closes in order after an interruption.
-  return structurePending(e)&&wanted<=structureEnd(e)&&t>=wanted+2*STRUCTURE_MINUTE&&t<wanted+6*STRUCTURE_MINUTE&&!structureRest.has(wanted);
+  return structurePending(e)&&wanted<=structureEnd(e)&&t>=wanted+2*STRUCTURE_STEP&&t<wanted+6*STRUCTURE_STEP&&!structureRest.has(wanted);
  })){
   structureHistoryRetry=t+5000;
-  requestHistoryFrame(60,true);
+  requestHistoryFrame(300,true);
  }
 }
 const structureTime=t=>new Date(t).toLocaleTimeString([], {hour:'2-digit',minute:'2-digit',second:'2-digit'});
 structuralReadout=(choch)=>{
  const e=structureSession.events.slice().reverse().find(q=>!choch||q.choch),p=structurePressure;
- if(!e)return {s:'Not flagged',n:[!choch?structureSession.wick:'',p].filter(Boolean).join(' · ')||'Waiting for a fresh 1m close past a swing',c:'no'};
+ if(!e)return {s:'Not flagged',n:[!choch?structureSession.wick:'',p].filter(Boolean).join(' · ')||'Waiting for a fresh 5m close past a swing',c:'no'};
  const first=e.events[0],end=e.events.at(-1);
  const s=(e.side>0?'UP':'DOWN')+' · '+(e.complete&&e.status==='Unresolved'?'Volume unconfirmed':e.status);
- const checked=(e.lastBar-e.bar)/STRUCTURE_MINUTE;
- const caughtUp=e.status==='Unresolved'&&!e.complete&&checked>0&&now()<e.lastBar+2*STRUCTURE_MINUTE;
+ const checked=(e.lastBar-e.bar)/STRUCTURE_STEP;
+ const caughtUp=e.status==='Unresolved'&&!e.complete&&checked>0&&now()<e.lastBar+2*STRUCTURE_STEP;
  const progress=caughtUp?checked+' of 3 follow-up closes checked. Waiting for the next close.':
   end!==first?structureTime(end.at)+' '+end.why:first.why;
- return {s,n:['1m swing '+money(e.level)+' · first shown '+structureTime(first.at),progress,!structureFresh?'Fresh price or closed bars unavailable':null,!choch?structureSession.wick:'',p].filter(Boolean).join(' · '),c:e.status==='Corroborated'?(e.side>0?'up':'down'):'warn'};
+ return {s,n:['5m swing '+money(e.level)+' · first shown '+structureTime(first.at),progress,!structureFresh?'Fresh price or closed bars unavailable':null,!choch?structureSession.wick:'',p].filter(Boolean).join(' · '),c:e.status==='Corroborated'?(e.side>0?'up':'down'):'warn'};
 };
 readMsiHistory=()=>{
  const event=structureSession.events.at(-1);
@@ -2484,7 +2488,7 @@ function capture(t,input){
   const tape=tapeEvidence(f,old,recent,depth,covered);
   const ready=state.mode==="live"&&state.wsOpen&&!!tape&&connectedSince>0&&t-connectedSince>=65000&&t-state.spotTime>=0&&t-state.spotTime<=6000&&Number.isFinite(p60)&&Number.isFinite(p15)&&p>0;
   const bookSnap=Number.isFinite(depth)&&t-state.bookTime>=0&&t-state.bookTime<=3000?{t,source:state.bookTime,bids:d.bids,asks:d.asks}:null;
-  const minute=Math.floor(t/60000)*60000,bar=last(state.history[60]||[]);
+  const minute=Math.floor(t/300000)*300000,bar=last(state.history[300]||[]);
   const candle=bar?.t===minute&&t-minute>=5000&&t-state.spotTime<=6000&&state.spotTime>=minute&&bar.c===p?candleShape(bar):null;
   const tradeTime=buckets[2].at(-1)?.t||0,p20=priceAt(at-20000);
   return {ready,candle,tradeTime,recent20:10000*Math.log(p/p20),price:p,trend:10000*Math.log(p/p60),recent:10000*Math.log(p/p15),oldFlow:old.d,newFlow:recent.d,flow:f.d,volume:f.v,count:f.n,depth,tape,bookSnap,windows:buckets.map(sumFlow),rejection:ready&&buckets.every(b=>b.length>=5)?rangeRejection([...buckets[0],...buckets[1]],buckets[2]):null};
@@ -2531,7 +2535,7 @@ function refresh(t,input){
  const headline=status==='developing'?"DEVELOPING "+against+" REVERSAL":status==='corroborated'?"CORROBORATED "+against+" REVERSAL":status==='false'?"PRIOR "+against+" WARNING INVALIDATED":d.dir?"TRADE-FLOW WATCH":d.kind;
  set("rev154State",headline);el("rev154State").className="big "+(watch||d.dir?"warn":"no");
  const tape=x.tape;
- const shape=x.candle,shapeNote=shape?"Open 1m: body "+fmt(shape.body)+", upper wick "+fmt(shape.upper)+", lower wick "+fmt(shape.lower):null;
+ const shape=x.candle,shapeNote=shape?"Open 5m: body "+fmt(shape.body)+", upper wick "+fmt(shape.upper)+", lower wick "+fmt(shape.lower):null;
  const eventNote=status==='false'?"Price took out the rejected extreme as prior-direction trades regained control":status==='corroborated'?"Price moved away from the rejected extreme and opposing executed volume grew":status==='developing'?"Wick rejection and weakening trend-side trades; follow-through not established":null;
  const volumeNote=e?.volumeRatio>=1.50||e?.volumeRatio<=.67?"Last 20s executed volume "+e.volumeRatio.toFixed(2)+"× the prior 20s":null;
  const conflict=e?.diverges?"Price moved "+(e.priceMove>0?"up":"down")+" despite net aggressive "+(e.net>0?"buying":"selling"):null;
@@ -2539,7 +2543,7 @@ function refresh(t,input){
  const activeFlowConflict=tape?.conflict&&state.bookReady&&x.bookSnap?tape.book:null;
  const fades=changes.filter(q=>/pressure fading/i.test(q));
  const splitTrend=trendSplit(t,state.model);
- const context=[...new Set([structurePressure,...fades,conflict,activeFlowConflict,splitTrend?'1M candle structure opposes broader timeframe alignment':null,
+ const context=[...new Set([structurePressure,...fades,conflict,activeFlowConflict,splitTrend?'5M candle structure opposes broader timeframe alignment':null,
   x.rejection?changes.find(q=>q.includes('break of recent trade range already rejected')):null].filter(Boolean))];
  msiRisk={at:t,watch,reason:eventNote||'',context,conflict:!!(conflict||activeFlowConflict||splitTrend),fading:!!(structurePressure||fades.length),tape:!!tape,evidence:!!e,book:!!(state.bookReady&&x.bookSnap)};
  const bucket=Math.floor(t/30000);
@@ -2912,10 +2916,10 @@ function roundFormation(rows,spot){
 // The current candle never sets either boundary. Compare a closed break
 // to its original channel before checking the new rolling extremes.
 function turtleRead(rows,n,spot,prints,unit){
- if(rows.length<n)return n+'m · waiting for '+n+' consecutive closes';
+ if(rows.length<n)return n+' × 5m · waiting for '+n+' consecutive closes';
  const bounds=a=>[Math.min(...a.map(b=>b.l)),Math.max(...a.map(b=>b.h))];
  const [lo,hi]=bounds(rows.slice(-n)),last=rows.at(-1);
- const prefix=n+'m · '+price(lo)+' – '+price(hi)+' · ';
+ const prefix=n+' × 5m · '+price(lo)+' – '+price(hi)+' · ';
  const move=(side,level,label)=>{
   const size=side*(spot-level);
   return label+(side>0?' up':' down')+' through '+price(level)+(unit>0?' · '+(size/unit).toFixed(2)+' ATR beyond':'');
@@ -2941,17 +2945,17 @@ function turtleRead(rows,n,spot,prints,unit){
  return prefix+(up||down?(up&&down?'Both sides probed':up?'Upper probe':'Lower probe')+' · back inside, open':'Inside range');
 }
 function paintTurtle(t,d,c){
- const last=d.prints?.at(-1),start=Math.floor(t/60000)*60000;
+ const last=d.prints?.at(-1),start=Math.floor(t/300000)*300000;
  const ok=d.status==='ready'&&last&&last.t>=start&&last.t<=d.at&&d.at<=t&&t-last.t<=PRESSURE_STALE&&
-  last.p>0&&freshTrendFeed(t,state.model)&&confirmedFrame(60,t);
- const rows=ok?analysisBars(60,t):[];
+  last.p>0&&freshTrendFeed(t,state.model)&&confirmedFrame(300,t);
+ const rows=ok?analysisBars(300,t):[];
  if(rows.length<20){
-  set('turtle20',ok?'Waiting for 20 consecutive 1m closes':'Waiting for fresh verified trades and 1m closes');
+  set('turtle20',ok?'Waiting for 20 consecutive 5m closes':'Waiting for fresh verified trades and 5m closes');
   set('turtle55','');set('turtleGap','');return;
  }
  const unit=atr(rows,14),prints=d.prints.filter(q=>q.t>=start);
  for(const n of [20,55])set('turtle'+n,turtleRead(rows,n,last.p,prints,unit));
- set('turtleGap',c&&unit>0?'Spot to target · '+(Math.abs(last.p-c.target)/unit).toFixed(2)+' × 1m ATR (14)'+(c.close-t<=60000?' · final average may differ':''):'');
+ set('turtleGap',c&&unit>0?'Spot to target · '+(Math.abs(last.p-c.target)/unit).toFixed(2)+' × 5m ATR (14)'+(c.close-t<=60000?' · final average may differ':''):'');
 }
 function quoteReplay(csv){
  const lines=csv.trim().split(/\r?\n/);
@@ -3001,31 +3005,35 @@ function roundRate(d){
  const [a,b,c]=w,rate=k=>(c[k]-b[k])/20,accel=k=>(c[k]-2*b[k]+a[k])/20;
  return {buy:rate('buy'),sell:rate('sell'),buyAccel:accel('buy'),sellAccel:accel('sell'),delta:(c.buy-c.sell)/(c.buy+c.sell)};
 }
+function developingFive(t,d){
+ const start=Math.floor(t/300000)*300000,cut=Math.floor(t/60000)*60000;
+ if(d.status!=='ready'||d.at<cut||d.at>t)return null;
+ const prior=analysisBars(60,t).filter(b=>b.t>=start);
+ if(prior.length!==(cut-start)/60000)return null;
+ const prints=d.prints.filter(q=>q.t>=cut&&q.t<=d.at);
+ if(!prints.length||(!prior.length&&prints.length<3))return null;
+ const b={t:start,o:prior[0]?.o??prints[0].p,c:prints.at(-1).p,h:-Infinity,l:Infinity};
+ for(const x of prior){b.h=Math.max(b.h,x.h);b.l=Math.min(b.l,x.l)}
+ for(const x of prints){b.h=Math.max(b.h,x.p);b.l=Math.min(b.l,x.p)}
+ return b;
+}
 function roundDiagnostic(t,c,d,view){
  if(!view?.spot||!valid(view.at)||d.status!=='ready'||view.at>t||t-view.at>2500||!msiLive(t))return null;
- const rows=analysisBars(60,t),verified=rows.length>=25&&confirmedFrame(60,t)&&freshTrendFeed(t,state.model);
- const rate=roundRate(d),result={rate,pattern:'Checking verified 1m candles',scenario:null,reason:'Waiting for 25 connected verified closed candles.'};
+ const rows=analysisBars(300,t),verified=rows.length>=25&&confirmedFrame(300,t)&&freshTrendFeed(t,state.model);
+ const rate=roundRate(d),result={rate,pattern:'Checking verified 5m candles',scenario:null,reason:'Waiting for 25 connected verified closed candles.'};
  if(!verified)return result;
- const last=rows.at(-1),start=Math.floor(t/60000)*60000;
- // A live candle is built only from the ID-checked window covering its
- // whole lifetime so far, never from a partial cached history candle.
- let livePattern='';
- if(view.at>=start){
-  const prints=d.prints.filter(q=>q.t>=start&&q.t<=view.at);
-  if(prints.length>=3){
-   const b={o:prints[0].p,c:prints.at(-1).p,h:Math.max(...prints.map(q=>q.p)),l:Math.min(...prints.map(q=>q.p))};
-   const name=roundCandlePattern(b,last);if(name)livePattern=name+' · open / developing';
-  }
- }
+ const last=rows.at(-1),open=developingFive(t,d);
+ const developing=open&&roundCandlePattern(open,last);
+ const livePattern=developing?developing+' · open / developing':'';
  const closedPattern=roundCandlePattern(last,rows.at(-2));
- result.pattern=[livePattern|| (closedPattern?closedPattern+' · last close':''),roundFormation(rows,view.spot)].filter(Boolean).join(' · ')||'No eligible 1m formation';
- const rr=returns(rows.slice(-61)),sigma=sd(rr);
- if(!valid(sigma)||sigma<=0){result.reason='Recent verified volatility unavailable.';return result;}
+ result.pattern=[livePattern|| (closedPattern?closedPattern+' · last close':''),roundFormation(rows,view.spot)].filter(Boolean).join(' · ')||'No eligible 5m formation';
+ const rr=returns(analysisBars(60,t).slice(-61)),sigma=sd(rr);
+ if(rr.length<23||!valid(sigma)||sigma<=0){result.reason='Recent verified volatility unavailable.';return result;}
  const final=view.at>=c.close-60000;
  if(final&&(!view.minute||view.minute.have!==view.minute.elapsed)){result.reason='Verified '+(view.minute?.have??0)+' of '+(view.minute?.elapsed??0)+' elapsed seconds. No substitutes used.';return result;}
  // No drift unless short-term price, closed trend and actual tape agree.
  // An unvalidated formation label is journaled, not treated as direction.
- const trend=verifiedTrends(t,state.model).one,slope=mean(rr.slice(-5)),side=Math.sign(slope);
+ const trend=verifiedTrends(t,state.model).five,slope=mean(rr.slice(-5)),side=Math.sign(slope);
  const opposing=effortAt(t,d).warning||!rate||dominated(d)||view.minute?.quiet||pressureResponse(d,t);
  let drift=0;
  if(!opposing&&side&&directionSide(trend)===side&&side*rate.delta>=.20&&side*(rate.buy-rate.sell)>0)
@@ -3041,7 +3049,7 @@ function drawProjection(x){
  $('roundProjection').hidden=!x;
  set('roundRange',p?price(p.low)+' – '+price(p.high):'Range unavailable');
  set('roundScenario',p?'Median '+price(p.mid)+' · '+Math.round(p.share*p.n)+'/'+p.n+' simulated paths meet rounded target; no drift '+Math.round(p.baseShare*p.n)+'/'+p.n+'. '+x.reason:x?.reason||'');
- set('roundPattern',x?'1m pattern: '+x.pattern:'');
+ set('roundPattern',x?'5m pattern: '+x.pattern:'');
  const r=x?.rate,f=n=>(n>0?'+':'')+speedFormat.format(n);
  set('roundAccel',r?'Change vs prior 20s: buy '+f(r.buy)+' / sell '+f(r.sell)+' BTC/s. Rate-change acceleration: '+f(r.buyAccel)+' / '+f(r.sellAccel)+' BTC/s per 20s.':'Pressure acceleration: waiting for 3 complete trade windows.');
 }
@@ -3067,7 +3075,7 @@ function outlook(t,c,d){
  const first=d.prints[0],last=d.prints.at(-1);
  if(!last||t-last.t>PRESSURE_STALE||!(d.total>0)||!valid(d.total)||!valid(last.p)||last.p<=0)
   return waiting('No recent verified BTC trade.');
- const left=c.close-t,final=left<=60000,late=left<=300000;
+ const left=c.close-t,final=left<=60000;
  if(final&&d.at<c.close-60000)return waiting('Waiting for the first heartbeat of the final minute.');
  if(final&&t-d.at>2500)return waiting('The final-minute trade feed is behind. Waiting for a fresh update.');
  const spot=last.p,gap=spot-c.target,side=Math.sign(gap);
@@ -3086,16 +3094,12 @@ function outlook(t,c,d){
  const watch=msiRisk&&t>=msiRisk.at&&t-msiRisk.at<=msiFreshMs?msiRisk.watch:null;
  const movement=side*(spot-first.p),support=side>0?d.buy:d.sell;
  const warning=watch&&['developing','corroborated'].includes(watch.status)&&watch.side===side;
- let one,five;
+ let five;
  if(!final){
   const o=state.model;
-  one=verifiedTrends(t,o).one;
-  if(!valid(one)||!valid(o?.sigma)||o.sigma<=0)
-   return {...waiting('Checking the latest 1m close and recent volatility.'),...observation};
-  if(late){
-   five=confirmedFrame(300,t)?o.tf.find(x=>x.sec===300)?.m?.score:null;
-   if(!valid(five))return {...waiting('Waiting for a verified 5m trend.'),...observation};
-  }
+  five=verifiedTrends(t,o).five;
+  if(!valid(five)||!valid(o?.sigma)||o.sigma<=0)
+   return {...waiting('Checking the latest 5m close and recent volatility.'),...observation};
   // The existing baseline's no-drift spread scales with time to the
   // averaging window. A small gap should not look like a decisive lead.
   const spread=settlement(spot,c,o.sigma,0)?.dev;
@@ -3119,12 +3123,10 @@ function outlook(t,c,d){
  if(d.live15?.n>=5&&d.live15.total>0&&(side>0?d.live15.sell:d.live15.buy)/d.live15.total>=.60)
   return read(0,'The last 15s of trades oppose the full minute.','Reversal risk');
  if(!final){
-  if(directionSide(one)!==side)return read(0,trendReason(1,one,side,volume));
-  if(late&&directionSide(five)!==side)return read(0,trendReason(5,five,side,volume));
+  if(directionSide(five)!==side)return read(0,trendReason(5,five,side,volume));
  }
  return read(side,final?'The estimate stays '+sideOf(margin)+' target if spot holds. Trade pressure agrees.':
-  late?'The 1m and 5m trends agree with executed volume.':
-  'The 1m trend and trade pressure agree. The lead can still reverse.');
+  'The 5m trend and trade pressure agree. The lead can still reverse.');
 }
 
 // Historical candle replay: independent research only. It neither changes the
@@ -3303,9 +3305,9 @@ function recordPoint(round,c,t,seen,d,view,diagnostic,desk,forecast){
   const {s,label,spot,reason,volume}=view;
   const p=diagnostic.scenario;
   if(round.checkpointIssues?.[h])delete round.checkpointIssues[h];
-  round.points[h]={t,s,label,spot,reason,volume,through:d.at,scenario:p,pattern:diagnostic.pattern,rate:diagnostic.rate};
+  round.points[h]={chartSeconds:300,t,s,label,spot,reason,volume,through:d.at,scenario:p,pattern:diagnostic.pattern,rate:diagnostic.rate};
   const o=state.model;
-  const one=verifiedTrends(t,o).one,five=confirmedFrame(300,t)?o?.tf?.find(x=>x.sec===300)?.m?.score:null;
+  const one=confirmedFrame(60,t)?closedFrame(60,analysisBars(60,t)).m?.score:null,five=verifiedTrends(t,o).five;
   if(forecast){
    round.points[h].forecast=forecast;
    if(forecast.team)forecast.team.reviewV2=roleReview(archive,round,h,t,spot,forecast);
@@ -3484,10 +3486,10 @@ box.innerHTML=`
  </div>
  <div id="paired15" class="sub" style="margin-top:5px"></div>
  <div style="font-size:12px;line-height:1.55;overflow-wrap:anywhere;margin-top:5px">
-  <div style="color:#f2d6a0;margin-bottom:4px"><b>1m swing watch</b> · <span id="rejection15"></span></div>
+  <div style="color:#f2d6a0;margin-bottom:4px"><b>5m swing watch</b> · <span id="rejection15"></span></div>
   <b id="rapid15"></b><div id="rapidWindows"></div><div id="micro15"></div><div id="risk15"></div>
   <details><summary>Fast spot moves · how to read</summary>
-  Swing watch uses the current and previous two 1m candles. Possible exhaustion requires a rebound from the swing area, at least 60% opposing volume over 20s and a drop of at least 35% in that volume from the earlier 10s to the latest 10s. Only a later candle close can break the neckline. These warnings can pause paper entries. <br>Price change in basis points (1 bp = 0.01%). Checks run every 250 ms while visible. Three turns of at least 1 bp in up to 10 seconds flag instability. Provisional trades await heartbeat confirmation. A dash means insufficient history. Small turns use half the median absolute change between observed one-second closes, bounded at 0.15–0.60 bp (0.40 bp during warm-up). Crossings use every consecutive observed price on opposite sides of the target in up to 10s. Touches are separate. The estimated spot move scales one-minute volatility by the square root of remaining minutes. Thin means a gap within half that move. The last minute compares spot with the remaining average needed using estimated Coinbase samples. These are heuristics. Three crossings, three small turns near the target, or a halving of dominant volume with stalled price can pause paper entries. Spot turns and forecast flips are counted separately.</details>
+  Swing watch uses the current and previous two 5m candles. Possible exhaustion requires a rebound from the swing area, at least 60% opposing volume over 20s and a drop of at least 35% in that volume from the earlier 10s to the latest 10s. Only a later candle close can break the neckline. These warnings can pause paper entries. <br>Price change in basis points (1 bp = 0.01%). Checks run every 250 ms while visible. Three turns of at least 1 bp in up to 10 seconds flag instability. Provisional trades await heartbeat confirmation. A dash means insufficient history. Small turns use half the median absolute change between observed one-second closes, bounded at 0.15–0.60 bp (0.40 bp during warm-up). Crossings use every consecutive observed price on opposite sides of the target in up to 10s. Touches are separate. The estimated spot move scales one-minute volatility by the square root of remaining minutes. Thin means a gap within half that move. The last minute compares spot with the remaining average needed using estimated Coinbase samples. These are heuristics. Three crossings, three small turns near the target, or a halving of dominant volume with stalled price can pause paper entries. Spot turns and forecast flips are counted separately.</details>
  </div>
  <div id="decision15" hidden>
   <div style="display:flex;justify-content:space-between;gap:4px;flex-wrap:wrap;margin-top:5px;font-size:12px"><span id="confidence15"></span><b id="entry15"></b></div>
@@ -3505,7 +3507,7 @@ box.innerHTML=`
   <div id="deskWhy" style="color:#d8cbe9"></div>
  </div>
  <div id="roundGap"></div><div id="roundWhy"></div>
- <details id="turtleRanges"><summary>Breakout watch · 1m candles</summary>
+ <details id="turtleRanges"><summary>Breakout watch · 5m candles</summary>
   <div id="turtle20"></div><div id="turtle55"></div><div id="turtleGap"></div>
   <small>Coinbase spot · prior 20 and 55 closed candles. ATR measures recent movement, not settlement odds.</small>
  </details>
@@ -3526,7 +3528,7 @@ box.innerHTML=`
   <div id="roundRecord"></div>
   <p id="roundThrough"></p>
   <p>Set the target before a checkpoint and keep the tab visible. The first usable scenario within 10 seconds is saved. Forecast tiles show paper decisions. WAIT means no entry. Expand here for the original simulation leans, including those during WAIT. A low-confidence lean stays on WAIT. Older labels retain the original outlook. A late start or missing data can leave a checkpoint marked Missed.</p>
-  <p>Before the final minute, a paper entry lean needs movement away from the target, at least 60% supporting BTC volume and a matching 1m trend. With 5m left, the 5m trend must also agree. A narrow lead or a reversal warning can cancel a lean.</p>
+  <p>Before the final minute, a paper entry lean needs movement away from the target, at least 60% supporting BTC volume and a matching closed 5m trend throughout the round. A narrow lead or a reversal warning can cancel a lean.</p>
   <p>In the final minute the price test switches to the estimated average. Each completed second uses the latest verified Coinbase trade, up to 5 seconds old. The estimate assumes the last price holds for the remaining samples. The required average would bring the estimate exactly to target.</p>
   <p>Simulation uses recent verified 1m returns, a zero-drift comparator and a limited, decaying drift only when trend, trade imbalance and rate change agree. Quiet intervals can contribute up to three estimated seconds only after verified trades at the same price bracket a gap of at most 8 seconds. Estimates force WAIT. Other gaps pause forecasts. The scenario counts YES-proxy paths whose final average rounded to 2 decimals meets or exceeds the contract target. This uncalibrated share is not a win probability or official settlement. Wick and formation labels are observations; no formation alone changes the forecast.</p>
  <details id="paperReview" style="margin:10px 0;padding:10px;background:#171127;border:1px solid #594075;border-radius:9px;font-size:13px;line-height:1.5">
@@ -3560,7 +3562,7 @@ box.innerHTML=`
    <details><summary>Team trial vs original · verified results</summary>
    <details><summary>Sequence check · official results</summary>
     <small>Research only. Shows which forecasts the extra checks would withhold. The original paper decision stays active. Each horizon counts one checkpoint per contract. Missing context, splits and filtered calls are separate. Only verified Kalshi helper results qualify.</small>
-     <p>A closed minute must break the preceding 5m range or return inside after sweeping an edge. The next qualifying close must extend the move. The threshold is the stricter of the range edge and the breakout or sweep candle midpoint. Crossing it live is a warning. A close through it invalidates the setup. The last five closed minutes are checked.</p>
+     <p>A closed 5m candle must break the preceding 15m range or return inside after sweeping an edge. The next qualifying close must extend the move. The threshold is the stricter of the range edge and the breakout or sweep candle midpoint. Crossing it live is a warning. A close through it invalidates the setup. The last five closed 5m candles are checked.</p>
     <p>Repeated forecast flips, opposing trends with executed volume, a late rejection wick, conflicting books, exchange alerts and existing rapid warnings can withhold a direction. No WAIT is converted to an entry.</p>
    <p id="sequenceScores15" style="white-space:pre-line"></p></details>
    <p id="trialResults" style="white-space:pre-line"></p>
@@ -3694,7 +3696,7 @@ function drawHistory(c,t){
 }
 // Six local roles. Each uses the same snapshot as the 15m outlook.
 // The forecast never feeds back into the input signals or scenario paths.
-const deskRule='btc-desk-1';
+const deskRule='btc-desk-5m-2';
 let bulletin=null,newsCheck=0,newsBusy=false;
 function reviewNews(items){
  if(!Array.isArray(items))throw Error('Invalid incident list');
@@ -3712,16 +3714,17 @@ async function checkNews(t){
   bulletin={...reviewNews(data.incidents),at:now()};
  }catch{bulletin=null}finally{newsBusy=false}
 }
-function deskRead(c,t,d,v,x,rows,news){
+function deskRead(c,t,d,v,x,minutes,news){
+ const rows=analysisBars(300,t);
  const q=x?.scenario,side=v.s||0,final=c.close-t<=60000;
- const amount=rows.slice(-20).map(b=>b.v),avg=mean(amount);
+ const amount=minutes.slice(-20).map(b=>b.v),avg=mean(amount);
  const ratio=amount.length===20&&avg>0?d.total/avg:null;
  const bins=d.slices||[],votes=bins.map(b=>b.n>=2&&b.buy+b.sell>0?Math.sign(b.buy-b.sell):0);
  const agree=votes.filter(z=>z===side&&side).length;
  const trend=rows.length>=24?ribbonPoint(rows.slice(-24)):null;
  const scout=valid(ratio)?ratio.toFixed(2)+'× normal volume (60s vs 20 closed minutes)'+(ratio>=2?' · surge':''):'Volume baseline unavailable';
  const sentiment=v.volume+' · '+votes.map(z=>z>0?'buy':z<0?'sell':'mixed').join(' → ')+' (20s each)';
- const charts=trend?'1m ribbon '+(trend.side>0?'bullish':trend.side<0?'bearish':'flat')+' · '+(x?.pattern||'Pattern unavailable'):'Waiting for verified 1m candles';
+ const charts=trend?'5m ribbon '+(trend.side>0?'bullish':trend.side<0?'bearish':'flat')+' · '+(x?.pattern||'Pattern unavailable'):'Waiting for verified 5m candles';
  const newsText=news?news.text+' · checked '+clock(news.at):'Exchange notices unavailable · unchecked';
  let veto='';
  if(c.close%900000!==0)veto='Check the quarter-hour expiration.';
@@ -3729,7 +3732,7 @@ function deskRead(c,t,d,v,x,rows,news){
  else if(!side)veto=v.reason;
  else if(!q||!valid(q.share)||!valid(q.baseShare)||!trend||!valid(ratio))veto='Waiting for the average estimate and verified candles.';
  else if(side*(q.share-.5)<=0||side*(q.baseShare-.5)<=0)veto='The simulated finish does not agree under both assumptions.';
- else if(!final&&trend.side!==side)veto='The 1m ribbon conflicts with the lead.';
+ else if(!final&&trend.side!==side)veto='The 5m ribbon conflicts with the lead.';
  else if(!final&&ratio<.5)veto='Less than half the usual volume.';
  else if(agree<2||votes[2]===-side)veto='The last three 20s windows lack sustained support.';
  const s=veto?0:side;
@@ -4074,14 +4077,14 @@ function bias(s){return s===1?'UP':s===-1?'DOWN':s===0?'flat':'pending'}
 // A test uses only pivots known BEFORE its bar. The live bar can never
 // supply its own level, neckline or closed confirmation.
 function rejectionRead(rows,d,t){
- const start=Math.floor(t/60000)*60000;
- const unavailable={stage:'paused',label:'Waiting for verified 1m candles and trades'};
- if(rows.length<24||rows.at(-1).t!==start-60000||d?.status!=='ready'||!valid(d.at)||
+ const start=Math.floor(t/300000)*300000;
+ const unavailable={stage:'paused',label:'Waiting for verified 5m candles and trades'};
+ if(rows.length<24||rows.at(-1).t!==start-300000||d?.status!=='ready'||!valid(d.at)||
     d.at<start||d.at>t||t-d.at>2500||!d.prints?.length)return unavailable;
  const last=d.prints.at(-1);
  if(last.t>d.at||last.t<start||t-last.t>2500)return unavailable;
- const a=rows.slice(-36),n=a.length,live={t:start,c:last.p,l:last.p,h:last.p};
- for(const p of d.prints)if(p.t>=start){live.l=Math.min(live.l,p.p);live.h=Math.max(live.h,p.p)}
+ const a=rows.slice(-36),n=a.length,live=developingFive(t,d);
+ if(!live)return unavailable;
  const pv=pivots(a),bars=[...a,live],matches=[];
  for(const side of [1,-1]){
   const low=side===1,kind=low?'support':'resistance',edge=b=>low?b.l:b.h;
@@ -4294,18 +4297,18 @@ function trackForecast(old,key,t,side){
 }
 // Sequence v1 is an independent paper comparison. No new votes, drift or orders.
 // Reconstruct only from completed bars, using the range known at each setup's open.
-function sequenceSetup(minutes,fives,at,spot){
- const window=minutes.slice(-6);
+function sequenceSetup(fiveBars,quarterBars,at,spot){
+ const window=fiveBars.slice(-6);
  let event=null;
  for(let i=1;i<window.length;i++){
   const b=window[i],prev=window[i-1];
-  const anchor=fives.findLast(x=>x.t+300000<=b.t);
-  if(!anchor||anchor.t+600000<=b.t||b.t+60000>at||anchor.h<=anchor.l)continue;
+  const anchor=quarterBars.findLast(x=>x.t+900000<=b.t);
+  if(!anchor||anchor.t+1800000<=b.t||b.t+300000>at||anchor.h<=anchor.l)continue;
   if(event&&!event.invalidated){
    const sign=event.side;
-   if(sign*(b.c-event.limit)<=0)event.invalidated=b.t+60000;
+   if(sign*(b.c-event.limit)<=0)event.invalidated=b.t+300000;
    else if(!event.confirmed&&sign*(b.c-event.close)>0&&sign*(b.c-b.o)>0)
-    event.confirmed=b.t+60000;
+    event.confirmed=b.t+300000;
   }
   const above=b.h>anchor.h,below=b.l<anchor.l;
   if(above&&below){event=null;continue}
@@ -4319,7 +4322,7 @@ function sequenceSetup(minutes,fives,at,spot){
   const limit=side>0?Math.max(level,mid):Math.min(level,mid);
   // A weak close on the wrong side of the midpoint cannot start a continuation.
   if(side*(b.c-limit)<=0)continue;
-  event={at:b.t+60000,anchor:anchor.t,side,kind,level,limit,close:b.c};
+  event={at:b.t+300000,anchor:anchor.t,side,kind,level,limit,close:b.c};
  }
  if(!event)return null;
  const stage=event.invalidated?'invalidated':event.side*(spot-event.limit)<=0?'retest at risk':
@@ -4343,24 +4346,23 @@ function sequenceFilter(f,setup,context,flowSide,wick,flips,conflict){
 function sequenceReview(t,d,v,f,books,desk){
  if(!f||!v.ready||!freshTrendFeed(t,state.model)||d.status!=='ready'||!valid(d.at)||d.at>t||
     t-d.at>2500||!d.prints?.length||t-d.prints.at(-1).t>2500)return null;
- const start=Math.floor(t/60000)*60000;
+ const start=Math.floor(t/300000)*300000;
  if(d.at<start||d.prints.at(-1).t>d.at||d.slices?.length!==3)return null;
  const bars=[60,300,900,3600].map(sec=>analysisBars(sec,t));
  if(bars.some(a=>a.length<24||a.at(-1).t>=d.at))return null;
  const context=bars.slice(1).map((a,i)=>directionSide(closedFrame([300,900,3600][i],a).m?.score));
  if(!context.every(valid))return null;
- const setup=sequenceSetup(bars[0],bars[1].slice(-4),d.at,v.spot);
+ const setup=sequenceSetup(bars[1],bars[2].slice(-4),d.at,v.spot);
  const last=d.slices?.at(-1);
  const flowSide=last?.n>=3&&!dominated(d)&&Math.abs(last.buy-last.sell)>=.2*(last.buy+last.sell)?
   Math.sign(last.buy-last.sell):0;
  let wick=0;
  if(d.at-start>=40000&&flowSide===-f.side){
-  const live=d.prints.filter(p=>p.t>=start&&p.t<=d.at);
-  if(live.length>=4){
-   let hi=-Infinity,lo=Infinity;
-   for(const p of live){hi=Math.max(hi,p.p);lo=Math.min(lo,p.p)}
-   const retrace=f.side>0?hi-Math.max(live[0].p,v.spot):Math.min(live[0].p,v.spot)-lo;
-   if(hi-lo>=.5*atr(bars[0])&&retrace>(hi-lo)*.5)wick=f.side;
+  const live=developingFive(t,d);
+  if(live){
+   const {h:hi,l:lo,o}=live;
+   const retrace=f.side>0?hi-Math.max(o,v.spot):Math.min(o,v.spot)-lo;
+   if(hi-lo>=.5*atr(bars[1])&&retrace>(hi-lo)*.5)wick=f.side;
   }
  }
  return sequenceFilter(f,setup,context,flowSide,wick,f.forecastFlips,books.disagree||desk?.news==='alert');
@@ -4369,7 +4371,7 @@ function sequenceText(q){
  if(!q)return 'Waiting for current trades and consecutive closed candles';
  if(!Array.isArray(q.context)||q.context.length!==3)return 'Incomplete sequence record';
  const a=q.setup;
- const detail=a&&valid(a.level)&&valid(a.limit)?bias(a.side)+' '+a.kind+' at '+price(a.level)+' · '+a.stage+' · threshold '+price(a.limit):'No recent 5m boundary setup';
+ const detail=a&&valid(a.level)&&valid(a.limit)?bias(a.side)+' '+a.kind+' at '+price(a.level)+' · '+a.stage+' · threshold '+price(a.limit):'No recent 15m boundary setup';
  return (q.side?bias(q.side)+' forecast':'WAIT')+' · paper entry '+(q.entry?bias(q.entry):'WAIT')+' · '+(q.reason?q.reason+' · ':'')+detail+
   ' · 5m / 15m / 1h '+q.context.map(bias).join(' / ')+' · recent flow '+(q.flowSide?bias(q.flowSide):'mixed or thin');
 }
@@ -4380,7 +4382,7 @@ function sequenceScores(rows,t){
   let calls=0,correct=0,filteredGood=0,filteredBad=0,split=0,absent=0,removedEntries=0;
   for(const r of resolved){
    const p=r.points?.[h],f=p?.forecast,q=f?.sequence;
-   if(!scoredPoint(p,h,r)||!f||!Object.hasOwn(f,'sequence'))continue;
+   if(p?.chartSeconds!==300||!scoredPoint(p,h,r)||!f||!Object.hasOwn(f,'sequence'))continue;
    if(!q){absent++;continue}
    if(q.version!==1||![1,-1,0].includes(f.side)||![f.side,0].includes(q.side))continue;
    if(!f.side){split++;continue}
@@ -4394,10 +4396,10 @@ function sequenceScores(rows,t){
  }).join('\n');
 }
 
-// A minute close can take several heartbeats to verify. Pause the clock
+// A five-minute close can take several heartbeats to verify. Pause the clock
 // only while fresh, complete trades cover that boundary. No calls in the gap.
 function reviewClock(old,key,t,side,c,d,open,verified,epoch){
- const start=Math.floor(t/60000)*60000;
+ const start=Math.floor(t/300000)*300000;
  const validFeed=open&&d?.status==='ready'&&valid(d.at)&&d.at<=t&&t-d.at<=2500&&
   d.prints?.length>0&&d.prints.at(-1).t<=d.at&&t-d.prints.at(-1).t<=2500;
  const pending=side==null;
@@ -4453,10 +4455,10 @@ function assessTeam(desk,v,d,read,books,run){
 }
 function updateTeam(t,c,d,v,desk,read,books){
  const key=c.close+'|'+c.target+'|'+state.generation;
- streak=reviewClock(streak,key,t,read?.side,c,d,freshTrendFeed(t,state.model),confirmedFrame(60,t),pressureEpoch);
+ streak=reviewClock(streak,key,t,read?.side,c,d,freshTrendFeed(t,state.model),confirmedFrame(300,t),pressureEpoch);
  if(read)read.forecastFlips=streak?.flips?.length??0;
  const a=assessTeam(desk,v,d,read,books,streak);
- set('stability15',streak?.pause?'Direction timer paused · checking 1m close':streak?(streak.side?'Held '+streak.age+'s':'Mixed')+' · '+streak.flips.length+' forecast flips · up to 60s':'Direction history paused');
+ set('stability15',streak?.pause?'Direction timer paused · checking 5m close':streak?(streak.side?'Held '+streak.age+'s':'Mixed')+' · '+streak.flips.length+' forecast flips · up to 60s':'Direction history paused');
  set('team15','');
  if(!a){
   if(read){read.entry=0;if(read.side)read.confidence='Low';}
@@ -4536,7 +4538,7 @@ function trialScores(rows,t,verified=true){
   let n=0,calls=0,pairs=0,original=0,trial=0,changed=0,gained=0,lossA=0,lossB=0,scored=0;
   for(const r of resolved){
    const p=r.points?.[h],f=p?.forecast,b=f?.trial;
-   if(b?.version!==1||!scoredPoint(p,h,r))continue;
+   if(p?.chartSeconds!==300||b?.version!==1||!scoredPoint(p,h,r))continue;
    n++;
    if(!valid(b.share)||b.share<0||b.share>1)continue;
    scored++;lossA+=(p.scenario.share-r.outcome)**2;lossB+=(b.share-r.outcome)**2;
@@ -4572,7 +4574,7 @@ function roleReview(rows,round,h,t,spot,f){
  let matches=0;
  for(const r of settledTeams(rows,t)){
   const p=r.points?.[h],old=p?.forecast?.team;
-  if(r.close>=round.close||!old?.calls||!scoredPoint(p,h,r)||
+  if(p?.chartSeconds!==300||r.close>=round.close||!old?.calls||!scoredPoint(p,h,r)||
      Math.sign(p.spot-r.target)!==Math.sign(spot-round.target))continue;
   matches++;
   roleVotes(old).forEach((v,i)=>{
@@ -4592,7 +4594,7 @@ function roleAudit(done,h){
  let n=0,agree=0,hits=0,turns=0,wrong=0,pairs=0,base=0,weighted=0,chief=0,ties=0;
  for(const r of done){
   const p=r.points?.[h],a=p?.forecast?.team,q=a?.reviewV2;
-  if(!q||!scoredPoint(p,h,r)||![-1,1].includes(a.lead))continue;
+  if(p?.chartSeconds!==300||!q||!scoredPoint(p,h,r)||![-1,1].includes(a.lead))continue;
   const right=+(+(a.lead>0)===r.outcome);
   n++;
   if(q.agree){agree++;hits+=right}
@@ -4611,20 +4613,20 @@ function teamScores(archive,t){
   let bad=0,good=0,alerts=0,flips=0,n=0;
   for(const r of done){
    const p=r.points?.[h],a=p?.forecast?.team;
-   if(!a?.calls||!scoredPoint(p,h,r))continue;
+   if(p?.chartSeconds!==300||!a?.calls||!scoredPoint(p,h,r))continue;
    n++;alerts+=+(a.news==='alert');flips+=+(a.flips>=2);
    const votes=[a.lead,a.calls.scout,a.calls.sentiment,a.calls.chart,a.calls.venue,a.decision];
    Object.values(stats).forEach((row,i)=>{const x=votes[i];if(x===1||x===-1){row[1]++;row[0]+=+(+(x>0)===r.outcome)}});
    if(a.priorEntry&&!a.decision){if(+(a.priorEntry>0)===r.outcome)good++;else bad++}
   }
-  return h/60+'m · '+(n?n+' resolved reviews\n'+Object.entries(stats).filter(([,v])=>v[1]).map(([k,v])=>k+' '+v[0]+'/'+v[1]).join(' · ')+'\nNew filters withheld '+good+' correct and '+bad+' wrong entries · '+alerts+' exchange alerts · '+flips+' unstable readings'+roleAudit(done,h):'No verified team readings');
+  return h/60+'m · '+(n?n+' resolved reviews\n'+Object.entries(stats).filter(([,v])=>v[1]).map(([k,v])=>k+' '+v[0]+'/'+v[1]).join(' · ')+'\nNew filters withheld '+good+' correct and '+bad+' wrong entries · '+alerts+' exchange alerts · '+flips+' unstable readings'+roleAudit(done,h):'No verified 5m team readings');
  }).join('\n\n');
 }
 
 function paint(t,d){
  const live=state.mode==='live'&&replayClock===null;
- const rejection=live&&freshTrendFeed(t,state.model)&&confirmedFrame(60,t)?
-  rejectionRead(analysisBars(60,t),d,t):{stage:'paused',label:'Waiting for a fresh 1m chart'};
+ const rejection=live&&freshTrendFeed(t,state.model)&&confirmedFrame(300,t)?
+  rejectionRead(analysisBars(300,t),d,t):{stage:'paused',label:'Waiting for a fresh 5m chart'};
  set('rejection15',rejection.label);
  const books=compareBooks(t);set('paired15',live?books.text:'Live comparison paused');
  set('flowResponse',live?pressureResponse(d,t):'');
