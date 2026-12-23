@@ -2683,13 +2683,16 @@ async function requestAsk(r,p){
  }catch{}finally{clearTimeout(timer)}
 }
 function reportPaper(rows,t,verified){
- const done=validationRoster(rows).unique.filter(r=>r.close<=t&&isResolved(r)&&
-  (r.outcomeSource==='Kalshi helper'&&valid(r.settlementPrice))===verified);
+ const roster=validationRoster(rows).unique;
+ // Use the same settlement and duplicate checks as the team benchmark.
+ const done=verified?settledTeams(rows,t).filter(r=>roster.includes(r)):
+  roster.filter(r=>r.close<=t&&isResolved(r)&&r.outcomeSource!=='Kalshi helper');
  return checkpoints.map(h=>{
+  const bands=['Under 40¢','40¢ to <60¢','60¢ and up'].map(label=>({label,n:0,w:0,cost:0}));
   let withheld=0,saved=0,pricedHolds=0,difference=0;
   let calls=0,hits=0,wait=0,split=0,miss=0,avoid=0,entries=0,priced=0,fees=0,net=0,manual=0,skipped=0,plus=0,minus=0;
   for(const r of done){
-   const p=r.points[h],f=p?.forecast;
+   const p=r.points?.[h],f=p?.forecast;
    if(!scoredPoint(p,h,r)||!f||![-1,0,1].includes(f.side)||!(f.entry===0||f.entry===f.side))continue;
    const win=+(f.side>0)===r.outcome;
    if(f.side){calls++;hits+=+win}else split++;
@@ -2702,10 +2705,17 @@ function reportPaper(rows,t,verified){
    const a=f.side>0?q.y:q.n,fee=feeUnits(a),delta=(win?10000:0)-a-fee;
    if(blocked&&q.source==='helper'){pricedHolds++;difference-=delta}
    if(!f.entry){skipped++;plus+=+(delta>0);minus+=+(delta<0);continue}
+   if(verified&&q.source==='helper'){
+    const b=bands[a<4000?0:a<6000?1:2];
+    b.n++;b.w+=+win;b.cost+=a+fee;
+   }
    priced++;manual+=+(q.source==='manual');fees+=fee;net+=delta;
   }
+  const breakdown=bands.filter(b=>b.n).map(b=>
+   '\n'+b.label+' · '+b.w+'/'+b.n+' won ('+(100*b.w/b.n).toFixed(1)+'%) · break-even '+(b.cost/(100*b.n)).toFixed(2)+'% · net '+units(10000*b.w-b.cost)).join('');
   return h/60+'m left · '+(calls?hits+'/'+calls+' right ('+(100*hits/calls).toFixed(1)+'%)':'No scored calls')+
    '\n'+priced+'/'+entries+' entries priced'+(priced?' · '+manual+' manual · fees '+units(fees)+' · net '+units(net):' · net —')+
+   (verified&&priced?'\nHelper asks only · '+(priced-manual)+' entries'+breakdown:'')+
    '\nWAIT '+wait+' · '+miss+' right / '+avoid+' wrong / '+split+' split'+'\nNew guard · '+saved+' wrong calls avoided / '+(withheld-saved)+' correct calls missed · '+pricedHolds+' helper-priced skips'+(pricedHolds?' · paper net change '+units(difference):'')+(skipped?' · priced skips '+plus+' gains / '+minus+' losses':'');
  }).join('\n\n');
 }
@@ -3481,6 +3491,7 @@ box.innerHTML=`
   <p id="askNote" role="status"></p>
   <p>Keep this tab visible with the target set. Enter both current asks within 15s after each saved forecast, or enable the updated computer helper for a snapshot within 5s. First pair locks at receipt. Quotes can lag. Missing pairs stay unpriced.</p>
   <b>Helper settlement results</b>
+  <p>Price groups use only automated asks and verified settlements. Each group compares wins with the average cost including estimated fees. Manual asks count only in the totals. Small samples can be misleading.</p>
   <p id="paperOfficial" style="white-space:pre-line"></p>
   <details><summary>Manual or imported results · unverified</summary><p id="paperOther" style="white-space:pre-line"></p></details>
   <p>Each time is a separate test. One simulated contract at the displayed ask, held to settlement. Estimated general taker fee at 1×, rounded up to $0.0001. No fill guarantee or slippage model. Cost equals the break-even win rate in percent when expressed in cents.</p>
