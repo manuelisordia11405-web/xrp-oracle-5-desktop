@@ -3249,6 +3249,7 @@ function recordPoint(round,c,t,seen,d,view,diagnostic,desk,forecast){
   const one=verifiedTrends(t,o).one,five=confirmedFrame(300,t)?o?.tf?.find(x=>x.sec===300)?.m?.score:null;
   if(forecast){
    round.points[h].forecast=forecast;
+   if(forecast.team)forecast.team.reviewV2=roleReview(archive,round,h,t,spot,forecast);
    $('askY').value=$('askN').value='';set('askNote','');previewCost();
    requestAsk(round,round.points[h]);
   }
@@ -3507,7 +3508,7 @@ box.innerHTML=`
    <p>The main score uses new checkpoints with matching Kalshi helper results. Manual and imported outcomes are shown separately. Direction compares the two forecasts when both called a side. Lower squared error is better and includes close splits with simulations. Missing evidence and waits without simulations are excluded from that score. These are experimental path shares. Paper entries and costs are tracked separately.</p></details>
    <details><summary>Role results · correct / directional calls</summary>
    <p id="teamResults" style="white-space:pre-line"></p>
-   <p>Only new saved checkpoints with a directional forecast and a resolved outcome. Neutral and missing readings are excluded per role. Scout, sentiment, charts and paired quotes describe momentum. We compare them with settlement direction to test their usefulness. News flags incidents and the Skeptic reviews entries. No automatic weight tuning.</p></details>
+   <p>Only directional forecasts with matching Kalshi helper settlements count. The 1s filter counts only entries that passed all other checks at the checkpoint. Neutral and missing readings are excluded per role. Scout, sentiment, charts and paired quotes describe momentum. We compare them with settlement direction to test their usefulness. News flags incidents and the Skeptic reviews entries. Research weights use earlier results at the same time remaining and side of target. Each role needs 20 matching calls to change weight. Trade flow counts once. Two changed weights are required for comparison. Weights never change paper entries.</p></details>
    <details><summary>Forecast vs paper entry · new checkpoints</summary>
     <p id="forecastAudit" style="white-space:pre-line"></p>
     <p>Each horizon is scored separately after manual resolution. Confidence is moderate only when the entry agrees, both simulation shares favor that side by at least 15 points over 50%, exchange notices were checked and no pressure or quiet-period flag applies. New reviews also require paired exchange agreement and a steady direction for moderate confidence. Otherwise it is low. Split paths give no direction.</p>
@@ -4107,14 +4108,14 @@ function rapidScan(t,h,head,anchor,tape,c=null){
  }
  if(!rows.length)return pause('Collecting trades');
  const spans=[1,3,5,10].map(sec=>{
-  let buy=0,sell=0,n=0;
+  let buy=0,sell=0,n=0,largest=0;
   for(const x of rows){
    if(x.at<=t-sec*1000){
     if(t-sec*1000-x.at>2500)return null;
     const bp=10000*(last.p/x.p-1);
-    return {sec,n,buy,sell,bp,side:Math.abs(bp)>=1?Math.sign(bp):0};
+    return {sec,n,buy,sell,largest,bp,side:Math.abs(bp)>=1?Math.sign(bp):0};
    }
-   n++;if(x.aggressor==='buy')buy+=x.v;else sell+=x.v;
+   n++;largest=Math.max(largest,x.v);if(x.aggressor==='buy')buy+=x.v;else sell+=x.v;
   }
   return null;
  });
@@ -4141,9 +4142,19 @@ function rapidScan(t,h,head,anchor,tape,c=null){
  return {ready:true,at:last.at,observed:t,id:end,spans,turns,lastTurn,dir,fast,pattern,unstable,
   micro:microTape(rows,t,c),divergence:!!divergence,seconds:Math.min(10,(t-prev)/1000),provisional:end>h.id};
 }
+// A short-lived veto only. Do not turn an opposing tick into an opposite call.
+function earlyTurn(r,side){
+ const w=r?.spans?.[0];
+ if(!side||!r?.ready||!Number.isFinite(r.observed)||r.provisional||r.unstable||r.fast===-side||!w||
+    w.sec!==1||w.n<4||w.bp*side> -1||r.dir!==-side||
+    !Number.isFinite(r.lastTurn)||r.lastTurn<r.observed-1000||r.lastTurn>r.observed)return false;
+ const total=w.buy+w.sell,against=side>0?w.sell:w.buy;
+ return total>0&&w.largest<=total*.5&&against>=total*.7;
+}
 function rapidGuard(r,side){
  if(!r.ready)return r.reason;
  if(r.unstable)return 'Unstable market · '+r.turns+' spot reversals';
+ if(earlyTurn(r,side))return 'Fresh 1s turn against forecast with trade support';
  if(side&&r.fast===-side)return '1s and 3s price moves oppose the forecast';
  return '';
 }
@@ -4367,6 +4378,11 @@ function updateTeam(t,c,d,v,desk,read,books){
  }
  // Preserve the exact old decision before adding one shared veto.
  const reason=caution(read.risk,read.rapid?.micro,read.side);
+ // Replay all other gates on the same snapshot to isolate this veto's effect.
+ if(!reason&&earlyTurn(read.rapid,read.side)){
+  const baseline={...read,fastHold:rejectionGuard(read.rejection,read.side)};
+  a.turnOnly=!!assessTeam(desk,v,d,baseline,books,streak)?.decision;
+ }
  read.guardV1={before:a.decision,reason};
  if(reason){
   a.challenges.push(reason);a.block=true;a.decision=0;
@@ -4450,8 +4466,60 @@ function trialScores(rows,t,verified=true){
    (scored?'\nSquared error on '+scored+' simulations · original '+(lossA/scored).toFixed(3)+' · trial '+(lossB/scored).toFixed(3):''):'Awaiting results');
  }).join('\n\n');
 }
+// Only prior verified results, one contract per close. Manual labels never train weights.
+function settledTeams(rows,t){
+ const unique=new Map();
+ for(const r of rows)if(r&&valid(r.close))unique.set(r.close,unique.has(r.close)?null:r);
+ return [...unique.values()].filter(r=>r&&r.close%900000===0&&r.close<=t&&
+  r.outcomeSource==='Kalshi helper'&&isResolved(r)&&valid(r.resolvedAt)&&
+  r.resolvedAt>=r.close&&r.resolvedAt<=t&&valid(r.target)&&r.target>0&&
+  valid(r.settlementPrice)&&r.settlementPrice>0&&
+  +(roundedCents(r.settlementPrice)>=roundedCents(r.target))===r.outcome);
+}
+// Combine correlated tape votes once. The Skeptic and news can veto but never vote.
+function roleVotes(a){
+ const {scout,sentiment,chart,venue}=a.calls;
+ return [a.lead,Math.sign(scout+sentiment),chart,venue].map(x=>x===1||x===-1?x:0);
+}
+function roleReview(rows,round,h,t,spot,f){
+ const a=f.team, votes=roleVotes(a), tally=votes.map(()=>[0,0]);
+ let matches=0;
+ for(const r of settledTeams(rows,t)){
+  const p=r.points?.[h],old=p?.forecast?.team;
+  if(r.close>=round.close||!old?.calls||!scoredPoint(p,h,r)||
+     Math.sign(p.spot-r.target)!==Math.sign(spot-round.target))continue;
+  matches++;
+  roleVotes(old).forEach((v,i)=>{
+   if(!votes[i]||votes[i]!==v)return;
+   tally[i][1]++;tally[i][0]+=+(+(v>0)===r.outcome);
+  });
+ }
+ // Shrink toward equal weights and cap changes at 25%. Research only.
+ const weights=tally.map(([wins,n])=>n<20?1:1+Math.max(-.25,Math.min(.25,(2*wins-n)/(n+20))));
+ const trained=weights.filter(w=>w!==1).length>=2;
+ const score=votes.reduce((sum,v,i)=>sum+v*weights[i],0);
+ const equal=Math.sign(votes.reduce((sum,v)=>sum+v,0));
+ return {matches,weights,equal,weighted:trained?(Math.abs(score)<.1?0:Math.sign(score)):null,
+  turn:earlyTurn(f.rapid,f.side),agree:f.confidence==='Moderate'};
+}
+function roleAudit(done,h){
+ let n=0,agree=0,hits=0,turns=0,wrong=0,pairs=0,base=0,weighted=0,chief=0,ties=0;
+ for(const r of done){
+  const p=r.points?.[h],a=p?.forecast?.team,q=a?.reviewV2;
+  if(!q||!scoredPoint(p,h,r)||![-1,1].includes(a.lead))continue;
+  const right=+(+(a.lead>0)===r.outcome);
+  n++;
+  if(q.agree){agree++;hits+=right}
+  if(q.turn&&a.turnOnly){turns++;wrong+=1-right}
+  if(q.weighted==null)continue;
+  if(!q.equal||!q.weighted){ties++;continue}
+  pairs++;chief+=right;base+=+(+(q.equal>0)===r.outcome);weighted+=+(+(q.weighted>0)===r.outcome);
+ }
+ return n?'\nModerate correct '+hits+'/'+agree+' · 1s filter alone withheld wrong / correct '+wrong+' / '+(turns-wrong)+
+  '\nResearch · Chief / equal / weighted wins '+chief+' / '+base+' / '+weighted+' on '+pairs+' matched calls · '+ties+' ties excluded · '+(n-pairs-ties)+' warming up':'';
+}
 function teamScores(archive,t){
- const done=validationRoster(archive).unique.filter(r=>r.close<=t&&isResolved(r));
+ const done=settledTeams(archive,t);
  return checkpoints.map(h=>{
   const stats={Chief:[0,0],Scout:[0,0],Sentiment:[0,0],Charts:[0,0],Books:[0,0],Entry:[0,0]};
   let bad=0,good=0,alerts=0,flips=0,n=0;
@@ -4463,7 +4531,7 @@ function teamScores(archive,t){
    Object.values(stats).forEach((row,i)=>{const x=votes[i];if(x===1||x===-1){row[1]++;row[0]+=+(+(x>0)===r.outcome)}});
    if(a.priorEntry&&!a.decision){if(+(a.priorEntry>0)===r.outcome)good++;else bad++}
   }
-  return h/60+'m · '+(n?n+' resolved reviews\n'+Object.entries(stats).filter(([,v])=>v[1]).map(([k,v])=>k+' '+v[0]+'/'+v[1]).join(' · ')+'\nNew filters withheld '+good+' correct and '+bad+' wrong entries · '+alerts+' exchange alerts · '+flips+' unstable readings':'No resolved team readings');
+  return h/60+'m · '+(n?n+' resolved reviews\n'+Object.entries(stats).filter(([,v])=>v[1]).map(([k,v])=>k+' '+v[0]+'/'+v[1]).join(' · ')+'\nNew filters withheld '+good+' correct and '+bad+' wrong entries · '+alerts+' exchange alerts · '+flips+' unstable readings'+roleAudit(done,h):'No verified team readings');
  }).join('\n\n');
 }
 
@@ -4543,7 +4611,7 @@ function paint(t,d){
   const hold=rapidGuard(rapid,trial.side)||rejectionGuard(rejection,trial.side)||(forecast.forecastFlips>=2?'Repeated forecast flips':'');
   if(hold)trial={...trial,unfilteredSide:trial.side,side:0,reason:hold};
  }
- lastReview=forecast?{contract:c,risk,at:d.at,side:forecast.side,trial:trial.side}:null;
+ lastReview=forecast?{contract:c,risk,at:d.at,side:forecast.side,trial:trial?.side||0}:null;
  if(forecast)forecast.trial=trial;
  const seq=sequenceReview(t,d,view,forecast,books,desk);
  if(forecast)forecast.sequence=seq;
