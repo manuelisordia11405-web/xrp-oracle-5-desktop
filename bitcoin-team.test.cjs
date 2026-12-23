@@ -57,3 +57,31 @@ for(const side of [-1,1]){
  }
 }
 console.log('Isolated veto and overlapping warnings passed.');
+
+{
+const review=Function('const valid=Number.isFinite,grace=10000,checkpoints=[600];'+
+ slice('const scenarioRule=', 'const roundedCents=')+slice('const roundedCents=', '\n')+
+ slice('function scoredPoint(', 'function validationMetrics(')+slice('function settledTeams(', '// Combine correlated')+
+ slice('function feeUnits(', 'function lockQuote(')+slice('function reportPaper(', 'function latestPoint(')+'return reportPaper')();
+function sample(i,a,side=1,outcome=1){
+ const close=900000*i,t=close-600000;
+ return {close,target:100,resolvedAt:close+1,settlementPrice:outcome?100:99,outcome,outcomeSource:'Kalshi helper',
+ points:{600:{t,through:t,spot:99,scenario:{rule:'KXBTC15M-2dp-at-least',share:.5,baseShare:.5,low:98,high:102},
+ forecast:{side,entry:side},quote:{source:'helper',at:t+5000,y:side>0?a:10000-a,n:side<0?a:10000-a}}}};
+}
+const batch=[sample(1,2000),sample(2,4000,-1),sample(3,6000,-1,0),sample(4,5000),sample(5,5000),sample(6,5000)];
+batch[3].points[600].quote.source='manual';
+batch[4].points[600].forecast.entry=0;
+batch[5].points[600].quote.at++;
+const output=review(batch,9e7,true);
+assert.ok(output.includes('4/5 entries priced · 1 manual'));
+assert.ok(output.includes('Helper asks only · 3 entries'));
+assert.ok(output.includes('Under 40¢ · 1/1 won (100.0%) · break-even 21.12% · net $0.7888'));
+assert.ok(output.includes('40¢ to <60¢ · 0/1 won (0.0%) · break-even 41.68% · net −$0.4168'));
+assert.ok(output.includes('60¢ and up · 1/1 won (100.0%) · break-even 61.68% · net $0.3832'));
+const excluded=[sample(7,2500),sample(7,2500),{...sample(8,2500),resolvedAt:1},{...sample(9,2500),resolvedAt:1e8},{...sample(10,2500),settlementPrice:99},{...sample(11,2500),outcomeSource:'Manual'}];
+assert.ok(review(excluded,9e7,true).includes('No scored calls'));
+assert.ok(review(excluded,9e7,false).includes('1/1 right'));
+assert.ok(!review(excluded,9e7,false).includes('Under 40'));
+console.log('Price groups, fees, manual separation, WAIT, stale quotes and settlement exclusions passed.');
+}
