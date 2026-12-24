@@ -276,6 +276,19 @@ aside #liveReversals{border-left:3px solid #28caff}
 #btcScore{font-size:32px;color:var(--move,#bbcaeb)}
 #moveLabel{color:var(--move,#bbcaeb);font:800 14px/22px system-ui;letter-spacing:.08em}
 #moveNote{height:18px;font-variant-numeric:tabular-nums}
+ 
+#moveLabel,#moveNote,#bookPanel[hidden]{display:none!important}
+body:not(.allIndicators) :is(#btcNeon .trendSummary,#btcNeon .spot-tape,#spotSplit,#flowContext,.mainchart>details,.right>.lower,#terminalResearch,#volumeCompare,#liveReversals){display:none!important}
+#btcNeon svg{max-width:240px}
+#btcNeon #btcScore{font-size:27px}
+#focusRead{margin-top:15px;font:14px/1.4 system-ui;color:#c2cfe5}
+#focusRead>div{display:flex;justify-content:space-between;gap:4px;padding:9px 0;border-top:1px solid #324772}
+#focusRead b{color:white;font-variant-numeric:tabular-nums}
+#focusRead section{background:#152749;border-radius:10px;padding:12px;height:110px;overflow:auto;color:#eef4ff}
+#focusRead strong{display:block;color:#79ebee;margin-bottom:5px}
+#focusToggle{width:100%;margin-top:10px}
+@media(min-width:1001px){.layout{grid-template-columns:minmax(0,2fr) minmax(345px,1fr)}}
+@media(max-width:700px){.chartwrap{height:335px}#focusRead{font-size:13px}}
 </style></head><body><header><div><h1>BTC ORACLE <span>TERMINAL / PURPLE EDITION</span></h1><div class="sub">KXBTC15M / EARLY MOVEMENT RADAR / PAPER ONLY</div></div><div class="controls"><span class="pill" id="modeBadge">CONNECTING</span><span class="pill" id="feedBadge">FEED —</span><button id="liveBtn">Live</button><button id="demoBtn">Demo</button><button id="voiceBtn">Voice: off</button><button id="reconnect">Reconnect</button></div></header><div class="terminal-top">NEW PURPLE MOBILE TERMINAL · Browser data and existing diagnostics are experimental and may be unavailable. No verified settlement prediction. New model panels remain blank until validated. <a href="./terminal-mobile.html">XRP website</a></div><div role="status" style="background:#392c1f;color:#ffe3b0;border-bottom:1px solid #a47942;padding:12px 16px;font:600 14px system-ui">RESEARCH ONLY — this legacy dashboard is not connected to the independently trained Colab worker. Do not treat its experimental scores as verified live Kalshi predictions. <a href="./research.html" style="color:#b9d9ff">Open XRP research status</a>.</div><main class="layout"><aside><div class="card" id="btcNeon"><div class="label">Market direction · spot</div><div id="direction" class="big no">—</div><div id="alignment" class="sub">Waiting for candles</div><div class="bar"><div id="biasBar"></div></div><div class="btcLegend">Coinbase · 1 second · 250 ms refresh</div><div class="spot-desk"><div id="spotMeter" class="spot-meter" hidden role="img" aria-label="Waiting for live trades"><svg viewBox="0 0 240 126" aria-hidden="true" focusable="false">
 <defs><linearGradient id="btcSpectrum"><stop stop-color="#fc39d9"/><stop offset=".28" stop-color="#ff8196"/><stop offset=".5" stop-color="#ffdb55"/><stop offset=".74" stop-color="#67e87f"/><stop offset="1" stop-color="#00f8ae"/></linearGradient></defs>
 <g transform="translate(20 7)">
@@ -284,7 +297,7 @@ aside #liveReversals{border-left:3px solid #28caff}
 <line id="liveHand" x1="100" y1="94" x2="100" y2="14" stroke="#48caff" stroke-linecap="round" stroke-width="3.6" style="visibility:hidden;filter:drop-shadow(0 0 4px #008fff)"/>
 <circle cx="100" cy="94" r="8" fill="#092957" stroke="#37baff" stroke-width="2"/><circle cx="100" cy="94" r="3" fill="#abfaff"/>
 </g>
-<g text-anchor="middle" font-family="monospace" font-size="8" font-weight="bold"><text x="40" y="122" fill="#ff76d9">−0.05%</text><text x="120" y="122" fill="#ffdf76">0%</text><text x="200" y="122" fill="#42ffad">+0.05%</text></g></svg>
+<g text-anchor="middle" font-family="monospace" font-size="8" font-weight="bold"><text x="40" y="122" fill="#ff76d9">BEAR</text><text x="120" y="122" fill="#ffdf76">MIXED</text><text x="200" y="122" fill="#42ffad">BULL</text></g></svg>
 <div id="btcScore">—</div><div id="moveLabel">CONNECTING</div><div id="moveNote" class="sub"></div></div>
 <div class="trendSummary"><strong id="primaryFive">5M · Checking</strong> <span>7 TF</span> <b id="trendPoints">—</b><div id="spotMeterValue">—</div><div class="sub" id="spotMeterCaption">Closed-candle alignment · waiting for data</div></div><div class="spot-tape"><div class="label">Executed trades · 60s</div><div id="spotTapeValue" class="medium no">—</div><div class="btcTiles">
 <div>Buy volume<b id="btcBuy">—</b></div><div>Sell volume<b id="btcSell">—</b></div>
@@ -595,7 +608,7 @@ function mountLiveFlow(){
   '</tbody></table><div id="speedNote" class="sub"></div>';
  $('flowNote').after(speed);
  const header=$('spotMeter').closest('.card').querySelector('.label');
- header.textContent='BTC · Live price movement';
+ header.textContent='BTC · 5m direction';
  const split=document.createElement('div');split.id='spotSplit';split.className='sub';
  $('spotMeter').parentElement.after(split);
 }
@@ -4233,34 +4246,82 @@ function recordBurst(r,c,t){
  if(!key||!r.ready||!r.unstable||r.lastTurn<c.open)return;
  if(!burstPeak||r.turns>burstPeak.turns)burstPeak={turns:r.turns,at:r.lastTurn};
 }
-// Display only. Scale the one-second Coinbase return linearly, with
-// endpoints at +/-5 basis points. Keep the numeric return uncapped.
-function paintLiveHand(r){
- const meter=$('spotMeter'),hand=$('liveHand');
- const w=r.ready&&r.spans[0],three=r.ready&&r.spans[1];
- const ok=w&&w.n>0&&Number.isFinite(w.bp)&&r.observed-r.at<1000;
- hand.style.visibility=ok?'visible':'hidden';
- const pct=bp=>(bp>=.05?'+':'')+(Math.abs(bp)<.05?0:bp/100).toFixed(3)+'%';
- const value=ok?pct(w.bp):'—';
- const label=!ok?'PAUSED':r.unstable?'CHOPPY':!w.side?'LITTLE CHANGE':
-   (w.side>0?'↑ UP':'↓ DOWN')+(three?.side===-w.side?' · AGAINST 3s':'');
- const note=ok?('3s '+(three?.n?pct(three.bp):'—')+(r.provisional?' · Provisional':'')):
-   (!r.ready?r.reason:'Waiting for fresh 1s trades');
- const color=!ok||!w.side?'#bbcaeb':r.unstable?'#ffcf66':w.side>0?'#49f5bf':'#ff89af';
- if(ok){
-  const angle=Math.max(-1,Math.min(1,w.bp/5))*Math.PI/2;
-  hand.setAttribute('x2',(100+80*Math.sin(angle)).toFixed(2));
-  hand.setAttribute('y2',(94-80*Math.cos(angle)).toFixed(2));
-  hand.setAttribute('stroke',color);
- }
+// Display only. Closed trend drives the needle. Fast checks still guard paper entries.
+const panel=$('btcNeon');
+panel.querySelector('.btcLegend').textContent='Coinbase · closed 5m trend';
+const focus=document.createElement('div');
+focus.id='focusRead';
+focus.innerHTML='<div>Momentum · 30s <b id="pace5"></b></div><div>Reversal watch <b id="risk5"></b></div><div>Executed · 60s <b id="share5"></b></div><section><strong>Analyst</strong><div id="summary5"></div></section>';
+$('spotMeter').after(focus);
+const expand=document.createElement('button');
+expand.id='focusToggle';
+expand.textContent='Show indicators';
+expand.setAttribute('aria-expanded','false');
+expand.onclick=()=>{
+ const open=document.body.classList.toggle('allIndicators');
+ expand.setAttribute('aria-expanded',String(open));
+ expand.textContent=open?'Hide indicators':'Show indicators';
+ if(state.model)draw(state.model);
+};
+focus.after(expand);
+$('toggleBook').onclick=()=>{
+ const el=$('bookPanel'),open=el.hidden;
+ el.hidden=!open;
+ el.classList.toggle('mobile-open',open);
+ el.parentElement.style.gridTemplateColumns=open?'':'minmax(0,1fr)';
+ $('toggleBook').setAttribute('aria-expanded',String(open));
+ if(state.model)draw(state.model);
+};
+$('bookPanel').hidden=false;
+$('toggleBook').click();
+function paintFocus(t,d,swing){
+ const live=state.mode==='live'&&replayClock===null;
+ const online=live&&freshTrendFeed(t,state.model);
+ const side=online?directionSide(verifiedTrends(t,state.model).five):null;
+ const label=!live?'Preview':!state.wsOpen?'Offline':!msiLive(t)||document.hidden?'No fresh spot':
+  !online||side===null?'Checking':side>0?'Bullish':side<0?'Bearish':'Mixed';
+ const hand=$('liveHand'),meter=$('spotMeter');
+ const color=side>0?'#49f5bf':side<0?'#ff89af':'#cad7ef';
+ hand.style.visibility=side===null?'hidden':'visible';
+ hand.setAttribute('x2',100+side*66);
+ hand.setAttribute('y2',side?49:14);
+ hand.setAttribute('stroke',color);
  meter.style.setProperty('--move',color);
- writeFlow('btcScore',value);writeFlow('moveLabel',label);writeFlow('moveNote',note);
- meter.setAttribute('aria-label','BTC spot change over 1 second. '+value+' '+label+'. '+note);
+ writeFlow('btcScore',label);
+ meter.setAttribute('aria-label','Closed five-minute trend · '+label);
+ const ok=online&&d.status==='ready'&&d.total>0;
+ const qualified=ok&&!dominated(d)&&d.n>=5;
+ const net=qualified?(d.buy-d.sell)/d.total:0;
+ const lead=Math.abs(net)>=.2?Math.sign(net):0;
+ const speed=qualified&&d.speeds?.[2];
+ const delta=speed&&(speed.buy.current-speed.sell.current);
+ const prior=speed&&(speed.buy.previous-speed.sell.previous);
+ const pace=!speed?'—':!delta?'Even':(delta>0?'Buying':'Selling')+
+  (delta*prior<0?' took lead':Math.abs(delta)>Math.abs(prior)?' faster':Math.abs(delta)<Math.abs(prior)?' slower':' steady');
+ const watch=side!==null&&online&&swing?.side&&swing.stage!=='testing'&&swing.side*side<=0;
+ const opposed=lead*side<0;
+ writeFlow('pace5',pace);
+ writeFlow('share5',!ok?'—':dominated(d)?'One large trade':d.n<5?'Few trades':
+  d.buy===d.sell?'Even':(100*Math.max(d.buy,d.sell)/d.total).toFixed(1)+'% '+(d.buy>d.sell?'buy':'sell'));
+ writeFlow('risk5',side===null?'—':watch?'Swing alert':opposed?'Opposing flow':
+  !qualified||!swing||swing.stage==='paused'?'Checking':swing.stage==='mixed'?'Mixed':'No alert');
+ const who=lead>0?'Buyers':'Sellers';
+ writeFlow('summary5',!live?'Live readings are off in demo and replay.':
+  !state.wsOpen?'Trade feed disconnected. Waiting for Coinbase.':
+  !msiLive(t)?'Waiting for fresh spot trades.':
+  !online||side===null?'Waiting for verified 5m closes and a fresh feed.':
+  watch?swing.label.split(' · ').slice(0,2).join(' · ')+'.':
+  d.status==='stale'?'Trade coverage is stale. Pressure is unavailable.':!ok?'Waiting for a complete minute of trades.':
+  !qualified?'Too few trades or one large fill limits confirmation.':
+  opposed?who+' are pushing against the 5m trend. A reversal is unconfirmed.':
+  !lead?'Neither side has a clear volume lead.':
+  !side?who+' lead the last minute. The 5m trend is still mixed.':
+  who+' support the closed 5m trend.');
 }
-document.addEventListener('visibilitychange',()=>{if(document.hidden)paintLiveHand({ready:false,reason:'Live feed paused'})});
+document.addEventListener('visibilitychange',()=>{if(document.hidden)paintFocus(now(),{})});
 function rapidPaint(t){
  const r=rapidRead(t);
- paintLiveHand(r);
+
  const contract=state.manual&&state.contract?.close>t?state.contract:null;
  recordBurst(r,contract,t);
  const active=contract&&lastReview?.contract===contract;
@@ -4627,6 +4688,7 @@ function paint(t,d){
  const live=state.mode==='live'&&replayClock===null;
  const rejection=live&&freshTrendFeed(t,state.model)&&confirmedFrame(300,t)?
   rejectionRead(analysisBars(300,t),d,t):{stage:'paused',label:'Waiting for a fresh 5m chart'};
+ paintFocus(t,d,rejection);
  set('rejection15',rejection.label);
  const books=compareBooks(t);set('paired15',live?books.text:'Live comparison paused');
  set('flowResponse',live?pressureResponse(d,t):'');
