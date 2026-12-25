@@ -39,3 +39,10 @@ Arizona timestamp; main and experimental branch status; latest data commit and a
 
 ## Change log
 - Dec 9, 2026: consolidated recovered technical discussions and verified repository status in this file. Documentation only; no intentional change to dashboard, model, collector, or deployment configuration.
+
+
+## December 25, 2026 — XRP desktop background research team (staged)
+- Scope: root index.html only; XRP mobile and Bitcoin files unchanged. Existing desktop models and entry/forecast rules unchanged.
+- Added a local, read-only Python research engine (seven market/research roles plus supervisor), optional desktop status connector, private SQLite checkpoint journal and independent scheduled GitHub maintenance roles (nine scoped checks plus supervisor). No automatic code edits, orders, paid subscriptions, or notifications configured. The original historical archive workflow remains intact.
+- Validation: 24 Python fixtures (including background operation without a browser, freshness, persistence, checkpoint identity and exact finalized-outcome matching), 3 status-client tests, inline/external JS syntax and desktop ID checks passed locally. All 8 uploaded file blob hashes matched the tested source. Browser visual verification was blocked by missing Chromium executable. Live network and long-running performance unverified. GitHub Actions run 51801256738 completed: nine specialist jobs and supervisor gate all passed; scheduled runs activate only if merged to main. User computer has not yet been configured to run the local engine.
+- Next: review draft PR #5, then start the engine on the user's awake computer and validate a full live 15-minute round before treating it as operational. See XRP-DESKTOP-MONITOR.md.
