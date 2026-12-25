@@ -1,0 +1,89 @@
+name: XRP desktop maintenance team
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - 'index.html'
+      - 'xrp_desktop_engine.py'
+      - 'xrp-desktop-monitor.js'
+      - 'tests/test_xrp_desktop_engine.py'
+      - 'tests/check_xrp_desktop_ui.py'
+      - 'tests/xrp-desktop-monitor.test.cjs'
+      - '.github/workflows/xrp-desktop-monitor.yml'
+  pull_request:
+    paths:
+      - 'index.html'
+      - 'xrp_desktop_engine.py'
+      - 'xrp-desktop-monitor.js'
+      - 'tests/test_xrp_desktop_engine.py'
+      - 'tests/check_xrp_desktop_ui.py'
+      - 'tests/xrp-desktop-monitor.test.cjs'
+      - '.github/workflows/xrp-desktop-monitor.yml'
+  schedule:
+    - cron: '17 * * * *'
+permissions:
+  contents: read
+concurrency:
+  group: xrp-desktop-checks-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  specialists:
+    name: ${{ matrix.role }} bot
+    runs-on: ubuntu-latest
+    timeout-minutes: 4
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - role: Data
+            test: TestData
+          - role: Chart
+            test: TestChart
+          - role: Momentum
+            test: TestMomentum
+          - role: Pattern
+            test: TestPattern
+          - role: Reversal
+            test: TestReversal
+          - role: Settlement
+            test: TestSettlement
+          - role: Research
+            test: TestResearch
+          - role: Design
+            test: design
+          - role: Testing
+            test: all
+    steps:
+      - uses: actions/checkout@v4
+      - name: Run scoped offline checks
+        env:
+          CHECK: ${{ matrix.test }}
+        run: |
+          case "$CHECK" in
+            design)
+              python3 tests/check_xrp_desktop_ui.py
+              node --test tests/xrp-desktop-monitor.test.cjs
+              ;;
+            all)
+              python3 -m unittest discover -s tests -p test_xrp_desktop_engine.py -v
+              python3 tests/check_xrp_desktop_ui.py
+              node --test tests/xrp-desktop-monitor.test.cjs
+              ;;
+            *) python3 -m unittest discover -s tests -p test_xrp_desktop_engine.py -k "$CHECK" -v ;;
+          esac
+  supervisor:
+    name: Supervisor gate
+    if: always()
+    needs: specialists
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - name: Check published XRP desktop on scheduled runs
+        if: github.event_name == 'schedule'
+        run: |
+          curl --fail --silent --show-error --max-time 15 --retry 2 https://manuelisordia11405-web.github.io/xrp-oracle-5-desktop/ -o /tmp/xrp-desktop.html
+          grep -q 'id="desktopMonitor"' /tmp/xrp-desktop.html
+      - name: Require every specialist to pass
+        env:
+          RESULT: ${{ needs.specialists.result }}
+        run: test "$RESULT" = success
